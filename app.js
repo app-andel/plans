@@ -19,6 +19,9 @@ const I18N = {
     roleMember: "Член церкви",
     roleVolunteer: "Служитель",
     roleLeader: "Руководитель",
+    roleSecretary: "Секретарь",
+    roleAdmin: "Администратор",
+    roleOwner: "Основатель",
     loginTitle: "Вход",
     loginPhone: "Номер телефона",
     loginName: "Ваше имя",
@@ -141,6 +144,9 @@ const I18N = {
     roleMember: "Член церкви",
     roleVolunteer: "Служитель",
     roleLeader: "Керівник",
+    roleSecretary: "Секретар",
+    roleAdmin: "Адміністратор",
+    roleOwner: "Засновник",
     loginTitle: "Вхід",
     loginPhone: "Номер телефону",
     loginName: "Ваше ім'я",
@@ -455,7 +461,16 @@ const Data = (function () {
 /* ---------------------------------------------------------------------
    3. ПОЛЬЗОВАТЕЛЬ / РОЛИ
    --------------------------------------------------------------------- */
+function cloudOn() {
+  return typeof Cloud !== "undefined" && Cloud.enabled;
+}
+
+function allUsers() {
+  return cloudOn() ? Cloud.usersList() : Data.get().users;
+}
+
 function currentUser() {
+  if (cloudOn()) return Cloud.currentUser();
   const d = Data.get();
   return d.users.find((u) => u.id === d.demoRole) || d.users[0];
 }
@@ -468,7 +483,7 @@ function setDemoRole(roleId) {
 }
 
 function roleRank(role) {
-  return { guest: 0, member: 1, volunteer: 2, leader: 3 }[role] || 0;
+  return { guest: 0, member: 1, volunteer: 2, leader: 3, secretary: 3, admin: 4, owner: 5 }[role] || 0;
 }
 
 function hasAtLeast(role) {
@@ -518,7 +533,7 @@ function deptById(id) {
 }
 
 function userById(id) {
-  return Data.get().users.find((u) => u.id === id);
+  return allUsers().find((u) => u.id === id);
 }
 
 function escapeHtml(str) {
@@ -955,6 +970,10 @@ function renderProfile() {
   const d = Data.get();
   const isGuest = u.role === "guest";
 
+  if (cloudOn() && isGuest) {
+    return `${Cloud.renderSection()}${renderLanguageAndSettings()}`;
+  }
+
   if (isGuest) {
     return `
       <div class="card empty-state">
@@ -995,9 +1014,11 @@ function renderProfile() {
       </div>
     ` : ""}
 
+    ${cloudOn() ? Cloud.renderSection() : ""}
+
     ${renderLanguageAndSettings()}
 
-    <button class="btn btn-ghost btn-full" data-action="logout">${t("logout")}</button>
+    ${cloudOn() ? "" : `<button class="btn btn-ghost btn-full" data-action="logout">${t("logout")}</button>`}
   `;
 }
 
@@ -1022,6 +1043,7 @@ function renderLanguageAndSettings() {
    10. ДЕМО-ПАНЕЛЬ ПЕРЕКЛЮЧЕНИЯ РОЛЕЙ + ВХОД
    --------------------------------------------------------------------- */
 function renderDemoBar() {
+  if (cloudOn()) return "";
   const u = currentUser();
   const roles = [
     { id: "u-guest", key: "roleGuest" },
@@ -1128,7 +1150,7 @@ function modalCreateDepartment() {
       <input class="input" id="cd-icon" placeholder="${t("deptIcon")}" value="⭐">
       <textarea class="input" id="cd-description" placeholder="${t("deptDescription")}"></textarea>
       <select class="input" id="cd-leader">
-        ${d.users.filter((u) => u.role !== "guest").map((u) => `<option value="${u.id}">${escapeHtml(u.name)}</option>`).join("")}
+        ${allUsers().filter((u) => u.role !== "guest").map((u) => `<option value="${u.id}">${escapeHtml(u.name)}</option>`).join("")}
       </select>
       <button class="btn btn-primary btn-full" data-action="submit-create-department">${t("save")}</button>
     </div>
@@ -1145,7 +1167,7 @@ function modalAssignTask(deptId) {
       <input class="input" id="at-date" type="date">
       <select class="input" id="at-person">
         <option value="">—</option>
-        ${d.users.filter((u) => u.role !== "guest").map((u) => `<option value="${u.id}">${escapeHtml(u.name)}</option>`).join("")}
+        ${allUsers().filter((u) => u.role !== "guest").map((u) => `<option value="${u.id}">${escapeHtml(u.name)}</option>`).join("")}
       </select>
       <button class="btn btn-primary btn-full" data-action="submit-assign-task" data-dept="${deptId}">${t("save")}</button>
     </div>
@@ -1200,6 +1222,7 @@ function modalAddStep(deptId, orderId) {
 }
 
 function modalLogin() {
+  if (cloudOn()) { Cloud.openLogin(); return; }
   openModal(`
     <h2 class="modal-title">${t("loginTitle")}</h2>
     <p class="hint-text">${t("loginHint")}</p>
@@ -1535,6 +1558,7 @@ document.addEventListener("click", function (ev) {
       const u = currentUser();
       u.unavailable = u.unavailable || [];
       if (!u.unavailable.includes(input.value)) u.unavailable.push(input.value);
+      if (cloudOn()) { Cloud.saveUnavailable(u.unavailable); break; }
       Data.save();
       render();
       break;
@@ -1543,6 +1567,7 @@ document.addEventListener("click", function (ev) {
     case "remove-unavailable": {
       const u = currentUser();
       u.unavailable = (u.unavailable || []).filter((x) => x !== target.dataset.date);
+      if (cloudOn()) { Cloud.saveUnavailable(u.unavailable); break; }
       Data.save();
       render();
       break;
@@ -1561,6 +1586,7 @@ document.addEventListener("click", function (ev) {
       break;
 
     case "submit-login": {
+      if (cloudOn()) return; // в облачном режиме вход только по email
       const name = document.getElementById("lg-name").value.trim();
       const phone = document.getElementById("lg-phone").value.trim();
       if (!name || !phone) { toast(t("fillRequired")); return; }
@@ -1579,6 +1605,7 @@ document.addEventListener("click", function (ev) {
     }
 
     case "logout":
+      if (cloudOn()) { Cloud.logout(); break; }
       d.demoRole = "u-guest";
       Data.save();
       render();

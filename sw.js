@@ -4,12 +4,14 @@
    без интернета и могло быть установлено на домашний экран.
    ========================================================================= */
 
-const CACHE_NAME = "church-app-cache-v4";
+const CACHE_NAME = "church-app-cache-v5";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./community.js",
+  "./firebase-config.js",
   "./manifest.json",
 ];
 
@@ -38,6 +40,8 @@ self.addEventListener("activate", (event) => {
 // Запросы: сначала пробуем сеть (для свежих данных), при ошибке — кеш
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  // запросы к Firebase/Google не кешируем и не перехватываем
+  if (new URL(event.request.url).origin !== self.location.origin) return;
 
   event.respondWith(
     fetch(event.request)

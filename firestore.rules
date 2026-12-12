@@ -1,0 +1,125 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function cdoc(cid) { return /databases/$(database)/documents/communities/$(cid); }
+    function mdoc(cid, uid) { return /databases/$(database)/documents/communities/$(cid)/members/$(uid); }
+    function idoc(cid, id) { return /databases/$(database)/documents/communities/$(cid)/invites/$(id); }
+    function lrdoc(cid, id) { return /databases/$(database)/documents/communities/$(cid)/leaderRequests/$(id); }
+
+    function isMember(cid) { return signedIn() && exists(mdoc(cid, request.auth.uid)); }
+    function myRole(cid) { return get(mdoc(cid, request.auth.uid)).data.role; }
+    function isOwner(cid) { return isMember(cid) && myRole(cid) == 'owner'; }
+    function isAdminLevel(cid) { return isMember(cid) && myRole(cid) in ['owner', 'admin']; }
+    function isManager(cid) { return isMember(cid) && myRole(cid) in ['owner', 'admin', 'secretary']; }
+
+    // Руководитель можно назначить ТОЛЬКО если заявку подтвердили и секретарь, и администратор
+    function leaderApproved(cid, uid, lrId) {
+      let lr = get(lrdoc(cid, lrId)).data;
+      return lr.uid == uid && lr.secretaryId != null && lr.adminId != null;
+    }
+
+    // Профиль пользователя — только сам пользователь. Ролей здесь нет.
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /communities/{cid} {
+      allow read: if isMember(cid);
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.keys().hasOnly(['name', 'ownerId', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() < 100;
+      // Данные общины меняет только её создатель
+      allow update: if isOwner(cid)
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() < 100;
+      allow delete: if false;
+
+      match /members/{uid} {
+        allow read: if isMember(cid);
+
+        // Основатель: создаётся вместе с самой общиной
+        allow create: if signedIn() && uid == request.auth.uid
+          && request.resource.data.role == 'owner'
+          && !exists(cdoc(cid))
+          && getAfter(cdoc(cid)).data.ownerId == request.auth.uid;
+
+        // Вступление — только по действующему приглашению на ваш email, всегда как «member»
+        allow create: if signedIn() && uid == request.auth.uid
+          && request.auth.token.email_verified == true
+          && request.resource.data.role == 'member'
+          && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'departments', 'unavailable', 'inviteId', 'joinedAt'])
+          && get(idoc(cid, request.resource.data.inviteId)).data.email == request.auth.token.email
+          && get(idoc(cid, request.resource.data.inviteId)).data.used == false
+          && get(idoc(cid, request.resource.data.inviteId)).data.expiresAt > request.time
+          && getAfter(idoc(cid, request.resource.data.inviteId)).data.used == true;
+
+        // Сам о себе — только имя и недоступные даты, роль менять нельзя
+        allow update: if signedIn() && uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'unavailable']);
+
+        // Смена ролей другими
+        allow update: if isManager(cid) && uid != request.auth.uid
+          && resource.data.role != 'owner'
+          && (isOwner(cid) || resource.data.role in ['member', 'volunteer', 'leader'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'departments', 'leaderRequestId'])
+          && (
+            request.resource.data.role in ['member', 'volunteer']
+            || (request.resource.data.role in ['admin', 'secretary'] && isOwner(cid))
+            || (request.resource.data.role == 'leader'
+                && leaderApproved(cid, uid, request.resource.data.leaderRequestId))
+          );
+
+        allow delete: if resource.data.role != 'owner'
+          && (uid == request.auth.uid
+              || isOwner(cid)
+              || (isManager(cid) && resource.data.role in ['member', 'volunteer', 'leader']));
+      }
+
+      match /invites/{id} {
+        allow get: if signedIn() && (resource.data.email == request.auth.token.email || isManager(cid));
+        allow list: if isManager(cid);
+        allow create: if isManager(cid)
+          && request.resource.data.role == 'member'
+          && request.resource.data.used == false
+          && request.resource.data.email is string
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.keys().hasOnly(['email', 'role', 'used', 'createdBy', 'createdAt', 'expiresAt']);
+        // Приглашённый помечает приглашение использованным (одноразовое)
+        allow update: if signedIn()
+          && resource.data.email == request.auth.token.email
+          && resource.data.used == false
+          && request.resource.data.used == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedBy']);
+        allow delete: if isManager(cid);
+      }
+
+      match /leaderRequests/{id} {
+        allow read: if isMember(cid);
+        allow create: if isMember(cid)
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'deptId', 'deptName', 'secretaryId', 'adminId', 'createdAt'])
+          && request.resource.data.secretaryId == null
+          && request.resource.data.adminId == null
+          && (request.resource.data.uid == request.auth.uid || isManager(cid));
+        // Секретарь ставит только свою отметку, администратор/владелец — только свою; свою заявку подтверждать нельзя
+        allow update: if isMember(cid) && resource.data.uid != request.auth.uid
+          && (
+            (myRole(cid) == 'secretary'
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['secretaryId'])
+              && request.resource.data.secretaryId == request.auth.uid)
+            ||
+            (isAdminLevel(cid)
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['adminId'])
+              && request.resource.data.adminId == request.auth.uid)
+          );
+        allow delete: if isManager(cid) || resource.data.uid == request.auth.uid;
+      }
+    }
+  }
+}
