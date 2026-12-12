@@ -437,7 +437,7 @@ function isAdminUser() {
   return ["admin", "owner"].includes(currentUser().role);
 }
 function canEditEvents() {
-  return cloudOn() ? currentUser().role === "owner" : hasAtLeast("leader");
+  return cloudOn() && currentUser().role === "owner";
 }
 
 /* ---------------------------------------------------------------------
@@ -769,7 +769,7 @@ function greetingByHour() {
 function nextUpcomingEvent() {
   const d = Data.get();
   const now = new Date();
-  const visible = d.events.filter((e) => e.visibility === "public" || hasAtLeast("member"));
+  const visible = Dept.events().filter((e) => e.visibility === "public" || hasAtLeast("member"));
   const upcoming = visible
     .map((e) => Object.assign({}, e, { date: Repeat.current(e, now) }))
     .filter((e) => new Date(e.date + "T" + (e.time || "00:00")) >= now)
@@ -782,7 +782,7 @@ function myAssignments() {
   const d = Data.get();
   const out = [];
   d.departments.forEach((dep) => {
-    (dep.schedule || []).forEach((task) => {
+    Dept.plan(dep).forEach((task) => {
       if (task.personId === u.id) out.push({ dep, task });
     });
   });
@@ -793,7 +793,7 @@ function renderHome() {
   const u = currentUser();
   const d = Data.get();
   const next = nextUpcomingEvent();
-  const assignments = hasAtLeast("volunteer") ? myAssignments() : [];
+  const assignments = u.role !== "guest" ? myAssignments() : [];
 
   const feed = d.announcements
     .filter((a) => a.visibility === "public" || hasAtLeast("member"))
@@ -837,8 +837,8 @@ function renderHome() {
               </div>
               <div class="task-status status-${task.status}">${t(task.status === "confirmed" ? "statusConfirmed" : task.status === "needReplace" ? "statusNeedReplace" : "statusPending")}</div>
               <div class="row-buttons">
-                <button class="btn btn-sm btn-primary" data-action="confirm-task" data-dep="${dep.id}" data-task="${task.id}">${t("confirm")}</button>
-                <button class="btn btn-sm btn-ghost" data-action="replace-task" data-dep="${dep.id}" data-task="${task.id}">${t("needReplace")}</button>
+                <button class="btn btn-sm btn-primary" data-action="dp-status" data-status="confirmed" data-dept="${dep.id}" data-id="${task.id}">${t("confirm")}</button>
+                <button class="btn btn-sm btn-ghost" data-action="dp-status" data-status="needReplace" data-dept="${dep.id}" data-id="${task.id}">${t("needReplace")}</button>
               </div>
             </div>
           `).join("")}
@@ -857,6 +857,8 @@ function renderHome() {
         `).join("") : `<p class="empty-note">${t("noAnnouncements")}</p>`}
       </div>
     </section>
+
+    ${Prayers.block()}
 
     ${Photos.block("gallery", t("photosTitle"))}
 
@@ -889,7 +891,7 @@ function renderCalendar() {
       </div>`;
   }
 
-  const events = d.events
+  const events = Dept.events()
     .filter((e) => (mode === "public" ? e.visibility === "public" : e.visibility === "members"))
     .sort((a, b) => Repeat.current(a).localeCompare(Repeat.current(b)));
 
@@ -897,7 +899,7 @@ function renderCalendar() {
     <div class="calendar-switch">
       ${calendarSwitchHtml(mode)}
     </div>
-    ${!cloudOn() && hasAtLeast("leader") ? `<button class="btn btn-primary btn-full" data-action="open-create-event">${t("createEvent")}</button>` : ""}
+    ${Dept.createButton()}
     <div class="stack">
       ${events.length ? events.map(renderEventCard).join("") : `<p class="empty-note">${t("noEvents")}</p>`}
     </div>
@@ -951,7 +953,8 @@ function renderEventCard(e) {
               ${people.map((p) => `<li>${escapeHtml(tr(p.name))}${p.needTransport ? " 🚗" : ""}${p.canDrive ? " 🚙" : ""}</li>`).join("")}
             </ul>
           </details>` : ""}`}
-        ${canEditEvents() ? `<button class="btn btn-ghost btn-sm" data-action="open-join-settings" data-event="${e.id}">⚙️ ${t("joinSettings")}</button>` : ""}
+        ${Dept.eventButtons(e)}
+        ${canEditEvents() && !e.deptEvent ? `<button class="btn btn-ghost btn-sm" data-action="open-join-settings" data-event="${e.id}">⚙️ ${t("joinSettings")}</button>` : ""}
       </div>
     </div>
   `;
@@ -983,7 +986,7 @@ function renderDepartmentsList() {
         </div>
       `).join("")}
     </div>
-    ${!cloudOn() && hasAtLeast("leader") ? `<button class="btn btn-primary btn-full" data-action="open-create-department">${t("newDepartment")}</button>` : ""}
+    ${!cloudOn() && isAdminUser() ? `<button class="btn btn-primary btn-full" data-action="open-create-department">${t("newDepartment")}</button>` : ""}
   `;
 }
 
@@ -1014,7 +1017,7 @@ function renderDepartmentDetail(deptId) {
   // действия ниже ищут блок по id, поэтому копия нужна только для показа
   const sub = AppState.deptSubtab;
   const u = currentUser();
-  const isLeaderHere = hasAtLeast("leader");
+  const isLeaderHere = Dept.canManage(deptId);
 
   return `
     <button class="btn btn-ghost" data-action="back-to-departments">‹ ${t("departmentsTitle")}</button>
@@ -1025,7 +1028,7 @@ function renderDepartmentDetail(deptId) {
         <p class="dept-header-sub">${escapeHtml(dep.description)}</p>
       </div>
     </div>
-    ${cloudOn() ? Cloud.editButton(dep.id) : ""}
+    ${Dept.editButton(dep.id)}
 
     <div class="subtab-switch">
       <button class="switch-btn ${sub === "schedule" ? "active" : ""}" data-action="set-dept-subtab" data-sub="schedule">${t("tabSchedule")}</button>
@@ -1047,13 +1050,11 @@ function renderDepartmentDetail(deptId) {
 }
 
 function renderDeptSchedule(dep) {
-  const isLeaderHere = hasAtLeast("leader");
-  const tasks = (dep.schedule || []).sort((a, b) => new Date(a.date) - new Date(b.date));
+  const isLeaderHere = Dept.canManage(dep.id);
+  const tasks = Dept.plan(dep).slice().sort((a, b) => new Date(a.date) - new Date(b.date));
   return `
-    ${isLeaderHere ? `
-      <button class="btn btn-primary btn-full" data-action="open-assign-task" data-dept="${dep.id}">${t("assign")}</button>
-      <button class="btn btn-ghost btn-full" data-action="remind-unanswered" data-dept="${dep.id}">${t("remindUnanswered")}</button>
-    ` : ""}
+    ${Dept.addPlanButton(dep.id)}
+    ${isLeaderHere ? `<button class="btn btn-ghost btn-full" data-action="remind-unanswered" data-dept="${dep.id}">${t("remindUnanswered")}</button>` : ""}
     <div class="stack">
       ${tasks.length ? tasks.map((task) => {
         const person = task.personId ? userById(task.personId) : null;
@@ -1062,15 +1063,17 @@ function renderDeptSchedule(dep) {
           <div class="task-card-main">
             <div>
               <p class="task-title">${escapeHtml(tr(task.role))}</p>
-              <p class="task-sub">${formatDateHuman(task.date)}${person ? " · " + escapeHtml(tr(person.name)) : ""}</p>
+              <p class="task-sub">${formatDateHuman(task.date)}${task.time ? ", " + escapeHtml(task.time) : ""}${person ? " · " + escapeHtml(tr(person.name)) : ""}</p>
+              ${task.note ? `<p class="task-sub">${escapeHtml(task.note)}</p>` : ""}
             </div>
           </div>
           <div class="task-status status-${task.status}">${t(task.status === "confirmed" ? "statusConfirmed" : task.status === "needReplace" ? "statusNeedReplace" : "statusPending")}</div>
           ${person && person.id === userById(currentUser().id)?.id ? `
           <div class="row-buttons">
-            <button class="btn btn-sm btn-primary" data-action="confirm-task" data-dep="${dep.id}" data-task="${task.id}">${t("confirm")}</button>
-            <button class="btn btn-sm btn-ghost" data-action="replace-task" data-dep="${dep.id}" data-task="${task.id}">${t("needReplace")}</button>
+            <button class="btn btn-sm btn-primary" data-action="dp-status" data-status="confirmed" data-dept="${dep.id}" data-id="${task.id}">${t("confirm")}</button>
+            <button class="btn btn-sm btn-ghost" data-action="dp-status" data-status="needReplace" data-dept="${dep.id}" data-id="${task.id}">${t("needReplace")}</button>
           </div>` : ""}
+          ${Dept.planButtons(dep.id, task.id)}
         </div>`;
       }).join("") : `<p class="empty-note">${t("noTasks")}</p>`}
     </div>
@@ -1078,7 +1081,7 @@ function renderDeptSchedule(dep) {
 }
 
 function renderDeptChat(dep) {
-  const isLeaderHere = hasAtLeast("leader");
+  const isLeaderHere = Dept.canManage(dep.id);
   const items = (dep.announcements || []).slice().sort((a, b) => new Date(b.date) - new Date(a.date));
   return `
     ${isLeaderHere ? `
@@ -1111,7 +1114,7 @@ function renderDeptChat(dep) {
 
 function renderDeptTeam(dep) {
   const apps = dep.applications || [];
-  const isLeaderHere = hasAtLeast("leader");
+  const isLeaderHere = Dept.canManage(dep.id);
   return `
     ${isLeaderHere && apps.length ? `
       <h3 class="section-subtitle">${t("deptApplications")}</h3>
@@ -1146,7 +1149,7 @@ function renderMusicExtras(dep) {
   const orders = dep.serviceOrders || [];
   if (!orders.length) return "";
   const order = orders[orders.length - 1];
-  const isLeaderHere = hasAtLeast("leader");
+  const isLeaderHere = Dept.canManage(dep.id);
   return `
     <h3 class="section-subtitle">${t("serviceOrder")} · ${formatDateHuman(order.date)}</h3>
     <div class="card">
@@ -1299,13 +1302,14 @@ function render() {
   } else if (AppState.tab === "profile") main.innerHTML = renderProfile();
 
   main.scrollTop = 0;
+  Prayers.refresh();
 }
 
 /* ---------------------------------------------------------------------
    12. МОДАЛЬНЫЕ ОКНА
    --------------------------------------------------------------------- */
 function modalParticipate(eventId) {
-  const e = Data.get().events.find((ev) => ev.id === eventId);
+  const e = Dept.events().find((ev) => ev.id === eventId);
   const u = currentUser();
   const isGuest = u.role === "guest";
   openModal(`
@@ -1329,30 +1333,6 @@ function modalParticipate(eventId) {
   `);
 }
 
-function modalCreateEvent() {
-  const d = Data.get();
-  openModal(`
-    <h2 class="modal-title">${t("createEventTitle")}</h2>
-    <div class="form-stack">
-      ${biInputs("ce", "title", t("eventTitle"), {})}
-      <input class="input" id="ce-date" type="date">
-      <input class="input" id="ce-time" type="time">
-      ${biInputs("ce", "location", t("eventLocation"), {})}
-      <select class="input" id="ce-dept">
-        ${d.departments.map((dep) => `<option value="${dep.id}">${escapeHtml(shown(dep).name)}</option>`).join("")}
-      </select>
-      ${biInputs("ce", "description", t("eventDescription"), {}, true)}
-      <select class="input" id="ce-visibility">
-        <option value="public">${t("visPublic")}</option>
-        <option value="members">${t("visMembers")}</option>
-      </select>
-      ${Repeat.fields({})}
-      ${joinFields({})}
-      <button class="btn btn-primary btn-full" data-action="submit-create-event">${t("save")}</button>
-    </div>
-  `);
-}
-
 function modalCreateDepartment() {
   const d = Data.get();
   openModal(`
@@ -1365,33 +1345,6 @@ function modalCreateDepartment() {
         ${allUsers().filter((u) => u.role !== "guest").map((u) => `<option value="${u.id}">${escapeHtml(tr(u.name))}</option>`).join("")}
       </select>
       <button class="btn btn-primary btn-full" data-action="submit-create-department">${t("save")}</button>
-    </div>
-  `);
-}
-
-function modalAssignTask(deptId) {
-  const dep = deptById(deptId);
-  const d = Data.get();
-  openModal(`
-    <h2 class="modal-title">${t("assign")}</h2>
-    <div class="form-stack">
-      <input class="input" id="at-role" placeholder="${t("stepTitle")}">
-      <input class="input" id="at-date" type="date">
-      <select class="input" id="at-person">
-        <option value="">—</option>
-        ${allUsers().filter((u) => u.role !== "guest").map((u) => `<option value="${u.id}">${escapeHtml(tr(u.name))}</option>`).join("")}
-      </select>
-      <button class="btn btn-primary btn-full" data-action="submit-assign-task" data-dept="${deptId}">${t("save")}</button>
-    </div>
-  `);
-}
-
-function modalPrayer() {
-  openModal(`
-    <h2 class="modal-title">${t("prayerRequest")}</h2>
-    <div class="form-stack">
-      <textarea class="input" id="pr-text" placeholder="${t("eventDescription")}"></textarea>
-      <button class="btn btn-primary btn-full" data-action="submit-prayer">${t("send")}</button>
     </div>
   `);
 }
@@ -1505,7 +1458,7 @@ document.addEventListener("click", function (ev) {
       const name = document.getElementById("pj-name").value.trim();
       const phone = document.getElementById("pj-phone").value.trim();
       if (!name || !phone) { toast(t("fillRequired")); return; }
-      const e = d.events.find((x) => x.id === eventId);
+      const e = Dept.events().find((x) => x.id === eventId);
       if (!e || !canJoin(e)) { closeModal(); render(); return; }
       const date = target.dataset.date;
       const existingIdx = e.participants.findIndex((p) => p.phone === phone && (!Repeat.isRepeating(e) || p.date === date));
@@ -1547,50 +1500,12 @@ document.addEventListener("click", function (ev) {
       if (!joinSet) return;
       Object.assign(joinSet, repeatSet);
       const done = () => { closeModal(); toast(t("savedOk")); render(); };
-      if (cloudOn()) {
-        Admin.patchEvent(id, joinSet).then(done).catch((err) => { console.warn(err); toast(Admin.failText()); });
-      } else {
-        Object.assign(d.events.find((x) => x.id === id), joinSet);
-        Data.save();
-        done();
-      }
-      break;
-    }
-
-    case "open-create-event":
-      modalCreateEvent();
-      break;
-
-    case "submit-create-event": {
-      const title = readBi("ce", "title");
-      const date = document.getElementById("ce-date").value;
-      const time = document.getElementById("ce-time").value;
-      if (!title.title || !date || !time) { toast(t("fillRequired")); return; }
-      const repeatSet = Repeat.read(date);
-      if (!repeatSet) return;
-      const joinSet = readJoin();
-      if (!joinSet) return;
-      d.events.push({
-        id: Data.uid("e"),
-        ...title,
-        ...joinSet,
-        ...repeatSet,
-        date,
-        time,
-        ...readBi("ce", "location"),
-        department: document.getElementById("ce-dept").value,
-        ...readBi("ce", "description"),
-        visibility: document.getElementById("ce-visibility").value,
-        participants: [],
-      });
-      Data.save();
-      closeModal();
-      toast(t("savedOk"));
-      render();
+      Admin.patchEvent(id, joinSet).then(done).catch((err) => { console.warn(err); toast(Admin.failText()); });
       break;
     }
 
     case "open-create-department":
+      if (!isAdminUser()) return;
       modalCreateDepartment();
       break;
 
@@ -1615,51 +1530,9 @@ document.addEventListener("click", function (ev) {
       break;
     }
 
-    case "open-assign-task":
-      modalAssignTask(target.dataset.dept);
-      break;
-
-    case "submit-assign-task": {
-      const dep = deptById(target.dataset.dept);
-      const role = document.getElementById("at-role").value.trim();
-      const date = document.getElementById("at-date").value;
-      if (!role || !date) { toast(t("fillRequired")); return; }
-      dep.schedule.push({
-        id: Data.uid("task"),
-        role, date,
-        personId: document.getElementById("at-person").value || null,
-        status: "pending",
-      });
-      Data.save();
-      closeModal();
-      toast(t("savedOk"));
-      render();
-      break;
-    }
-
-    case "confirm-task": {
-      const dep = deptById(target.dataset.dep);
-      const task = dep.schedule.find((x) => x.id === target.dataset.task);
-      task.status = "confirmed";
-      Data.save();
-      toast(t("savedOk"));
-      render();
-      break;
-    }
-
-    case "replace-task": {
-      const dep = deptById(target.dataset.dep);
-      const task = dep.schedule.find((x) => x.id === target.dataset.task);
-      task.status = "needReplace";
-      Data.save();
-      toast(t("savedOk"));
-      render();
-      break;
-    }
-
     case "remind-unanswered": {
       const dep = deptById(target.dataset.dept);
-      const pending = (dep.schedule || []).filter((x) => x.status === "pending");
+      const pending = Dept.plan(dep).filter((x) => x.status === "pending");
       toast(`${t("remindUnanswered")}: ${pending.length}`);
       break;
     }
@@ -1775,18 +1648,8 @@ document.addEventListener("click", function (ev) {
     }
 
     case "open-prayer-modal":
-      modalPrayer();
+      Prayers.openForm();
       break;
-
-    case "submit-prayer": {
-      const text = document.getElementById("pr-text").value.trim();
-      if (!text) return;
-      d.prayerRequests.push({ id: Data.uid("pr"), text, name: currentUser().name || "—", date: new Date().toISOString().slice(0, 10) });
-      Data.save();
-      closeModal();
-      toast(t("thankYou"));
-      break;
-    }
 
     case "open-serve-modal":
       modalServe();

@@ -192,7 +192,7 @@ const Admin = (function () {
           if (type === "announcements") item.date = new Date().toISOString().slice(0, 10);
           return items.concat(item);
         });
-        if (type === "departments" && id) await dropLabel(id);
+        if (type === "departments" && id) { await dropLabel(id); await Dept.dropInfo(id); }
       });
     }
   });

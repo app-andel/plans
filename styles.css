@@ -653,3 +653,13 @@ a { color: var(--primary-deep); }
 .photo-cover { aspect-ratio: 16 / 9; margin-bottom: 14px; display: block; }
 .photo-add.photo-cover { display: flex; }
 .photo-full { width: 100%; max-height: 65vh; object-fit: contain; border-radius: var(--r-sm); margin-top: 28px; }
+
+/* ---------- молитвенные просьбы ---------- */
+.prayer-popup { text-align: center; padding-top: 12px; }
+.prayer-popup-icon { font-size: 44px; }
+.prayer-popup-text { font-size: 16px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.nav-btn { position: relative; }
+.nav-badge {
+  position: absolute; top: 2px; left: calc(50% + 6px); min-width: 17px; height: 17px; padding: 0 4px;
+  border-radius: var(--r-pill); background: var(--danger); color: #fff; font-size: 10px; font-weight: 700; line-height: 17px;
+}

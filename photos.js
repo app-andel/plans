@@ -6,7 +6,7 @@
    ========================================================================= */
 const Photos = (function () {
   const KEY = "church_app_photos_v1";
-  const LIMIT = 24;            // всего фото на общину
+  const LIMIT = 12;            // фото в одном блоке
   const MAX_CHARS = 500000;    // ~370 КБ на фото
   let cloudList = [];
 
@@ -16,7 +16,9 @@ const Photos = (function () {
   };
   const all = () => (cloudOn() ? cloudList : localList());
   const byPlace = (place) => all().filter((p) => p.place === place).sort((a, b) => b.created - a.created);
-  const canManage = () => isAdminUser() && (!cloudOn() || !!Cloud.S.community);
+  // обложка и галерея — основатель и администратор; фото отдела — ещё и его руководитель
+  const canManage = (place) => (!cloudOn() || !!Cloud.S.community)
+    && (place === "cover" || place === "gallery" ? isAdminUser() : Dept.canManage(place));
   const safeSrc = (s) => (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s || "") ? s : "");
   const caption = (p) => p["cap_" + lang()] || p.cap_ru || p.cap_ua || "";
 
@@ -45,19 +47,19 @@ const Photos = (function () {
   function cover() {
     const p = byPlace("cover")[0];
     if (p) return img(p, "photo-cover");
-    return canManage() ? addTile("cover", "photo-cover") : "";
+    return canManage("cover") ? addTile("cover", "photo-cover") : "";
   }
 
   // сетка фото; пустой блок видят только те, кто может добавить фото
   function block(place, title) {
     const list = byPlace(place);
-    if (!list.length && !canManage()) return "";
+    if (!list.length && !canManage(place)) return "";
     return `
       <section>
         <h2 class="section-title">${title}</h2>
         <div class="photo-grid">
           ${list.map((p) => img(p, "")).join("")}
-          ${canManage() ? addTile(place, "") : ""}
+          ${canManage(place) ? addTile(place, "") : ""}
         </div>
       </section>`;
   }
@@ -79,7 +81,7 @@ const Photos = (function () {
     openModal(`
       <img class="photo-full" src="${safeSrc(p.data)}" alt="${escapeHtml(caption(p))}">
       <p class="modal-sub">${escapeHtml(caption(p))}</p>
-      ${canManage() ? `
+      ${canManage(p.place) ? `
         ${p.place === "cover" ? `<button class="btn btn-primary btn-full" data-action="ph-add" data-place="cover">${t("replacePhoto")}</button>` : ""}
         <button class="btn btn-ghost btn-full" data-action="ph-del" data-id="${escapeHtml(id)}">${t("deletePhoto")}</button>` : ""}
     `);
@@ -117,7 +119,7 @@ const Photos = (function () {
     const file = document.getElementById("ph-file").files[0];
     if (!file) { toast(t("choosePhoto")); return; }
     const old = place === "cover" ? byPlace("cover") : [];
-    if (!old.length && all().length >= LIMIT) { toast(t("photoLimit")); return; }
+    if (!old.length && byPlace(place).length >= LIMIT) { toast(t("photoLimit")); return; }
     const item = {
       place,
       cap_ru: document.getElementById("ph-cap-ru").value.trim(),
@@ -160,7 +162,7 @@ const Photos = (function () {
     if (!el) return;
     const { action, id, place } = el.dataset;
     if (action === "ph-view") viewModal(id);
-    else if (!canManage()) return;
+    else if (!canManage(place || (all().find((p) => p.id === id) || {}).place)) return;
     else if (action === "ph-add") addModal(place);
     else if (action === "ph-save") { el.disabled = true; save(place).finally(() => { el.disabled = false; }); }
     else if (action === "ph-del" && confirm(t("deletePhoto") + "?")) remove(id);

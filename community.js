@@ -120,6 +120,8 @@ const Cloud = (function () {
   function detach() {
     unsubs.forEach((f) => f());
     Photos.clear();
+    Prayers.clear();
+    Dept.clear();
     unsubs = [];
     if (invUnsub) { invUnsub(); invUnsub = null; }
   }
@@ -177,6 +179,7 @@ const Cloud = (function () {
     const warn = (e) => console.warn(e);
     watchContent(cid);
     unsubs.push(Photos.watch(cid));
+    unsubs.push(...Dept.watch(cid));
     unsubs.push(db.doc("communities/" + cid).onSnapshot((s) => {
       S.community = s.exists ? Object.assign({ id: s.id }, s.data()) : null;
       ping();
@@ -185,7 +188,7 @@ const Cloud = (function () {
       const prev = myRole();
       S.member = s.exists ? Object.assign({ id: s.id }, s.data()) : null;
       cu = null;
-      if (myRole() !== prev) watchInvites(cid);
+      if (myRole() !== prev) { watchInvites(cid); Prayers.watch(cid, myRole()); }
       ping();
     }, warn));
     unsubs.push(db.collection(`communities/${cid}/members`).onSnapshot((s) => {
@@ -251,10 +254,12 @@ const Cloud = (function () {
     if (!d) return d;
     const all = (labels().depts || {})[d.id] || {};
     const o = all[lang()] || {};   // своё название для текущего языка
+    const own = Dept.info(d.id);   // то, что изменил руководитель отдела
+    const mine = (f) => own[f + "_" + lang()] || own[f + "_ru"] || own[f + "_ua"];
     return Object.assign({}, d, {
-      name: clean(o.name) || clean(all.name) || loc(d, "name"),
-      description: clean(o.description) || clean(all.description) || loc(d, "description"),
-      icon: clean(o.icon) || clean(all.icon) || d.icon,
+      name: mine("name") || clean(o.name) || clean(all.name) || loc(d, "name"),
+      description: mine("description") || clean(o.description) || clean(all.description) || loc(d, "description"),
+      icon: own.icon || clean(o.icon) || clean(all.icon) || d.icon,
     });
   }
 
@@ -267,26 +272,7 @@ const Cloud = (function () {
       if (v) out[f + "_" + l] = v;
     }));
     if (all.icon) out.icon = clean(all.icon);
-    return out;
-  }
-
-  function editButton(deptId) {
-    return isOwner() ? `<button class="btn btn-ghost btn-sm" data-action="cm-edit-dept" data-id="${esc(deptId)}">✏️ ${c("editDept")}</button>` : "";
-  }
-
-  function openDeptEditor(id) {
-    const d = dept(Data.get().departments.find((x) => x.id === id));
-    if (!d) return;
-    openModal(`
-      <h2 class="modal-title">${c("editDept")}</h2>
-      <p class="hint-text">${c("resetHint")}</p>
-      <div class="form-stack">
-        <label>${c("lName")}<input class="input" id="cm-l-name" maxlength="80" value="${esc(d.name)}"></label>
-        <label>${c("lDesc")}<input class="input" id="cm-l-desc" maxlength="200" value="${esc(d.description)}"></label>
-        <label>${c("lIcon")}<input class="input" id="cm-l-icon" maxlength="8" value="${esc(d.icon)}"></label>
-        <button class="btn btn-primary btn-full" data-action="cm-save-dept" data-id="${esc(id)}">${c("save")}</button>
-      </div>
-    `);
+    return Object.assign(out, Dept.info(d.id), { id: d.id });
   }
 
   function renderLabelEditor() {
@@ -337,7 +323,7 @@ const Cloud = (function () {
     },
     inviteLink(id) { return `${baseUrl()}?cid=${S.community.id}&inv=${id}`; },
     revokeInvite(id) { return db.doc(`communities/${S.community.id}/invites/${id}`).delete(); },
-    setRole(uid, role) { return db.doc(`communities/${S.community.id}/members/${uid}`).update({ role }); },
+    setRole(uid, role) { return db.doc(`communities/${S.community.id}/members/${uid}`).update({ role, departments: [] }); },
     async removeMember(uid) {
       await db.doc(`communities/${S.community.id}/members/${uid}`).delete();
       if (uid === auth.currentUser.uid) {
@@ -555,12 +541,6 @@ const Cloud = (function () {
 
     switch (a) {
       case "cm-open-login": openLogin(); break;
-      case "cm-edit-dept": openDeptEditor(el.dataset.id); break;
-      case "cm-save-dept": {
-        const value = { name: clean(val("cm-l-name")), description: clean(val("cm-l-desc")), icon: clean(val("cm-l-icon")) };
-        run(async () => { await saveLabels("labels.depts." + el.dataset.id + "." + lang(), value); closeModal(); ping(); }, c("saved"));
-        break;
-      }
       case "cm-save-ui": {
         const value = {};
         UI_KEYS.forEach((k) => { const v = clean(val("cm-ui-" + k)); if (v) value[k] = v; });
@@ -633,7 +613,7 @@ const Cloud = (function () {
 
   document.addEventListener("DOMContentLoaded", init);
 
-  return Object.assign({ enabled, S, uiLabel, dept, withLabels, editButton, currentUser, usersList, renderSection, openLogin }, {
+  return Object.assign({ enabled, S, uiLabel, dept, withLabels, currentUser, usersList, renderSection, openLogin }, {
     saveUnavailable: api.saveUnavailable, logout: api.logout,
   });
 })();

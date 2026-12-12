@@ -1,0 +1,240 @@
+/* =========================================================================
+   dept.js — права руководителя отдела: описание отдела, мероприятия, план.
+   Руководитель управляет только своим отделом, основатель и администратор —
+   всеми. Права в облаке проверяет Firestore (firestore.rules).
+   Облако: communities/{cid}/deptEvents, /plans, /deptInfo.
+   ========================================================================= */
+const Dept = (function () {
+  const L = {
+    ru: { newEvent: "+ Мероприятие отдела", editEvent: "Изменить мероприятие", edit: "Изменить", del: "Удалить", sure: "Удалить?",
+      addPlan: "+ Пункт плана", editPlan: "Пункт плана", planTitle: "Что сделать", note: "Подробности", person: "Ответственный",
+      editDept: "Изменить отдел", deptName: "Название", deptDesc: "Описание", icon: "Значок", fail: "Не удалось. Проверьте права доступа." },
+    ua: { newEvent: "+ Захід відділу", editEvent: "Змінити захід", edit: "Змінити", del: "Видалити", sure: "Видалити?",
+      addPlan: "+ Пункт плану", editPlan: "Пункт плану", planTitle: "Що зробити", note: "Подробиці", person: "Відповідальний",
+      editDept: "Змінити відділ", deptName: "Назва", deptDesc: "Опис", icon: "Значок", fail: "Не вдалося. Перевірте права доступу." },
+  };
+  const tx = (k) => L[lang()][k];
+  const cloud = { deptEvents: [], plans: [], deptInfo: [] };
+
+  function canManage(deptId) {
+    const u = currentUser();
+    if (cloudOn() && !Cloud.S.member) return false;
+    return isAdminUser() || (u.role === "leader" && (u.departments || []).includes(deptId));
+  }
+  const manageable = () => Data.get().departments.filter((d) => d.id !== "homegroups" && canManage(d.id));
+
+  /* ---- данные ---- */
+  // чужие строки из облака очищаем: часть полей выводится в разметку как есть
+  const clean = (v) => Array.isArray(v) ? v.map(clean) : typeof v === "string" ? v.replace(/[<>"]/g, "").slice(0, 1000) : v;
+  const ref = (name) => firebase.firestore().collection(`communities/${Cloud.S.community.id}/${name}`);
+
+  function watch(cid) {
+    return Object.keys(cloud).map((name) =>
+      firebase.firestore().collection(`communities/${cid}/${name}`).onSnapshot((s) => {
+        cloud[name] = s.docs.map((d) => {
+          const data = d.data(), out = {};
+          Object.keys(data).forEach((k) => { out[k] = clean(data[k]); });
+          return Object.assign(out, { id: d.id });
+        });
+        const a = document.activeElement;
+        if (a && ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName)) return;
+        render();
+      }, (e) => console.warn(e)));
+  }
+  function clear() { Object.keys(cloud).forEach((k) => { cloud[k] = []; }); }
+
+  // общие мероприятия + мероприятия отделов; записи участников лежат на устройстве
+  function events() {
+    const d = Data.get();
+    if (!cloudOn()) return d.events;
+    d.deptParticipants = d.deptParticipants || {};
+    return d.events.concat(cloud.deptEvents.map((e) => Object.assign({}, e, {
+      deptEvent: true,
+      participants: (d.deptParticipants[e.id] = d.deptParticipants[e.id] || []),
+    })));
+  }
+  const plan = (dep) => (cloudOn() ? cloud.plans.filter((p) => p.deptId === dep.id) : dep.schedule || []);
+  const info = (deptId) => cloud.deptInfo.find((x) => x.id === deptId) || {};
+  const canEditEvent = (e) => (cloudOn() ? !!e.deptEvent : true) && canManage(e.department);
+  const dropInfo = (deptId) => ref("deptInfo").doc(deptId).delete();
+
+  /* ---- кнопки ---- */
+  const btn = (action, data, text, cls) =>
+    `<button class="btn ${cls || "btn-ghost btn-sm"}" data-action="${action}" ${data}>${text}</button>`;
+  const createButton = () => (manageable().length ? btn("dp-event", "", tx("newEvent"), "btn-primary btn-full") : "");
+  const editButton = (id) => (canManage(id) ? btn("dp-dept", `data-dept="${escapeHtml(id)}"`, "✏️ " + tx("editDept")) : "");
+  const addPlanButton = (id) => (canManage(id) ? btn("dp-task", `data-dept="${escapeHtml(id)}"`, tx("addPlan"), "btn-primary btn-full") : "");
+  const eventButtons = (e) => (canEditEvent(e) ? `
+    <div class="row-buttons">
+      ${btn("dp-event", `data-id="${escapeHtml(e.id)}"`, "✏️ " + tx("edit"))}
+      ${btn("dp-event-del", `data-id="${escapeHtml(e.id)}"`, "🗑 " + tx("del"))}
+    </div>` : "");
+  const planButtons = (deptId, taskId) => (canManage(deptId) ? `
+    <div class="row-buttons">
+      ${btn("dp-task", `data-dept="${escapeHtml(deptId)}" data-id="${escapeHtml(taskId)}"`, "✏️ " + tx("edit"))}
+      ${btn("dp-task-del", `data-dept="${escapeHtml(deptId)}" data-id="${escapeHtml(taskId)}"`, "🗑 " + tx("del"))}
+    </div>` : "");
+
+  /* ---- формы ---- */
+  const option = (v, text, cur) => `<option value="${escapeHtml(v)}" ${v === cur ? "selected" : ""}>${escapeHtml(text)}</option>`;
+  const val = (id) => document.getElementById(id).value.replace(/[<>"]/g, "").trim();
+
+  function eventForm(id) {
+    const e = id ? events().find((x) => x.id === id) : {};
+    if (!e || (id ? !canEditEvent(e) : !manageable().length)) return;
+    openModal(`
+      <h2 class="modal-title">${id ? tx("editEvent") : t("createEventTitle")}</h2>
+      <div class="form-stack">
+        ${biInputs("ce", "title", t("eventTitle"), e)}
+        <label>${t("eventDate")}<input class="input" id="ce-date" type="date" value="${escapeHtml(e.date || "")}"></label>
+        <label>${t("eventTime")}<input class="input" id="ce-time" type="time" value="${escapeHtml(e.time || "")}"></label>
+        ${biInputs("ce", "location", t("eventLocation"), e)}
+        <label>${t("eventOrganizer")}<select class="input" id="ce-dept">${manageable().map((d) => option(d.id, shown(d).name, e.department)).join("")}</select></label>
+        ${biInputs("ce", "description", t("eventDescription"), e, true)}
+        <label>${t("eventVisibility")}<select class="input" id="ce-visibility">
+          ${option("public", t("visPublic"), e.visibility || "public")}${option("members", t("visMembers"), e.visibility)}
+        </select></label>
+        ${Repeat.fields(e)}
+        ${joinFields(e)}
+        <button class="btn btn-primary btn-full" data-action="dp-event-save" data-id="${escapeHtml(id || "")}">${t("save")}</button>
+      </div>`);
+  }
+
+  async function saveEvent(id) {
+    const title = readBi("ce", "title");
+    const date = val("ce-date"), time = val("ce-time"), department = val("ce-dept");
+    if (!title.title || !date || !time) { toast(t("fillRequired")); return false; }
+    if (!canManage(department)) return false;
+    const repeatSet = Repeat.read(date);
+    const joinSet = repeatSet && readJoin();
+    if (!joinSet) return false;
+    const item = Object.assign({}, title, readBi("ce", "location"), readBi("ce", "description"),
+      repeatSet, joinSet, { date, time, department, visibility: val("ce-visibility") });
+    if (cloudOn()) {
+      if (id) await ref("deptEvents").doc(id).set(item);
+      else await ref("deptEvents").add(item);
+    } else {
+      const d = Data.get();
+      if (id) Object.assign(d.events.find((x) => x.id === id), item);
+      else d.events.push(Object.assign({ id: Data.uid("e"), participants: [] }, item));
+      Data.save();
+    }
+    return true;
+  }
+
+  function taskForm(deptId, id) {
+    if (!canManage(deptId)) return;
+    const task = (id && plan(deptById(deptId)).find((x) => x.id === id)) || {};
+    openModal(`
+      <h2 class="modal-title">${tx("editPlan")}</h2>
+      <div class="form-stack">
+        <label>${tx("planTitle")}<input class="input" id="at-role" maxlength="200" value="${escapeHtml(tr(task.role || ""))}"></label>
+        <label>${t("eventDate")}<input class="input" id="at-date" type="date" value="${escapeHtml(task.date || "")}"></label>
+        <label>${t("time")}<input class="input" id="at-time" type="time" value="${escapeHtml(task.time || "")}"></label>
+        <label>${tx("note")}<textarea class="input" id="at-note" maxlength="1000">${escapeHtml(task.note || "")}</textarea></label>
+        <label>${tx("person")}<select class="input" id="at-person">
+          ${option("", "—", task.personId || "")}
+          ${allUsers().filter((u) => u.role !== "guest").map((u) => option(u.id, tr(u.name), task.personId)).join("")}
+        </select></label>
+        <button class="btn btn-primary btn-full" data-action="dp-task-save" data-dept="${escapeHtml(deptId)}" data-id="${escapeHtml(id || "")}">${t("save")}</button>
+      </div>`);
+  }
+
+  async function saveTask(deptId, id) {
+    const role = val("at-role"), date = val("at-date");
+    if (!role || !date) { toast(t("fillRequired")); return false; }
+    if (!canManage(deptId)) return false;
+    const dep = deptById(deptId);
+    const old = (id && plan(dep).find((x) => x.id === id)) || {};
+    const personId = val("at-person") || null;
+    const item = { role, date, time: val("at-time"), note: val("at-note"), personId,
+      status: personId === old.personId && old.status ? old.status : "pending" };
+    if (cloudOn()) {
+      if (id) await ref("plans").doc(id).update(item);
+      else await ref("plans").add(Object.assign({ deptId }, item));
+    } else {
+      if (id) Object.assign(old, item);
+      else dep.schedule.push(Object.assign({ id: Data.uid("task") }, item));
+      Data.save();
+    }
+    return true;
+  }
+
+  // свой статус отмечает только тот, кто назначен
+  async function setStatus(deptId, id, status) {
+    const task = plan(deptById(deptId)).find((x) => x.id === id);
+    if (!task || task.personId !== currentUser().id) return;
+    if (cloudOn()) await ref("plans").doc(id).update({ status });
+    else { task.status = status; Data.save(); }
+    toast(t("savedOk"));
+  }
+
+  function deptForm(deptId) {
+    if (!canManage(deptId)) return;
+    let d = deptById(deptId);
+    if (cloudOn()) d = Cloud.withLabels(d);
+    openModal(`
+      <h2 class="modal-title">${tx("editDept")}</h2>
+      <div class="form-stack">
+        ${biInputs("dp", "name", tx("deptName"), d)}
+        ${biInputs("dp", "description", tx("deptDesc"), d, true)}
+        <label>${tx("icon")}<input class="input" id="dp-icon" maxlength="8" value="${escapeHtml(d.icon)}"></label>
+        <button class="btn btn-primary btn-full" data-action="dp-dept-save" data-dept="${escapeHtml(deptId)}">${t("save")}</button>
+      </div>`);
+  }
+
+  async function saveDept(deptId) {
+    const name = readBi("dp", "name"), description = readBi("dp", "description");
+    if (!name.name) { toast(t("fillRequired")); return false; }
+    if (!canManage(deptId)) return false;
+    const item = Object.assign({}, name, description, { icon: val("dp-icon") || "⭐" });
+    if (cloudOn()) {
+      const { name: n, description: ds, ...fields } = item;
+      await ref("deptInfo").doc(deptId).set(fields);
+    } else {
+      Object.assign(deptById(deptId), item);
+      Data.save();
+    }
+    return true;
+  }
+
+  async function removeEvent(id) {
+    const e = events().find((x) => x.id === id);
+    if (!e || !canEditEvent(e)) return;
+    if (cloudOn()) await ref("deptEvents").doc(id).delete();
+    else { const d = Data.get(); d.events = d.events.filter((x) => x.id !== id); Data.save(); }
+  }
+
+  async function removeTask(deptId, id) {
+    if (!canManage(deptId)) return;
+    if (cloudOn()) await ref("plans").doc(id).delete();
+    else { const dep = deptById(deptId); dep.schedule = dep.schedule.filter((x) => x.id !== id); Data.save(); }
+  }
+
+  document.addEventListener("click", async function (ev) {
+    const el = ev.target.closest('[data-action^="dp-"]');
+    if (!el) return;
+    const { action, id, dept, status } = el.dataset;
+    const saved = (ok) => { if (ok) { closeModal(); toast(t("savedOk")); render(); } };
+    try {
+      el.disabled = true;
+      if (action === "dp-event") eventForm(id);
+      else if (action === "dp-task") taskForm(dept, id);
+      else if (action === "dp-dept") deptForm(dept);
+      else if (action === "dp-event-save") saved(await saveEvent(id));
+      else if (action === "dp-task-save") saved(await saveTask(dept, id));
+      else if (action === "dp-dept-save") saved(await saveDept(dept));
+      else if (action === "dp-status") { await setStatus(dept, id, status); render(); }
+      else if (action === "dp-event-del" && confirm(tx("sure"))) { await removeEvent(id); render(); }
+      else if (action === "dp-task-del" && confirm(tx("sure"))) { await removeTask(dept, id); render(); }
+    } catch (e) {
+      console.warn(e);
+      toast(tx("fail"));
+    } finally {
+      el.disabled = false;
+    }
+  });
+
+  return { canManage, manageable, watch, clear, events, plan, info, dropInfo,
+    createButton, editButton, addPlanButton, eventButtons, planButtons };
+})();
