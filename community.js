@@ -41,6 +41,7 @@ const Cloud = (function () {
       logout: "Выйти", denied: "Недостаточно прав для этого действия.", errorGeneric: "Не удалось выполнить. Попробуйте ещё раз.",
       inviteFailed: "Приглашение недействительно: проверьте, что вошли с тем email, на который оно отправлено.",
       emailInvalid: "Введите корректный email", fillName: "Введите название", saved: "Сохранено", changeRole: "Роль",
+      editLabels: "Названия меню", editDept: "Изменить блок", lName: "Название", lDesc: "Описание", lIcon: "Значок", resetHint: "Пустое поле вернёт стандартное название.",
     },
     ua: {
       community: "Громада", loading: "Завантаження…",
@@ -64,6 +65,7 @@ const Cloud = (function () {
       logout: "Вийти", denied: "Недостатньо прав для цієї дії.", errorGeneric: "Не вдалося виконати. Спробуйте ще раз.",
       inviteFailed: "Запрошення недійсне: перевірте, що увійшли з тим email, на який його надіслано.",
       emailInvalid: "Введіть коректний email", fillName: "Введіть назву", saved: "Збережено", changeRole: "Роль",
+      editLabels: "Назви меню", editDept: "Змінити блок", lName: "Назва", lDesc: "Опис", lIcon: "Значок", resetHint: "Порожнє поле поверне стандартну назву.",
     },
   };
   function c(key) {
@@ -79,7 +81,7 @@ const Cloud = (function () {
   const isAdminLevel = () => ["owner", "admin"].includes(myRole());
   const baseUrl = () => location.origin + location.pathname;
   const validEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
-  const errMsg = (e) => (e && e.code === "permission-denied" ? c("denied") : c("errorGeneric"));
+  const errMsg = (e) => (e && e.code === "permission-denied" ? c("denied") : c("errorGeneric") + (e && e.code ? " (" + e.code + ")" : ""));
 
   function ping() {
     S.ready = true;
@@ -225,6 +227,58 @@ const Cloud = (function () {
       departments: m.departments || [], unavailable: m.unavailable || [],
     }));
   }
+
+  /* ---------------- Свои названия (меняет только основатель) ---------------- */
+  const UI_KEYS = ["appName", "tabHome", "tabCalendar", "tabDepartments", "tabProfile", "homeGroups"];
+  const clean = (v) => String(v || "").replace(/[<>"]/g, "").trim().slice(0, 200);
+  const labels = () => (S.community && S.community.labels) || {};
+  const lang = () => Data.get().settings.language || "ru";
+  const isOwner = () => myRole() === "owner";
+
+  function uiLabel(key) { return clean(((labels().ui || {})[lang()] || {})[key]); }
+
+  function dept(d) {
+    if (!d) return d;
+    const o = (labels().depts || {})[d.id] || {};
+    return Object.assign({}, d, {
+      name: clean(o.name) || d.name,
+      description: clean(o.description) || d.description,
+      icon: clean(o.icon) || d.icon,
+    });
+  }
+
+  function editButton(deptId) {
+    return isOwner() ? `<button class="btn btn-ghost btn-sm" data-action="cm-edit-dept" data-id="${esc(deptId)}">✏️ ${c("editDept")}</button>` : "";
+  }
+
+  function openDeptEditor(id) {
+    const d = dept(Data.get().departments.find((x) => x.id === id));
+    if (!d) return;
+    openModal(`
+      <h2 class="modal-title">${c("editDept")}</h2>
+      <p class="hint-text">${c("resetHint")}</p>
+      <div class="form-stack">
+        <label>${c("lName")}<input class="input" id="cm-l-name" maxlength="80" value="${esc(d.name)}"></label>
+        <label>${c("lDesc")}<input class="input" id="cm-l-desc" maxlength="200" value="${esc(d.description)}"></label>
+        <label>${c("lIcon")}<input class="input" id="cm-l-icon" maxlength="8" value="${esc(d.icon)}"></label>
+        <button class="btn btn-primary btn-full" data-action="cm-save-dept" data-id="${esc(id)}">${c("save")}</button>
+      </div>
+    `);
+  }
+
+  function renderLabelEditor() {
+    if (!isOwner()) return "";
+    return `
+      <h3 class="section-subtitle">${c("editLabels")}</h3>
+      <p class="hint-text">${c("resetHint")}</p>
+      <div class="form-stack">
+        ${UI_KEYS.map((k) => `<input class="input" id="cm-ui-${k}" maxlength="60" value="${esc(uiLabel(k))}" placeholder="${esc(I18N[lang()][k])}">`).join("")}
+        <button class="btn btn-primary btn-full" data-action="cm-save-ui">${c("save")}</button>
+      </div>`;
+  }
+
+  // путь labels.* внутри документа общины; права проверяет Firestore (только owner)
+  const saveLabels = (path, value) => db.doc("communities/" + S.community.id).update({ [path]: value });
 
   /* ---------------- Действия ---------------- */
   const api = {
@@ -394,7 +448,7 @@ const Cloud = (function () {
         <div class="form-stack">
           <select class="input" id="cm-dept">
             <option value="">${c("chooseDept")}</option>
-            ${depts.map((d) => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("")}
+            ${depts.map((d) => `<option value="${esc(d.id)}">${esc(dept(d).name)}</option>`).join("")}
           </select>
           <button class="btn btn-primary btn-full" data-action="cm-req-leader">${c("sendReq")}</button>
         </div>` : ""}
@@ -452,6 +506,7 @@ const Cloud = (function () {
           <input class="input" id="cm-comm-name" value="${S.community ? esc(S.community.name) : ""}">
           <button class="btn btn-ghost btn-sm" data-action="cm-rename">${c("rename")}</button>
         </div>` : ""}
+      ${renderLabelEditor()}
       ${renderInvites()}
       ${renderLeaderRequests()}
       ${renderMembers()}
@@ -476,6 +531,18 @@ const Cloud = (function () {
 
     switch (a) {
       case "cm-open-login": openLogin(); break;
+      case "cm-edit-dept": openDeptEditor(el.dataset.id); break;
+      case "cm-save-dept": {
+        const value = { name: clean(val("cm-l-name")), description: clean(val("cm-l-desc")), icon: clean(val("cm-l-icon")) };
+        run(async () => { await saveLabels("labels.depts." + el.dataset.id, value); closeModal(); ping(); }, c("saved"));
+        break;
+      }
+      case "cm-save-ui": {
+        const value = {};
+        UI_KEYS.forEach((k) => { const v = clean(val("cm-ui-" + k)); if (v) value[k] = v; });
+        run(async () => { await saveLabels("labels.ui." + lang(), value); render(); }, c("saved"));
+        break;
+      }
       case "cm-send-link": {
         const email = val("cm-email").toLowerCase();
         if (!validEmail(email)) { toast(c("emailInvalid")); return; }
@@ -524,7 +591,7 @@ const Cloud = (function () {
         const id = val("cm-dept");
         if (!id) { toast(c("chooseDept")); return; }
         const dep = (Data.get().departments || []).find((d) => d.id === id);
-        run(() => api.requestLeader(id, dep ? dep.name : id), c("reqSent"));
+        run(() => api.requestLeader(id, dep ? dept(dep).name : id), c("reqSent"));
         break;
       }
       case "cm-approve": run(() => api.approveLeader(el.dataset.id)); break;
@@ -542,7 +609,7 @@ const Cloud = (function () {
 
   document.addEventListener("DOMContentLoaded", init);
 
-  return Object.assign({ enabled, S, currentUser, usersList, renderSection, openLogin }, {
+  return Object.assign({ enabled, S, uiLabel, dept, editButton, currentUser, usersList, renderSection, openLogin }, {
     saveUnavailable: api.saveUnavailable, logout: api.logout,
   });
 })();

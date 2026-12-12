@@ -261,6 +261,8 @@ const I18N = {
 };
 
 function t(key) {
+  const custom = typeof Cloud !== "undefined" && Cloud.enabled ? Cloud.uiLabel(key) : "";
+  if (custom) return custom;
   const lang = Data.get().settings.language || "ru";
   return (I18N[lang] && I18N[lang][key]) || I18N.ru[key] || key;
 }
@@ -528,6 +530,11 @@ function formatDateParts(dateStr) {
   return { day: d.getDate(), month: months[d.getMonth()] };
 }
 
+// блок с названием, которое задал основатель (только для показа)
+function shown(dep) {
+  return cloudOn() ? Cloud.dept(dep) : dep;
+}
+
 function deptById(id) {
   return Data.get().departments.find((dep) => dep.id === id);
 }
@@ -617,7 +624,7 @@ function renderHome() {
       <h1 class="hero-role">${t("role" + u.role.charAt(0).toUpperCase() + u.role.slice(1))}</h1>
       ${next ? (() => {
         const parts = formatDateParts(next.date);
-        const dep = deptById(next.department);
+        const dep = shown(deptById(next.department));
         return `
         <div class="hero-next">
           <div class="hero-ticket-date">
@@ -640,10 +647,10 @@ function renderHome() {
           ${assignments.map(({ dep, task }) => `
             <div class="card task-card">
               <div class="task-card-main">
-                <span class="dept-icon">${dep.icon}</span>
+                <span class="dept-icon">${shown(dep).icon}</span>
                 <div>
                   <p class="task-title">${escapeHtml(task.role)}</p>
-                  <p class="task-sub">${dep.name} · ${formatDateHuman(task.date)}</p>
+                  <p class="task-sub">${escapeHtml(shown(dep).name)} · ${formatDateHuman(task.date)}</p>
                 </div>
               </div>
               <div class="task-status status-${task.status}">${t(task.status === "confirmed" ? "statusConfirmed" : task.status === "needReplace" ? "statusNeedReplace" : "statusPending")}</div>
@@ -721,7 +728,7 @@ function calendarSwitchHtml(mode) {
 }
 
 function renderEventCard(e) {
-  const dep = deptById(e.department);
+  const dep = shown(deptById(e.department));
   const count = e.participants.length;
   const u = currentUser();
   const already = e.participants.find((p) => p.phone === u.phone && u.phone);
@@ -770,7 +777,7 @@ function renderDepartmentsList() {
       <span class="chev">›</span>
     </div>
     <div class="stack">
-      ${d.departments.filter((dep) => dep.id !== "homegroups").map((dep) => `
+      ${d.departments.filter((dep) => dep.id !== "homegroups").map(shown).map((dep) => `
         <div class="card dept-list-card" data-action="open-department" data-dept="${dep.id}">
           <span class="dept-icon">${dep.icon}</span>
           <div class="dept-link-main">
@@ -807,8 +814,9 @@ function renderHomeGroups() {
 }
 
 function renderDepartmentDetail(deptId) {
-  const dep = deptById(deptId);
+  const dep = shown(deptById(deptId));
   if (!dep) return renderDepartmentsList();
+  // действия ниже ищут блок по id, поэтому копия нужна только для показа
   const sub = AppState.deptSubtab;
   const u = currentUser();
   const isLeaderHere = hasAtLeast("leader");
@@ -822,6 +830,7 @@ function renderDepartmentDetail(deptId) {
         <p class="dept-header-sub">${escapeHtml(dep.description)}</p>
       </div>
     </div>
+    ${cloudOn() ? Cloud.editButton(dep.id) : ""}
 
     <div class="subtab-switch">
       <button class="switch-btn ${sub === "schedule" ? "active" : ""}" data-action="set-dept-subtab" data-sub="schedule">${t("tabSchedule")}</button>
@@ -986,7 +995,7 @@ function renderProfile() {
     `;
   }
 
-  const depNames = u.departments.map((id) => deptById(id)?.name).filter(Boolean);
+  const depNames = u.departments.map((id) => shown(deptById(id))?.name).filter(Boolean);
 
   return `
     <div class="card profile-card">
@@ -1129,7 +1138,7 @@ function modalCreateEvent() {
       <input class="input" id="ce-time" type="time">
       <input class="input" id="ce-location" placeholder="${t("eventLocation")}">
       <select class="input" id="ce-dept">
-        ${d.departments.map((dep) => `<option value="${dep.id}">${escapeHtml(dep.name)}</option>`).join("")}
+        ${d.departments.map((dep) => `<option value="${dep.id}">${escapeHtml(shown(dep).name)}</option>`).join("")}
       </select>
       <textarea class="input" id="ce-description" placeholder="${t("eventDescription")}"></textarea>
       <select class="input" id="ce-visibility">
@@ -1190,7 +1199,7 @@ function modalServe() {
     <h2 class="modal-title">${t("wantToServe")}</h2>
     <div class="form-stack">
       <select class="input" id="sv-dept">
-        ${d.departments.map((dep) => `<option value="${dep.id}">${escapeHtml(dep.name)}</option>`).join("")}
+        ${d.departments.map((dep) => `<option value="${dep.id}">${escapeHtml(shown(dep).name)}</option>`).join("")}
       </select>
       <button class="btn btn-primary btn-full" data-action="submit-serve">${t("send")}</button>
     </div>
