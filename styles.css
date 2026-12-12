@@ -1,46 +1,54 @@
 /* =========================================================================
    Церковное приложение — styles.css
 
-   ДИЗАЙН-ПЛАН
-   Цвет: светлый прохладный фон (#F8FAFC), белые поверхности, индиго как
-         основной голос бренда, тёплый янтарь как единственный яркий акцент.
-   Шрифт: Fraunces (тёплая, живая антиква) для заголовков и чисел —
-         Inter для интерфейса и текста. Два ясно разных голоса: один тёплый
-         и человечный, другой — чёткий и утилитарный.
-   Образ: главный приём — «билет на богослужение»: крупная дата в антикве
-         слева, пунктирный отрыв, детали события справа. Этот же приём
-         (дата-чип) повторяется в карточках календаря, собирая систему
-         воедино. Иконки отделов — не голые эмодзи, а мягкие цветные
-         «жетоны»-кружки. Заголовки разделов — не ЗАГЛАВНЫЕ с разрядкой,
-         а обычная подпись с короткой янтарной чертой.
-   Форма: радиусы скругления разной величины по иерархии (24 → 16 → 12),
-         тонкие линии вместо одной и той же серой тени на всём подряд.
-   Движение: одно выверенное появление модального окна снизу + лёгкое
-         нажатие на кнопках — больше нигде.
+   ДИЗАЙН-ПЛАН (пересмотрено по запросу: стекло + мягкие приглушённые тона)
+   Цвет: ни одного яркого/насыщенного цвета. Основа — тёплый молочный фон
+         с едва заметными пастельными пятнами (лаванда, пудровый персик,
+         мята), на котором «плавают» полупрозрачные стеклянные панели.
+         Голос бренда — приглушённый пыльный индиго, единственный акцент —
+         мягкая глина/карамель. Оба цвета разбавлены, как через лёгкий туман.
+   Шрифт: Fraunces (тёплая антиква) для заголовков и чисел, Inter — для
+         интерфейса. Сохранено из предыдущей версии, сочетается со стеклом.
+   Материал: везде, где раньше была плотная белая карточка — полупрозрачная
+         стеклянная панель (размытие фона + тонкая светлая кромка + очень
+         мягкая широкая тень вместо чёткой). Билет-дата на «Главной» —
+         единственный более плотный, тонированный стеклянный акцент.
+   Форма: та же иерархия радиусов (24 → 16 → 12), без изменений.
+   Движение: без изменений — появление модального окна снизу, нажатие кнопок.
    ========================================================================= */
 
 :root {
-  --bg: #F7F8FB;
-  --surface: #FFFFFF;
-  --primary: #1E40AF;
-  --primary-ink: #142B63;
-  --primary-soft: #EBF0FE;
-  --accent: #D97706;
-  --accent-soft: #FFF4E1;
-  --ink: #15192B;
-  --ink-muted: #6B7385;
-  --line: #E8EAF1;
-  --success: #15803D;
-  --success-bg: #E3F6E9;
-  --warn: #B45309;
-  --warn-bg: #FFF1DA;
-  --danger: #B91C1C;
-  --danger-bg: #FCE8E8;
+  --bg-base: #F4F1EC;
+  --primary: #8B97C9;
+  --primary-deep: #515C8C;
+  --accent: #C99670;
+  --accent-deep: #8C6341;
+  --ink: #3C4058;
+  --ink-muted: #82869C;
+  --line: rgba(60, 64, 88, 0.09);
+
+  --glass: rgba(255, 255, 255, 0.52);
+  --glass-strong: rgba(255, 255, 255, 0.72);
+  --glass-soft: rgba(255, 255, 255, 0.36);
+  --glass-border: rgba(255, 255, 255, 0.65);
+  --glass-blur: 20px;
+
+  --primary-glass: rgba(139, 151, 201, 0.22);
+  --primary-glass-strong: rgba(120, 132, 185, 0.62);
+  --accent-glass: rgba(201, 150, 112, 0.20);
+
+  --success: #6E9F85;
+  --success-bg: rgba(110, 159, 133, 0.16);
+  --warn: #B9895A;
+  --warn-bg: rgba(185, 137, 90, 0.16);
+  --danger: #C17F7F;
+  --danger-bg: rgba(193, 127, 127, 0.16);
+
   --r-lg: 24px;
-  --r-md: 16px;
+  --r-md: 18px;
   --r-sm: 12px;
   --r-pill: 999px;
-  --shadow-card: 0 1px 2px rgba(21, 25, 43, 0.05), 0 6px 18px rgba(21, 25, 43, 0.045);
+  --shadow-glass: 0 10px 34px rgba(81, 92, 140, 0.10), 0 2px 10px rgba(81, 92, 140, 0.06);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
   --font-display: "Fraunces", Georgia, "Times New Roman", serif;
@@ -49,13 +57,35 @@
 
 * { box-sizing: border-box; }
 
+html { color-scheme: light; }
+
 html, body {
   margin: 0;
   padding: 0;
-  background: var(--bg);
   color: var(--ink);
   font-family: var(--font-body);
   -webkit-tap-highlight-color: transparent;
+  min-height: 100%;
+}
+
+/* Мягкий пастельный фон-«туман» за стеклянными панелями.
+   Фиксированный слой, не зависящий от прокрутки страницы. */
+body {
+  position: relative;
+  background: var(--bg-base);
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 12% 12%, rgba(186, 196, 232, 0.55), transparent 52%),
+    radial-gradient(circle at 88% 8%, rgba(232, 205, 185, 0.48), transparent 50%),
+    radial-gradient(circle at 18% 88%, rgba(200, 224, 209, 0.42), transparent 55%),
+    radial-gradient(circle at 92% 92%, rgba(222, 205, 230, 0.4), transparent 52%),
+    var(--bg-base);
 }
 
 button, input, select, textarea {
@@ -64,13 +94,13 @@ button, input, select, textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--primary-deep);
   outline-offset: 2px;
 }
 
-a { color: var(--primary); }
+a { color: var(--primary-deep); }
 
-/* ---------- header ---------- */
+/* ---------- header (стеклянная, размывает прокручиваемый фон) ---------- */
 .app-header {
   position: sticky;
   top: 0;
@@ -79,8 +109,10 @@ a { color: var(--primary); }
   align-items: center;
   justify-content: space-between;
   padding: calc(16px + var(--safe-top)) 20px 16px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
+  background: var(--glass-strong);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  border-bottom: 1px solid var(--glass-border);
 }
 
 .app-title {
@@ -88,14 +120,14 @@ a { color: var(--primary); }
   font-size: 20px;
   font-weight: 600;
   margin: 0;
-  color: var(--primary-ink);
+  color: var(--primary-deep);
   letter-spacing: -0.01em;
 }
 
 .icon-btn {
-  background: var(--primary-soft);
-  border: none;
-  color: var(--primary);
+  background: var(--primary-glass);
+  border: 1px solid var(--glass-border);
+  color: var(--primary-deep);
   width: 38px;
   height: 38px;
   border-radius: 50%;
@@ -114,25 +146,27 @@ a { color: var(--primary); }
   align-items: center;
   gap: 10px;
   padding: 10px 20px;
-  background: var(--accent-soft);
+  background: var(--accent-glass);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
   overflow-x: auto;
   white-space: nowrap;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--glass-border);
 }
 
 .demo-label {
   font-size: 12px;
   font-weight: 600;
-  color: var(--warn);
+  color: var(--accent-deep);
   flex-shrink: 0;
 }
 
 .demo-pills { display: flex; gap: 6px; }
 
 .demo-pill {
-  border: 1px solid #F3CD8A;
-  background: #fff;
-  color: var(--warn);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-strong);
+  color: var(--accent-deep);
   padding: 6px 13px;
   border-radius: var(--r-pill);
   font-size: 12.5px;
@@ -174,34 +208,38 @@ a { color: var(--primary); }
 
 .hint-text { color: var(--ink-muted); font-size: 12.5px; margin: 4px 0 10px; line-height: 1.45; }
 
-/* ---------- generic cards ---------- */
+/* ---------- generic glass cards ---------- */
 .card {
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: var(--glass);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  border: 1px solid var(--glass-border);
   border-radius: var(--r-md);
   padding: 16px;
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-glass);
 }
 
-/* ---------- hero: «билет на служение» ---------- */
+/* ---------- hero: «билет на служение» — самое плотное стекло ---------- */
 .hero-card {
-  background: var(--primary);
+  background: linear-gradient(145deg, rgba(120, 132, 185, 0.75), rgba(145, 134, 178, 0.68));
+  backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
   color: #fff;
-  border: none;
+  border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: var(--r-lg);
   padding: 20px 20px 0;
-  box-shadow: 0 10px 26px rgba(30, 64, 175, 0.28);
+  box-shadow: 0 16px 36px rgba(81, 92, 140, 0.22);
   overflow: hidden;
 }
 
-.hero-greeting { margin: 0; font-size: 13px; color: #C7D4F7; }
+.hero-greeting { margin: 0; font-size: 13px; color: rgba(255, 255, 255, 0.78); }
 .hero-role { margin: 4px 0 18px; font-family: var(--font-display); font-size: 24px; font-weight: 600; }
 
 .hero-next {
   display: flex;
   align-items: stretch;
   gap: 0;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.12);
   border-radius: var(--r-md) var(--r-md) 0 0;
   margin: 0 -20px;
   overflow: hidden;
@@ -215,17 +253,17 @@ a { color: var(--primary); }
   align-items: center;
   justify-content: center;
   padding: 18px 8px;
-  border-right: 1.5px dashed rgba(255, 255, 255, 0.3);
+  border-right: 1.5px dashed rgba(255, 255, 255, 0.35);
   position: relative;
 }
 
 .hero-ticket-day { font-family: var(--font-display); font-size: 34px; font-weight: 600; line-height: 1; }
-.hero-ticket-month { font-size: 11.5px; color: #C7D4F7; margin-top: 4px; text-transform: lowercase; }
+.hero-ticket-month { font-size: 11.5px; color: rgba(255, 255, 255, 0.78); margin-top: 4px; text-transform: lowercase; }
 
 .hero-ticket-info { flex: 1; padding: 18px 18px 18px 16px; min-width: 0; }
-.hero-next-label { font-size: 11px; color: #C7D4F7; margin: 0 0 4px; }
+.hero-next-label { font-size: 11px; color: rgba(255, 255, 255, 0.78); margin: 0 0 4px; }
 .hero-next-value { font-size: 15px; font-weight: 600; margin: 0 0 3px; line-height: 1.3; }
-.hero-next-meta { font-size: 12.5px; color: #D7E0FA; margin: 0; }
+.hero-next-meta { font-size: 12.5px; color: rgba(255, 255, 255, 0.85); margin: 0; }
 
 /* ---------- buttons ---------- */
 .btn {
@@ -241,14 +279,22 @@ a { color: var(--primary); }
 .btn:active { transform: scale(0.97); }
 
 .btn-primary { background: var(--primary); color: #fff; }
-.btn-primary:hover { background: var(--primary-ink); }
-.btn-ghost { background: var(--surface); color: var(--primary); border: 1px solid var(--line); }
+.btn-primary:hover { background: var(--primary-deep); }
+.btn-ghost {
+  background: var(--glass);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  color: var(--primary-deep);
+  border: 1px solid var(--glass-border);
+}
 .btn-sm { padding: 9px 14px; font-size: 13px; border-radius: 10px; }
 .btn-full { width: 100%; margin: 10px 0; }
 
 .btn-quick {
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: var(--glass);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
   color: var(--ink);
   text-align: left;
   padding: 15px 16px;
@@ -259,7 +305,7 @@ a { color: var(--primary); }
 
 .row-buttons { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 
-/* ---------- icon badges (кружки вместо голых эмодзи) ---------- */
+/* ---------- icon badges ---------- */
 .dept-icon {
   display: inline-flex;
   align-items: center;
@@ -268,12 +314,13 @@ a { color: var(--primary); }
   height: 44px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--primary-soft);
+  background: var(--primary-glass);
+  border: 1px solid var(--glass-border);
   font-size: 20px;
   line-height: 1;
 }
 
-.dept-icon-lg { width: 56px; height: 56px; font-size: 26px; background: var(--accent-soft); }
+.dept-icon-lg { width: 56px; height: 56px; font-size: 26px; background: var(--accent-glass); }
 
 /* ---------- tasks / status ---------- */
 .task-card { display: flex; flex-direction: column; gap: 6px; }
@@ -305,8 +352,10 @@ a { color: var(--primary); }
 /* ---------- switches ---------- */
 .calendar-switch, .switch-pair, .subtab-switch {
   display: flex;
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: var(--glass);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
   border-radius: var(--r-sm);
   padding: 4px;
   gap: 4px;
@@ -332,8 +381,6 @@ a { color: var(--primary); }
 
 .event-card-head { display: none; }
 
-.event-card::before { content: none; }
-
 .date-chip {
   flex-shrink: 0;
   width: 58px;
@@ -342,18 +389,18 @@ a { color: var(--primary); }
   align-items: center;
   justify-content: center;
   padding: 16px 4px;
-  background: var(--primary-soft);
-  color: var(--primary-ink);
-  border-right: 1.5px dashed #CBD8F7;
+  background: var(--primary-glass);
+  color: var(--primary-deep);
+  border-right: 1.5px dashed rgba(139, 151, 201, 0.4);
   align-self: stretch;
 }
 
 .date-chip-day { font-family: var(--font-display); font-size: 22px; font-weight: 600; line-height: 1; }
-.date-chip-month { font-size: 10.5px; margin-top: 3px; text-transform: lowercase; color: var(--primary); }
+.date-chip-month { font-size: 10.5px; margin-top: 3px; text-transform: lowercase; color: var(--primary-deep); }
 
 .event-card-body { flex: 1; min-width: 0; padding: 14px 16px 14px 0; display: flex; flex-direction: column; gap: 5px; }
 
-.event-time { font-weight: 700; color: var(--accent); font-size: 12.5px; }
+.event-time { font-weight: 700; color: var(--accent-deep); font-size: 12.5px; }
 .event-title { margin: 0; font-family: var(--font-display); font-size: 16.5px; font-weight: 600; }
 .event-meta { margin: 0; font-size: 12.5px; color: var(--ink-muted); }
 .event-desc { margin: 2px 0 0; font-size: 13.5px; color: var(--ink); line-height: 1.5; }
@@ -361,7 +408,7 @@ a { color: var(--primary); }
 .event-count { font-size: 13px; color: var(--ink-muted); }
 
 .participants-details { margin-top: 8px; }
-.participants-details summary { cursor: pointer; font-size: 12.5px; color: var(--primary); font-weight: 600; }
+.participants-details summary { cursor: pointer; font-size: 12.5px; color: var(--primary-deep); font-weight: 600; }
 .participants-list { margin: 8px 0 0; padding-left: 18px; font-size: 13px; }
 
 .empty-state { text-align: center; color: var(--ink-muted); font-size: 14px; }
@@ -374,7 +421,7 @@ a { color: var(--primary); }
   cursor: pointer;
 }
 
-.homegroups-link { margin-bottom: 14px; background: var(--accent-soft); border-color: #F3DDB4; }
+.homegroups-link { margin-bottom: 14px; background: var(--accent-glass); border-color: rgba(201, 150, 112, 0.35); }
 
 .dept-link-main { flex: 1; min-width: 0; }
 .dept-link-title { margin: 0; font-weight: 700; font-size: 14.5px; }
@@ -422,8 +469,8 @@ a { color: var(--primary); }
 .profile-phone { margin: 2px 0 6px; font-size: 13px; color: var(--ink-muted); }
 .role-pill {
   display: inline-block;
-  background: var(--accent-soft);
-  color: var(--warn);
+  background: var(--accent-glass);
+  color: var(--accent-deep);
   font-size: 11.5px;
   font-weight: 700;
   padding: 3px 11px;
@@ -432,8 +479,10 @@ a { color: var(--primary); }
 
 .chips-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .chip {
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: var(--glass);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
   border-radius: var(--r-pill);
   padding: 6px 13px;
   font-size: 12.5px;
@@ -451,10 +500,12 @@ a { color: var(--primary); }
 /* ---------- forms ---------- */
 .input {
   width: 100%;
-  border: 1px solid var(--line);
+  border: 1px solid var(--glass-border);
   border-radius: 10px;
   padding: 12px 14px;
-  background: #fff;
+  background: var(--glass-strong);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
   color: var(--ink);
   margin-bottom: 10px;
   resize: vertical;
@@ -469,15 +520,17 @@ a { color: var(--primary); }
 .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 10px; }
 .checkbox-row input { width: 17px; height: 17px; accent-color: var(--primary); }
 
-/* ---------- bottom nav ---------- */
+/* ---------- bottom nav (стекло, размывает контент под собой) ---------- */
 .bottom-nav {
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
   display: flex;
-  background: var(--surface);
-  border-top: 1px solid var(--line);
+  background: var(--glass-strong);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  border-top: 1px solid var(--glass-border);
   padding: 9px 6px calc(9px + var(--safe-bottom));
   z-index: 30;
 }
@@ -496,9 +549,9 @@ a { color: var(--primary); }
   border-radius: 10px;
 }
 
-.nav-btn.active { color: var(--primary); }
+.nav-btn.active { color: var(--primary-deep); }
 .nav-icon { display: flex; align-items: center; justify-content: center; color: var(--ink-muted); }
-.nav-btn.active .nav-icon { color: var(--primary); }
+.nav-btn.active .nav-icon { color: var(--primary-deep); }
 .nav-icon svg { width: 23px; height: 23px; display: block; }
 .nav-label { font-size: 10.5px; font-weight: 600; }
 
@@ -506,17 +559,23 @@ a { color: var(--primary); }
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(21, 25, 43, 0.45);
+  background: rgba(60, 64, 88, 0.32);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
   display: flex;
   align-items: flex-end;
   z-index: 50;
 }
 
 .modal-sheet {
-  background: var(--surface);
+  background: var(--glass-strong);
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
   width: 100%;
   max-height: 86vh;
   overflow-y: auto;
+  border: 1px solid var(--glass-border);
+  border-bottom: none;
   border-radius: var(--r-lg) var(--r-lg) 0 0;
   padding: 26px 20px calc(24px + var(--safe-bottom));
   position: relative;
@@ -532,8 +591,8 @@ a { color: var(--primary); }
   position: absolute;
   top: 16px;
   right: 16px;
-  background: var(--bg);
-  border: none;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
   width: 30px;
   height: 30px;
   border-radius: 50%;
@@ -550,7 +609,9 @@ a { color: var(--primary); }
   left: 50%;
   bottom: calc(90px + var(--safe-bottom));
   transform: translateX(-50%) translateY(10px);
-  background: var(--ink);
+  background: rgba(60, 64, 88, 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   color: #fff;
   padding: 10px 18px;
   border-radius: var(--r-pill);
@@ -564,10 +625,6 @@ a { color: var(--primary); }
 }
 
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-/* Приложение всегда использует светлое оформление, независимо от
-   системной темы устройства — тёмный режим намеренно отключён. */
-html { color-scheme: light; }
 
 @media (min-width: 640px) {
   .app-header, .demo-bar { padding-left: calc((100vw - 560px) / 2 + 18px); padding-right: calc((100vw - 560px) / 2 + 18px); }
