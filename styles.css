@@ -99,10 +99,14 @@ a { color: var(--primary); }
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  font-size: 16px;
   cursor: pointer;
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
+
+.icon-btn svg { width: 19px; height: 19px; }
 
 /* ---------- demo bar ---------- */
 .demo-bar {
@@ -493,7 +497,8 @@ a { color: var(--primary); }
 }
 
 .nav-btn.active { color: var(--primary); }
-.nav-icon { font-size: 21px; }
+.nav-icon { display: flex; align-items: center; justify-content: center; }
+.nav-icon svg { width: 23px; height: 23px; }
 .nav-label { font-size: 10.5px; font-weight: 600; }
 
 /* ---------- modal ---------- */
@@ -573,6 +578,11 @@ a { color: var(--primary); }
   .input { background: #0F1729; color: var(--ink); }
   .btn-ghost { background: #0F1729; }
   .hero-next { background: rgba(255,255,255,0.06); }
+  .app-title { color: #AEC1F2; }
+  .icon-btn { background: rgba(255, 255, 255, 0.08); color: #AEC1F2; }
+  .demo-bar { background: #1C1407; border-color: var(--line); }
+  .demo-label { color: #F3B55C; }
+  .demo-pill { background: #0F1729; color: #F3B55C; border-color: #4A3415; }
 }
 
 @media (min-width: 640px) {
