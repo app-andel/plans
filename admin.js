@@ -31,6 +31,7 @@ const Admin = (function () {
     announcements: () => ({ date: new Date().toISOString().slice(0, 10), comments: [] }),
     homeGroups: () => ({ members: [] }),
   };
+  const BILINGUAL = ["name", "title", "description", "location", "text", "district", "day", "leader", "topic", "address"];
   const PRIVATE = ["members", "schedule", "applications", "participants", "serviceOrders", "comments", "leaderId"];
 
   const clean = (v) => String(v == null ? "" : v).replace(/[<>"]/g, "").trim().slice(0, 1000);
@@ -38,7 +39,22 @@ const Admin = (function () {
   const isOwner = () => !!(Cloud.S.member && Cloud.S.member.role === "owner");
   const shared = (type, item) => {
     const out = { id: clean(item.id) };
-    TYPES[type].fields.forEach((f) => { out[f] = clean(item[f]); });
+    TYPES[type].fields.forEach((f) => {
+      out[f] = clean(item[f]);
+      if (BILINGUAL.includes(f)) ["ru", "ua"].forEach((l) => { if (item[f + "_" + l]) out[f + "_" + l] = clean(item[f + "_" + l]); });
+    });
+    if (type === "events") {
+      out.repeat = ["weekly", "monthly"].includes(item.repeat) ? item.repeat : "none";
+      out.interval = Number(item.interval) || 1;
+      out.weekdays = (Array.isArray(item.weekdays) ? item.weekdays : []).map(Number);
+      out.monthMode = item.monthMode === "weekday" ? "weekday" : "date";
+      out.nth = Number(item.nth) || 1;
+      out.weekday = Number(item.weekday) || 0;
+      out.until = clean(item.until);
+      out.join = item.join === "no" ? "no" : "yes";
+      out.audience = item.audience === "selected" ? "selected" : "all";
+      out.invited = (Array.isArray(item.invited) ? item.invited : []).map(clean);
+    }
     if (type === "announcements") { out.date = clean(item.date); if (item.department) out.department = clean(item.department); }
     return out;
   };
@@ -65,7 +81,7 @@ const Admin = (function () {
   async function write(type, change) {
     const ref = firebase.firestore().doc(`communities/${Cloud.S.community.id}/content/${type}`);
     const snap = await ref.get({ source: "server" });
-    const current = snap.exists ? snap.data().items : list(type).map((x) => shared(type, type === "departments" ? Cloud.dept(x) : x));
+    const current = snap.exists ? snap.data().items : list(type).map((x) => shared(type, x));
     const items = change(current);
     await ref.set({ items });
     apply(type, items);
@@ -86,7 +102,7 @@ const Admin = (function () {
       <button class="btn btn-primary btn-full" data-action="adm-edit" data-type="${type}" data-id="">${tx("add")}</button>
       ${list(type).map((x) => `
         <div class="card">
-          <p class="task-title">${esc((type === "departments" ? Cloud.dept(x) : x)[main])}</p>
+          <p class="task-title">${esc(type === "departments" ? Cloud.dept(x).name : loc(x, main))}</p>
           <div class="row-buttons">
             <button class="btn btn-ghost btn-sm" data-action="adm-edit" data-type="${type}" data-id="${esc(x.id)}">✏️ ${tx("edit")}</button>
             <button class="btn btn-ghost btn-sm" data-action="adm-del" data-type="${type}" data-id="${esc(x.id)}">🗑 ${tx("del")}</button>
@@ -95,13 +111,16 @@ const Admin = (function () {
     `);
   }
 
-  function field(f, value) {
+  function field(f, item) {
+    if (BILINGUAL.includes(f)) return biInputs("adm-f", f, tx(f), item, f === "description" || f === "text");
+    const value = item[f] || "";
     const id = `adm-f-${f}`;
     let input;
     if (f === "visibility" || f === "department") {
       const opts = f === "visibility"
         ? [["public", tx("public")], ["members", tx("members")]]
         : [["", "—"]].concat(list("departments").map((d) => [d.id, Cloud.dept(d).name]));
+
       input = `<select class="input" id="${id}">${opts.map(([v, n]) => `<option value="${esc(v)}" ${v === value ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>`;
     } else {
       const type = f === "date" || f === "time" ? f : "text";
@@ -112,11 +131,13 @@ const Admin = (function () {
 
   function form(type, id) {
     let item = list(type).find((x) => x.id === id) || {};
-    if (type === "departments" && id) item = Cloud.dept(item);
+    // названия, заданные раньше кнопкой «Изменить блок», подставляем в форму
+    if (type === "departments" && id) item = Cloud.withLabels(item);
     openModal(`
       <h2 class="modal-title">${tx(type)}</h2>
       <div class="form-stack">
-        ${TYPES[type].fields.map((f) => field(f, item[f] || "")).join("")}
+        ${TYPES[type].fields.map((f) => field(f, item)).join("")}
+        ${type === "events" ? Repeat.fields(item) + joinFields(item) : ""}
         <button class="btn btn-primary btn-full" data-action="adm-save" data-type="${type}" data-id="${esc(id)}">${tx("save")}</button>
         <button class="btn btn-ghost btn-full" data-action="adm-tab" data-type="${type}">${tx("back")}</button>
       </div>
@@ -150,8 +171,19 @@ const Admin = (function () {
       if (confirm(tx("sure"))) run(type, () => write(type, (items) => items.filter((x) => x.id !== id)));
     } else if (action === "adm-save") {
       const values = {};
-      TYPES[type].fields.forEach((f) => { values[f] = clean(document.getElementById("adm-f-" + f).value); });
+      TYPES[type].fields.forEach((f) => {
+        if (BILINGUAL.includes(f)) Object.assign(values, readBi("adm-f", f));
+        else values[f] = clean(document.getElementById("adm-f-" + f).value);
+      });
       if (!values[TYPES[type].main]) { toast(tx("fill")); return; }
+      if (type === "events" && !values.date) { toast(t("fillRequired")); return; }
+      if (type === "events") {
+        const repeatSet = Repeat.read(values.date);
+        if (!repeatSet) return;
+        const joinSet = readJoin();
+        if (!joinSet) return;
+        Object.assign(values, repeatSet, joinSet);
+      }
       if (type === "departments" && !values.icon) values.icon = "⭐";
       run(type, async () => {
         await write(type, (items) => {
@@ -165,5 +197,7 @@ const Admin = (function () {
     }
   });
 
-  return { apply, button };
+  const patchEvent = (id, patch) => write("events", (items) => items.map((x) => (x.id === id ? Object.assign({}, x, patch) : x)));
+
+  return { apply, button, patchEvent, failText: () => tx("fail") };
 })();

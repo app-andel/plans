@@ -132,6 +132,26 @@ const I18N = {
     switchToMember: "Войти как член церкви",
     fillRequired: "Заполните, пожалуйста, обязательные поля.",
     editing: "Редактирование",
+    photosTitle: "Фотографии общины",
+    deptPhotos: "Фото отдела",
+    addPhoto: "Добавить фото",
+    addCover: "Добавить обложку",
+    replacePhoto: "Заменить фото",
+    deletePhoto: "Удалить фото",
+    photoCaption: "Подпись",
+    choosePhoto: "Выберите фотографию",
+    photoLimit: "Достигнут лимит фотографий. Удалите старые.",
+    photoFail: "Не удалось сохранить или удалить фото",
+    joinButton: "Кнопка «Принять участие»",
+    joinShow: "Показывать",
+    joinHide: "Не показывать",
+    joinWho: "Кто может участвовать",
+    joinAll: "Все, кто видит мероприятие",
+    joinSelected: "Только выбранные участники",
+    joinInvitedOnly: "Участие только для приглашённых",
+    joinPick: "Выберите хотя бы одного участника",
+    joinSettings: "Настроить участие и повтор",
+    loginTitleBtn: "Вход",
   },
   ua: {
     appName: "Церква | Життя громади",
@@ -257,6 +277,26 @@ const I18N = {
     switchToMember: "Увійти як член церкви",
     fillRequired: "Будь ласка, заповніть обов'язкові поля.",
     editing: "Редагування",
+    photosTitle: "Фотографії громади",
+    deptPhotos: "Фото відділу",
+    addPhoto: "Додати фото",
+    addCover: "Додати обкладинку",
+    replacePhoto: "Замінити фото",
+    deletePhoto: "Видалити фото",
+    photoCaption: "Підпис",
+    choosePhoto: "Оберіть фотографію",
+    photoLimit: "Досягнуто ліміт фотографій. Видаліть старі.",
+    photoFail: "Не вдалося зберегти або видалити фото",
+    joinButton: "Кнопка «Взяти участь»",
+    joinShow: "Показувати",
+    joinHide: "Не показувати",
+    joinWho: "Хто може брати участь",
+    joinAll: "Усі, хто бачить захід",
+    joinSelected: "Лише обрані учасники",
+    joinInvitedOnly: "Участь лише для запрошених",
+    joinPick: "Оберіть хоча б одного учасника",
+    joinSettings: "Налаштувати участь і повтор",
+    loginTitleBtn: "Вхід",
   },
 };
 
@@ -265,6 +305,139 @@ function t(key) {
   if (custom) return custom;
   const lang = Data.get().settings.language || "ru";
   return (I18N[lang] && I18N[lang][key]) || I18N.ru[key] || key;
+}
+
+/* ---------------------------------------------------------------------
+   1a. ПЕРЕВОД СОДЕРЖИМОГО БЛОКОВ
+   Стандартные тексты переводятся по словарю пар [RU, UA]. Свои тексты
+   берутся из полей *_ru / *_ua, которые заполняются в формах.
+   --------------------------------------------------------------------- */
+const PAIRS = [
+  ['Домашние церкви (Малые группы)', 'Домашні церкви (Малі групи)'],
+  ['Малые группы по районам города для общения и изучения Слова.', 'Малі групи по районах міста для спілкування та вивчення Слова.'],
+  ['Музыкальный отдел (Прославление и звук)', 'Музичний відділ (Прославлення та звук)'],
+  ['Вокал, инструменты, звук и проекция на богослужениях.', 'Вокал, інструменти, звук і проєкція на богослужіннях.'],
+  ['Литературный отдел', 'Літературний відділ'],
+  ['Церковная газета, библиотека, обзоры книг, медиа-материалы.', 'Церковна газета, бібліотека, огляди книг, медіаматеріали.'],
+  ['Семейный отдел', 'Сімейний відділ'],
+  ['Семейные встречи, добрачные консультации, семинары для супругов.', 'Сімейні зустрічі, дошлюбні консультації, семінари для подружжя.'],
+  ['Молодёжный отдел', 'Молодіжний відділ'],
+  ['Молодёжные собрания, выезды, спортивные встречи.', 'Молодіжні зібрання, виїзди, спортивні зустрічі.'],
+  ['Дьяконский отдел', 'Дияконський відділ'],
+  ['Причастие, помощь нуждающимся, посещение больных, хозяйственные поручения.', 'Причастя, допомога нужденним, відвідування хворих, господарські доручення.'],
+  ['Воскресное богослужение', 'Недільне богослужіння'],
+  ['Главный зал церкви, ул. Соборна, 10', 'Головна зала церкви, вул. Соборна, 10'],
+  ['Общее воскресное богослужение с прославлением и проповедью.', 'Спільне недільне богослужіння з прославленням і проповіддю.'],
+  ['Молодёжный вечер прославления', 'Молодіжний вечір прославлення'],
+  ['Молодёжный зал', 'Молодіжна зала'],
+  ['Вечер прославления, игры и общение для молодёжи.', 'Вечір прославлення, ігри та спілкування для молоді.'],
+  ['Членское собрание', 'Членські збори'],
+  ['Главный зал церкви', 'Головна зала церкви'],
+  ['Ежеквартальное членское собрание, отчёты отделов.', 'Щоквартальні членські збори, звіти відділів.'],
+  ['Ночь молитвы', 'Ніч молитви'],
+  ['Малый молитвенный зал', 'Мала молитовна зала'],
+  ['Общецерковная ночь молитвы и поста.', 'Загальноцерковна ніч молитви та посту.'],
+  ['Сбор одежды для нуждающихся', 'Збір одягу для нужденних'],
+  ['Диаконский отдел собирает тёплые вещи до конца месяца.', 'Дияконський відділ збирає теплі речі до кінця місяця.'],
+  ['Собрание лидеров отделов', 'Збори лідерів відділів'],
+  ['Встреча всех лидеров в четверг после богослужения.', 'Зустріч усіх лідерів у четвер після богослужіння.'],
+  ['Вступление / приветствие', 'Вступ / привітання'],
+  ['Песни прославления', 'Пісні прославлення'],
+  ['Проповедь', 'Проповідь'],
+  ['Причастие — подготовка', 'Причастя — підготовка'],
+  ['Приглашаем на новую домашнюю группу в центре города каждую среду!', 'Запрошуємо на нову домашню групу в центрі міста щосереди!'],
+  ['Репетиция в субботу в 17:00, прошу всех быть вовремя.', 'Репетиція в суботу о 17:00, прошу всіх бути вчасно.'],
+  ['Пастор Андрей', 'Пастор Андрій'],
+  ['Пастор Андрей Бойко', 'Пастор Андрій Бойко'],
+  ['Игорь Петренко', 'Ігор Петренко'],
+  ['Елена Коваль', 'Олена Коваль'],
+  ['Гитара', 'Гітара'],
+  ['Центр', 'Центр'],
+  ['Левый берег', 'Лівий берег'],
+  ['Среда', 'Середа'],
+  ["Пятница", "П'ятниця"],
+  ['Евангелие от Иоанна', 'Євангеліє від Івана'],
+  ['Притчи Соломона', 'Притчі Соломона'],
+  ['ул. Соборная, 5', 'вул. Соборна, 5'],
+  ['ул. Мира, 21', 'вул. Миру, 21'],
+  ['Верстка номера газеты', 'Верстка номера газети']
+];
+const PAIR_MAP = new Map();
+PAIRS.push(["Администратор", "Адміністратор"]);
+PAIRS.forEach((p) => p.forEach((s) => PAIR_MAP.set(s, p)));
+
+function lang() {
+  return Data.get().settings.language === "ua" ? "ua" : "ru";
+}
+function tr(str) {
+  const p = PAIR_MAP.get(str);
+  return p ? p[lang() === "ua" ? 1 : 0] : str;
+}
+function loc(item, field) {
+  return item[field + "_" + lang()] || tr(item[field] || "");
+}
+
+// два поля ввода (RU и UA) для одного текста
+function biInputs(prefix, field, label, item, multiline) {
+  return ["ru", "ua"].map((l, i) => {
+    const pair = PAIR_MAP.get(item[field]);
+    let value = item[field + "_" + l] || (pair ? pair[i] : "");
+    if (!value && l === "ru" && !item[field + "_ua"]) value = item[field] || "";
+    const id = `${prefix}-${field}-${l}`;
+    const caption = `${label} (${l.toUpperCase()})`;
+    return `<label>${caption}${multiline
+      ? `<textarea class="input" id="${id}">${escapeHtml(value)}</textarea>`
+      : `<input class="input" id="${id}" value="${escapeHtml(value)}">`}</label>`;
+  }).join("");
+}
+function readBi(prefix, field) {
+  const get = (l) => document.getElementById(`${prefix}-${field}-${l}`).value.replace(/[<>"]/g, "").trim().slice(0, 1000);
+  const ru = get("ru"), ua = get("ua");
+  return { [field]: ru || ua, [field + "_ru"]: ru, [field + "_ua"]: ua };
+}
+
+/* ---------------------------------------------------------------------
+   1b. УЧАСТИЕ В МЕРОПРИЯТИИ
+   --------------------------------------------------------------------- */
+function canJoin(e) {
+  if (e.join === "no") return false;
+  return e.audience !== "selected" || (e.invited || []).includes(currentUser().id);
+}
+function joinFields(e) {
+  const invited = e.invited || [];
+  const opt = (v, key, cur) => `<option value="${v}" ${v === cur ? "selected" : ""}>${t(key)}</option>`;
+  return `
+    <label>${t("joinButton")}<select class="input" id="join-show">
+      ${opt("yes", "joinShow", e.join || "yes")}${opt("no", "joinHide", e.join)}
+    </select></label>
+    <div class="join-options" ${e.join === "no" ? "hidden" : ""}>
+      <label>${t("joinWho")}<select class="input" id="join-audience">
+        ${opt("all", "joinAll", e.audience || "all")}${opt("selected", "joinSelected", e.audience)}
+      </select></label>
+      <div class="join-people" ${e.audience === "selected" ? "" : "hidden"}>
+        ${allUsers().filter((u) => u.role !== "guest").map((u) => `
+          <label class="checkbox-row"><input type="checkbox" class="join-person" value="${escapeHtml(u.id)}" ${invited.includes(u.id) ? "checked" : ""}> ${escapeHtml(tr(u.name))}</label>`).join("")}
+      </div>
+    </div>`;
+}
+// возвращает null, если выбраны «только выбранные», но никто не отмечен
+function readJoin() {
+  const join = document.getElementById("join-show").value;
+  const audience = document.getElementById("join-audience").value;
+  const invited = [...document.querySelectorAll(".join-person:checked")].map((x) => x.value);
+  if (join === "yes" && audience === "selected" && !invited.length) { toast(t("joinPick")); return null; }
+  return { join, audience, invited };
+}
+document.addEventListener("change", (ev) => {
+  if (ev.target.id === "join-show") document.querySelector(".join-options").hidden = ev.target.value === "no";
+  if (ev.target.id === "join-audience") document.querySelector(".join-people").hidden = ev.target.value !== "selected";
+});
+
+function isAdminUser() {
+  return ["admin", "owner"].includes(currentUser().role);
+}
+function canEditEvents() {
+  return cloudOn() ? currentUser().role === "owner" : hasAtLeast("leader");
 }
 
 /* ---------------------------------------------------------------------
@@ -281,6 +454,7 @@ const DEMO_SEED = {
     { id: "u-member", name: "Олена Коваль", phone: "+380501112233", role: "member", departments: [], unavailable: [] },
     { id: "u-volunteer", name: "Ігор Петренко", phone: "+380671234567", role: "volunteer", departments: ["music"], unavailable: ["2026-12-20"] },
     { id: "u-leader", name: "Пастор Андрій Бойко", phone: "+380931112244", role: "leader", departments: ["music", "deacon"], unavailable: [] },
+    { id: "u-admin", name: "Администратор", phone: "+380000000000", role: "admin", departments: [], unavailable: [] },
   ],
   departments: [
     {
@@ -417,6 +591,10 @@ const Data = (function () {
     } catch (e) {
       cache = JSON.parse(JSON.stringify(DEMO_SEED));
     }
+    // сохранённые ранее данные не содержат демо-администратора
+    if (!cache.users.some((u) => u.id === "u-admin")) {
+      cache.users.push(JSON.parse(JSON.stringify(DEMO_SEED.users.find((u) => u.id === "u-admin"))));
+    }
     return cache;
   }
 
@@ -428,7 +606,7 @@ const Data = (function () {
     }
     // Если указан URL Google Apps Script — отправляем снимок данных туда же
     const gasUrl = cache.settings && cache.settings.gasUrl;
-    if (gasUrl) {
+    if (gasUrl && isAdminUser()) {
       fetch(gasUrl, {
         method: "POST",
         mode: "no-cors",
@@ -532,7 +710,9 @@ function formatDateParts(dateStr) {
 
 // блок с названием, которое задал основатель (только для показа)
 function shown(dep) {
-  return cloudOn() ? Cloud.dept(dep) : dep;
+  if (!dep) return dep;
+  if (cloudOn()) return Cloud.dept(dep);
+  return Object.assign({}, dep, { name: loc(dep, "name"), description: loc(dep, "description") });
 }
 
 function deptById(id) {
@@ -591,6 +771,7 @@ function nextUpcomingEvent() {
   const now = new Date();
   const visible = d.events.filter((e) => e.visibility === "public" || hasAtLeast("member"));
   const upcoming = visible
+    .map((e) => Object.assign({}, e, { date: Repeat.current(e, now) }))
     .filter((e) => new Date(e.date + "T" + (e.time || "00:00")) >= now)
     .sort((a, b) => new Date(a.date + "T" + a.time) - new Date(b.date + "T" + b.time));
   return upcoming[0] || null;
@@ -619,8 +800,9 @@ function renderHome() {
     .sort((a, b) => new Date(b.date) - new Date(a.date));
 
   return `
+    ${Photos.cover()}
     <section class="card hero-card">
-      <p class="hero-greeting">${greetingByHour()}${u.name ? ", " + escapeHtml(u.name.split(" ")[0]) : ""}</p>
+      <p class="hero-greeting">${greetingByHour()}${u.name ? ", " + escapeHtml(tr(u.name).split(" ")[0]) : ""}</p>
       <h1 class="hero-role">${t("role" + u.role.charAt(0).toUpperCase() + u.role.slice(1))}</h1>
       ${next ? (() => {
         const parts = formatDateParts(next.date);
@@ -633,8 +815,8 @@ function renderHome() {
           </div>
           <div class="hero-ticket-info">
             <p class="hero-next-label">${t("nextService")} · ${next.time}</p>
-            <p class="hero-next-value">${escapeHtml(next.title)}</p>
-            <p class="hero-next-meta">📍 ${escapeHtml(next.location)}${dep ? " · " + dep.icon : ""}</p>
+            <p class="hero-next-value">${escapeHtml(loc(next, "title"))}</p>
+            <p class="hero-next-meta">📍 ${escapeHtml(loc(next, "location"))}${dep ? " · " + dep.icon : ""}</p>
           </div>
         </div>`;
       })() : ""}
@@ -649,7 +831,7 @@ function renderHome() {
               <div class="task-card-main">
                 <span class="dept-icon">${shown(dep).icon}</span>
                 <div>
-                  <p class="task-title">${escapeHtml(task.role)}</p>
+                  <p class="task-title">${escapeHtml(tr(task.role))}</p>
                   <p class="task-sub">${escapeHtml(shown(dep).name)} · ${formatDateHuman(task.date)}</p>
                 </div>
               </div>
@@ -668,13 +850,15 @@ function renderHome() {
       <div class="stack">
         ${feed.length ? feed.slice(0, 6).map((a) => `
           <div class="card announcement-card">
-            <p class="ann-title">${escapeHtml(a.title)}</p>
-            <p class="ann-text">${escapeHtml(a.text)}</p>
+            <p class="ann-title">${escapeHtml(loc(a, "title"))}</p>
+            <p class="ann-text">${escapeHtml(loc(a, "text"))}</p>
             <p class="ann-meta">${formatDateHuman(a.date)}${a.visibility === "members" ? " · " + t("filterMembers") : ""}</p>
           </div>
         `).join("") : `<p class="empty-note">${t("noAnnouncements")}</p>`}
       </div>
     </section>
+
+    ${Photos.block("gallery", t("photosTitle"))}
 
     <section>
       <h2 class="section-title">${t("quickActions")}</h2>
@@ -707,7 +891,7 @@ function renderCalendar() {
 
   const events = d.events
     .filter((e) => (mode === "public" ? e.visibility === "public" : e.visibility === "members"))
-    .sort((a, b) => new Date(a.date) - new Date(b.date));
+    .sort((a, b) => Repeat.current(a).localeCompare(Repeat.current(b)));
 
   return `
     <div class="calendar-switch">
@@ -727,12 +911,19 @@ function calendarSwitchHtml(mode) {
   `;
 }
 
+// у повторяющегося мероприятия запись своя на каждую дату
+function participantsOn(e, date) {
+  return Repeat.isRepeating(e) ? e.participants.filter((p) => p.date === date) : e.participants;
+}
+
 function renderEventCard(e) {
   const dep = shown(deptById(e.department));
-  const count = e.participants.length;
+  const date = Repeat.current(e);
+  const people = participantsOn(e, date);
+  const count = people.length;
   const u = currentUser();
-  const already = e.participants.find((p) => p.phone === u.phone && u.phone);
-  const parts = formatDateParts(e.date);
+  const already = people.find((p) => p.phone === u.phone && u.phone);
+  const parts = formatDateParts(date);
   return `
     <div class="card event-card">
       <div class="date-chip">
@@ -741,22 +932,26 @@ function renderEventCard(e) {
       </div>
       <div class="event-card-body">
         <span class="event-time">${e.time}</span>
-        <h3 class="event-title">${escapeHtml(e.title)}</h3>
-        <p class="event-meta">📍 ${escapeHtml(e.location)}${dep ? " · " + dep.icon + " " + escapeHtml(dep.name.split(" (")[0]) : ""}</p>
-        <p class="event-desc">${escapeHtml(e.description)}</p>
+        <h3 class="event-title">${escapeHtml(loc(e, "title"))}</h3>
+        <p class="event-meta">📍 ${escapeHtml(loc(e, "location"))}${dep ? " · " + dep.icon + " " + escapeHtml(dep.name.split(" (")[0]) : ""}</p>
+        <p class="event-desc">${escapeHtml(loc(e, "description"))}</p>
+        ${Repeat.cardInfo(e, date)}
+        ${e.join === "no" ? "" : `
         <div class="event-footer">
           <span class="event-count">👥 ${count}</span>
+          ${canJoin(e) ? `
           <button class="btn btn-sm ${already ? "btn-ghost" : "btn-primary"}" data-action="open-participate" data-event="${e.id}">
             ${already ? "✓ " + t("willGo") : t("participate")}
-          </button>
+          </button>` : `<span class="event-count">🔒 ${t("joinInvitedOnly")}</span>`}
         </div>
         ${count ? `
           <details class="participants-details">
             <summary>${t("participantsList")} (${count})</summary>
             <ul class="participants-list">
-              ${e.participants.map((p) => `<li>${escapeHtml(p.name)}${p.needTransport ? " 🚗" : ""}${p.canDrive ? " 🚙" : ""}</li>`).join("")}
+              ${people.map((p) => `<li>${escapeHtml(tr(p.name))}${p.needTransport ? " 🚗" : ""}${p.canDrive ? " 🚙" : ""}</li>`).join("")}
             </ul>
-          </details>` : ""}
+          </details>` : ""}`}
+        ${canEditEvents() ? `<button class="btn btn-ghost btn-sm" data-action="open-join-settings" data-event="${e.id}">⚙️ ${t("joinSettings")}</button>` : ""}
       </div>
     </div>
   `;
@@ -800,9 +995,9 @@ function renderHomeGroups() {
     <div class="stack">
       ${d.homeGroups.map((g) => `
         <div class="card">
-          <p class="event-title">${escapeHtml(g.district)}</p>
-          <p class="event-meta">📅 ${escapeHtml(g.day)}, ${escapeHtml(g.time)} · 📍 ${escapeHtml(g.address)}</p>
-          <p class="event-desc">${t("deptLeader")}: ${escapeHtml(g.leader)} · ${escapeHtml(g.topic)}</p>
+          <p class="event-title">${escapeHtml(loc(g, "district"))}</p>
+          <p class="event-meta">📅 ${escapeHtml(loc(g, "day"))}, ${escapeHtml(g.time)} · 📍 ${escapeHtml(loc(g, "address"))}</p>
+          <p class="event-desc">${t("deptLeader")}: ${escapeHtml(loc(g, "leader"))} · ${escapeHtml(loc(g, "topic"))}</p>
           <div class="event-footer">
             <span class="event-count">👥 ${g.members.length}</span>
             <button class="btn btn-sm btn-primary" data-action="join-homegroup" data-group="${g.id}">${t("joinGroup")}</button>
@@ -844,6 +1039,8 @@ function renderDepartmentDetail(deptId) {
 
     ${dep.id === "music" ? renderMusicExtras(dep) : ""}
 
+    ${Photos.block(dep.id, t("deptPhotos"))}
+
     ${!isLeaderHere && !u.departments.includes(dep.id) ? `
       <button class="btn btn-ghost btn-full" data-action="request-join-dept" data-dept="${dep.id}">${t("requestJoinDept")}</button>` : ""}
   `;
@@ -864,8 +1061,8 @@ function renderDeptSchedule(dep) {
         <div class="card task-card">
           <div class="task-card-main">
             <div>
-              <p class="task-title">${escapeHtml(task.role)}</p>
-              <p class="task-sub">${formatDateHuman(task.date)}${person ? " · " + escapeHtml(person.name) : ""}</p>
+              <p class="task-title">${escapeHtml(tr(task.role))}</p>
+              <p class="task-sub">${formatDateHuman(task.date)}${person ? " · " + escapeHtml(tr(person.name)) : ""}</p>
             </div>
           </div>
           <div class="task-status status-${task.status}">${t(task.status === "confirmed" ? "statusConfirmed" : task.status === "needReplace" ? "statusNeedReplace" : "statusPending")}</div>
@@ -895,12 +1092,12 @@ function renderDeptChat(dep) {
     <div class="stack">
       ${items.length ? items.map((a) => `
         <div class="card announcement-card">
-          <p class="ann-title">${escapeHtml(a.author)}</p>
-          <p class="ann-text">${escapeHtml(a.text)}</p>
+          <p class="ann-title">${escapeHtml(tr(a.author))}</p>
+          <p class="ann-text">${escapeHtml(tr(a.text))}</p>
           <p class="ann-meta">${formatDateHuman(a.date)}</p>
           ${(a.comments || []).length ? `
             <div class="comments-list">
-              ${a.comments.map((c) => `<p class="comment-line"><b>${escapeHtml(c.author)}:</b> ${escapeHtml(c.text)}</p>`).join("")}
+              ${a.comments.map((c) => `<p class="comment-line"><b>${escapeHtml(tr(c.author))}:</b> ${escapeHtml(c.text)}</p>`).join("")}
             </div>` : ""}
           <div class="row-buttons">
             <input class="input input-sm" placeholder="${t("comment")}…" id="comment-input-${a.id}">
@@ -935,7 +1132,7 @@ function renderDeptTeam(dep) {
       ${dep.members.length ? dep.members.map((m) => `
         <div class="card member-card">
           <div>
-            <p class="task-title">${escapeHtml(m.name)}</p>
+            <p class="task-title">${escapeHtml(tr(m.name))}</p>
             <p class="task-sub">${escapeHtml(m.phone)}</p>
           </div>
           <span class="avail-badge ${m.available ? "avail-yes" : "avail-no"}">${m.available ? t("availability") : t("unavailableNow")}</span>
@@ -954,7 +1151,7 @@ function renderMusicExtras(dep) {
     <h3 class="section-subtitle">${t("serviceOrder")} · ${formatDateHuman(order.date)}</h3>
     <div class="card">
       <ol class="order-steps">
-        ${order.steps.map((s) => `<li><b>${s.time}</b> — ${escapeHtml(s.title)}</li>`).join("")}
+        ${order.steps.map((s) => `<li><b>${s.time}</b> — ${escapeHtml(tr(s.title))}</li>`).join("")}
       </ol>
       ${isLeaderHere ? `<button class="btn btn-ghost btn-sm" data-action="add-order-step" data-dept="${dep.id}" data-order="${order.id}">${t("addStep")}</button>` : ""}
     </div>
@@ -1001,7 +1198,7 @@ function renderProfile() {
     <div class="card profile-card">
       <div class="profile-avatar">${escapeHtml((u.name || "?").charAt(0))}</div>
       <div>
-        <p class="profile-name">${escapeHtml(u.name)}</p>
+        <p class="profile-name">${escapeHtml(tr(u.name))}</p>
         <p class="profile-phone">${escapeHtml(u.phone)}</p>
         <span class="role-pill">${t("role" + u.role.charAt(0).toUpperCase() + u.role.slice(1))}</span>
       </div>
@@ -1041,10 +1238,11 @@ function renderLanguageAndSettings() {
       <button class="switch-btn ${lang === "ua" ? "active" : ""}" data-action="set-language" data-lang="ua">UA</button>
     </div>
 
+    ${isAdminUser() ? `
     <h3 class="section-subtitle">${t("gasUrlLabel")}</h3>
     <input type="url" id="gas-url-input" class="input" placeholder="https://script.google.com/..." value="${escapeHtml(d.settings.gasUrl || "")}">
     <p class="hint-text">${t("gasUrlHint")}</p>
-    <button class="btn btn-ghost btn-sm" data-action="save-gas-url">${t("save")}</button>
+    <button class="btn btn-ghost btn-sm" data-action="save-gas-url">${t("save")}</button>` : ""}
   `;
 }
 
@@ -1059,6 +1257,7 @@ function renderDemoBar() {
     { id: "u-member", key: "roleMember" },
     { id: "u-volunteer", key: "roleVolunteer" },
     { id: "u-leader", key: "roleLeader" },
+    { id: "u-admin", key: "roleAdmin" },
   ];
   return `
     <div class="demo-bar">
@@ -1079,6 +1278,8 @@ function render() {
   const d = Data.get();
   document.documentElement.lang = d.settings.language === "ua" ? "uk" : "ru";
   document.getElementById("app-title").textContent = t("appName");
+  document.title = t("appName");
+  document.querySelector('[data-action="open-login"].icon-btn').title = t("loginTitleBtn");
   document.getElementById("demo-bar-root").innerHTML = renderDemoBar();
 
   const nav = document.querySelectorAll(".nav-btn");
@@ -1108,22 +1309,22 @@ function modalParticipate(eventId) {
   const u = currentUser();
   const isGuest = u.role === "guest";
   openModal(`
-    <h2 class="modal-title">${escapeHtml(e.title)}</h2>
-    <p class="modal-sub">${formatDateHuman(e.date)}, ${e.time} · ${escapeHtml(e.location)}</p>
+    <h2 class="modal-title">${escapeHtml(loc(e, "title"))}</h2>
+    <p class="modal-sub">${formatDateHuman(Repeat.current(e))}, ${e.time} · ${escapeHtml(loc(e, "location"))}</p>
     ${isGuest ? `<p class="hint-text">${t("guestQuickJoinHint")}</p>` : ""}
     <div class="form-stack">
       ${isGuest ? `
         <input class="input" id="pj-name" placeholder="${t("loginName")}" value="">
         <input class="input" id="pj-phone" placeholder="${t("loginPhone")}" value="">
       ` : `
-        <input class="input" id="pj-name" value="${escapeHtml(u.name)}" readonly>
+        <input class="input" id="pj-name" value="${escapeHtml(tr(u.name))}" readonly>
         <input class="input" id="pj-phone" value="${escapeHtml(u.phone)}" readonly>
       `}
       <label class="checkbox-row"><input type="checkbox" id="pj-willgo" checked> ${t("willGo")}</label>
       <label class="checkbox-row"><input type="checkbox" id="pj-transport"> ${t("needTransport")}</label>
       <label class="checkbox-row"><input type="checkbox" id="pj-drive"> ${t("canDrive")}</label>
       <textarea class="input" id="pj-comment" placeholder="${t("comment")}"></textarea>
-      <button class="btn btn-primary btn-full" data-action="submit-participate" data-event="${eventId}">${t("save")}</button>
+      <button class="btn btn-primary btn-full" data-action="submit-participate" data-event="${eventId}" data-date="${Repeat.current(e)}">${t("save")}</button>
     </div>
   `);
 }
@@ -1133,18 +1334,20 @@ function modalCreateEvent() {
   openModal(`
     <h2 class="modal-title">${t("createEventTitle")}</h2>
     <div class="form-stack">
-      <input class="input" id="ce-title" placeholder="${t("eventTitle")}">
+      ${biInputs("ce", "title", t("eventTitle"), {})}
       <input class="input" id="ce-date" type="date">
       <input class="input" id="ce-time" type="time">
-      <input class="input" id="ce-location" placeholder="${t("eventLocation")}">
+      ${biInputs("ce", "location", t("eventLocation"), {})}
       <select class="input" id="ce-dept">
         ${d.departments.map((dep) => `<option value="${dep.id}">${escapeHtml(shown(dep).name)}</option>`).join("")}
       </select>
-      <textarea class="input" id="ce-description" placeholder="${t("eventDescription")}"></textarea>
+      ${biInputs("ce", "description", t("eventDescription"), {}, true)}
       <select class="input" id="ce-visibility">
         <option value="public">${t("visPublic")}</option>
         <option value="members">${t("visMembers")}</option>
       </select>
+      ${Repeat.fields({})}
+      ${joinFields({})}
       <button class="btn btn-primary btn-full" data-action="submit-create-event">${t("save")}</button>
     </div>
   `);
@@ -1155,11 +1358,11 @@ function modalCreateDepartment() {
   openModal(`
     <h2 class="modal-title">${t("addDepartment")}</h2>
     <div class="form-stack">
-      <input class="input" id="cd-name" placeholder="${t("deptName")}">
+      ${biInputs("cd", "name", t("deptName"), {})}
       <input class="input" id="cd-icon" placeholder="${t("deptIcon")}" value="⭐">
-      <textarea class="input" id="cd-description" placeholder="${t("deptDescription")}"></textarea>
+      ${biInputs("cd", "description", t("deptDescription"), {}, true)}
       <select class="input" id="cd-leader">
-        ${allUsers().filter((u) => u.role !== "guest").map((u) => `<option value="${u.id}">${escapeHtml(u.name)}</option>`).join("")}
+        ${allUsers().filter((u) => u.role !== "guest").map((u) => `<option value="${u.id}">${escapeHtml(tr(u.name))}</option>`).join("")}
       </select>
       <button class="btn btn-primary btn-full" data-action="submit-create-department">${t("save")}</button>
     </div>
@@ -1176,7 +1379,7 @@ function modalAssignTask(deptId) {
       <input class="input" id="at-date" type="date">
       <select class="input" id="at-person">
         <option value="">—</option>
-        ${allUsers().filter((u) => u.role !== "guest").map((u) => `<option value="${u.id}">${escapeHtml(u.name)}</option>`).join("")}
+        ${allUsers().filter((u) => u.role !== "guest").map((u) => `<option value="${u.id}">${escapeHtml(tr(u.name))}</option>`).join("")}
       </select>
       <button class="btn btn-primary btn-full" data-action="submit-assign-task" data-dept="${deptId}">${t("save")}</button>
     </div>
@@ -1303,9 +1506,11 @@ document.addEventListener("click", function (ev) {
       const phone = document.getElementById("pj-phone").value.trim();
       if (!name || !phone) { toast(t("fillRequired")); return; }
       const e = d.events.find((x) => x.id === eventId);
-      const existingIdx = e.participants.findIndex((p) => p.phone === phone);
+      if (!e || !canJoin(e)) { closeModal(); render(); return; }
+      const date = target.dataset.date;
+      const existingIdx = e.participants.findIndex((p) => p.phone === phone && (!Repeat.isRepeating(e) || p.date === date));
       const entry = {
-        name, phone,
+        name, phone, date,
         willGo: document.getElementById("pj-willgo").checked,
         needTransport: document.getElementById("pj-transport").checked,
         canDrive: document.getElementById("pj-drive").checked,
@@ -1320,23 +1525,61 @@ document.addEventListener("click", function (ev) {
       break;
     }
 
+    case "open-join-settings": {
+      if (!canEditEvents()) return;
+      const e = d.events.find((x) => x.id === target.dataset.event);
+      openModal(`
+        <h2 class="modal-title">${escapeHtml(loc(e, "title"))}</h2>
+        <div class="form-stack">
+          ${Repeat.fields(e)}
+          ${joinFields(e)}
+          <button class="btn btn-primary btn-full" data-action="submit-join-settings" data-event="${e.id}">${t("save")}</button>
+        </div>`);
+      break;
+    }
+
+    case "submit-join-settings": {
+      if (!canEditEvents()) return;
+      const id = target.dataset.event;
+      const repeatSet = Repeat.read(d.events.find((x) => x.id === id).date);
+      if (!repeatSet) return;
+      const joinSet = readJoin();
+      if (!joinSet) return;
+      Object.assign(joinSet, repeatSet);
+      const done = () => { closeModal(); toast(t("savedOk")); render(); };
+      if (cloudOn()) {
+        Admin.patchEvent(id, joinSet).then(done).catch((err) => { console.warn(err); toast(Admin.failText()); });
+      } else {
+        Object.assign(d.events.find((x) => x.id === id), joinSet);
+        Data.save();
+        done();
+      }
+      break;
+    }
+
     case "open-create-event":
       modalCreateEvent();
       break;
 
     case "submit-create-event": {
-      const title = document.getElementById("ce-title").value.trim();
+      const title = readBi("ce", "title");
       const date = document.getElementById("ce-date").value;
       const time = document.getElementById("ce-time").value;
-      if (!title || !date || !time) { toast(t("fillRequired")); return; }
+      if (!title.title || !date || !time) { toast(t("fillRequired")); return; }
+      const repeatSet = Repeat.read(date);
+      if (!repeatSet) return;
+      const joinSet = readJoin();
+      if (!joinSet) return;
       d.events.push({
         id: Data.uid("e"),
-        title,
+        ...title,
+        ...joinSet,
+        ...repeatSet,
         date,
         time,
-        location: document.getElementById("ce-location").value.trim(),
+        ...readBi("ce", "location"),
         department: document.getElementById("ce-dept").value,
-        description: document.getElementById("ce-description").value.trim(),
+        ...readBi("ce", "description"),
         visibility: document.getElementById("ce-visibility").value,
         participants: [],
       });
@@ -1352,13 +1595,13 @@ document.addEventListener("click", function (ev) {
       break;
 
     case "submit-create-department": {
-      const name = document.getElementById("cd-name").value.trim();
-      if (!name) { toast(t("fillRequired")); return; }
+      const name = readBi("cd", "name");
+      if (!name.name) { toast(t("fillRequired")); return; }
       d.departments.push({
         id: Data.uid("dept"),
-        name,
+        ...name,
         icon: document.getElementById("cd-icon").value.trim() || "⭐",
-        description: document.getElementById("cd-description").value.trim(),
+        ...readBi("cd", "description"),
         leaderId: document.getElementById("cd-leader").value,
         members: [],
         schedule: [],
@@ -1436,7 +1679,7 @@ document.addEventListener("click", function (ev) {
 
     case "notify-telegram": {
       // Хук для интеграции с Telegram-ботом отдела (при подключении реального бэкенда)
-      toast("Telegram: " + t("savedOk"));
+      toast("Telegram: " + t("savedOk")); // название сервиса не переводится
       break;
     }
 
@@ -1583,6 +1826,7 @@ document.addEventListener("click", function (ev) {
     }
 
     case "save-gas-url": {
+      if (!isAdminUser()) return;
       const val = document.getElementById("gas-url-input").value.trim();
       d.settings.gasUrl = val;
       Data.save();

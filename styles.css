@@ -630,3 +630,26 @@ a { color: var(--primary-deep); }
   .app-header, .demo-bar { padding-left: calc((100vw - 560px) / 2 + 18px); padding-right: calc((100vw - 560px) / 2 + 18px); }
   .bottom-nav { max-width: 560px; left: 50%; transform: translateX(-50%); border-radius: 16px 16px 0 0; }
 }
+
+/* ---------- фотоблоки ---------- */
+[hidden] { display: none !important; }
+.demo-pills { flex-wrap: wrap; }
+.photo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.photo-tile, .photo-add {
+  position: relative; aspect-ratio: 4 / 3; width: 100%; padding: 0; overflow: hidden;
+  border-radius: var(--r-md); border: 1px solid var(--glass-border); cursor: pointer; font-family: inherit;
+}
+.photo-tile { background: var(--glass); box-shadow: var(--shadow-glass); }
+.photo-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-caption {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 10px 8px; text-align: left;
+  color: #fff; font-size: 12px; background: linear-gradient(transparent, rgba(30, 32, 50, 0.7));
+}
+.photo-add {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  background: var(--glass-soft); border: 1.5px dashed var(--primary); color: var(--primary-deep); font-size: 13px;
+}
+.photo-add-plus { font-size: 26px; }
+.photo-cover { aspect-ratio: 16 / 9; margin-bottom: 14px; display: block; }
+.photo-add.photo-cover { display: flex; }
+.photo-full { width: 100%; max-height: 65vh; object-fit: contain; border-radius: var(--r-sm); margin-top: 28px; }

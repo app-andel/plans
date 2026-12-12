@@ -110,7 +110,7 @@ const Cloud = (function () {
       if (email) {
         auth.signInWithEmailLink(email.trim().toLowerCase(), location.href)
           .then(() => { localStorage.removeItem(EMAIL_KEY); history.replaceState({}, "", location.pathname); })
-          .catch(() => { S.message = c("errorGeneric"); ping(); });
+          .catch(() => { S.message = () => c("errorGeneric"); ping(); });
       }
     } else if (p.get("cid")) {
       history.replaceState({}, "", location.pathname);
@@ -119,6 +119,7 @@ const Cloud = (function () {
 
   function detach() {
     unsubs.forEach((f) => f());
+    Photos.clear();
     unsubs = [];
     if (invUnsub) { invUnsub(); invUnsub = null; }
   }
@@ -142,14 +143,14 @@ const Cloud = (function () {
       if (pend) {
         if (!S.profile.communityId) {
           try { await acceptInvite(pend.cid, pend.inv); }
-          catch (e) { console.warn(e); S.message = c("inviteFailed"); }
+          catch (e) { console.warn(e); S.message = () => c("inviteFailed"); }
         }
         localStorage.removeItem(PEND_KEY);
       }
       if (S.profile.communityId) attach(S.profile.communityId);
     } catch (e) {
       console.warn(e);
-      S.message = errMsg(e);
+      S.message = () => errMsg(e);
     }
     ping();
   }
@@ -175,6 +176,7 @@ const Cloud = (function () {
     const uid = auth.currentUser.uid;
     const warn = (e) => console.warn(e);
     watchContent(cid);
+    unsubs.push(Photos.watch(cid));
     unsubs.push(db.doc("communities/" + cid).onSnapshot((s) => {
       S.community = s.exists ? Object.assign({ id: s.id }, s.data()) : null;
       ping();
@@ -247,12 +249,25 @@ const Cloud = (function () {
 
   function dept(d) {
     if (!d) return d;
-    const o = (labels().depts || {})[d.id] || {};
+    const all = (labels().depts || {})[d.id] || {};
+    const o = all[lang()] || {};   // своё название для текущего языка
     return Object.assign({}, d, {
-      name: clean(o.name) || d.name,
-      description: clean(o.description) || d.description,
-      icon: clean(o.icon) || d.icon,
+      name: clean(o.name) || clean(all.name) || loc(d, "name"),
+      description: clean(o.description) || clean(all.description) || loc(d, "description"),
+      icon: clean(o.icon) || clean(all.icon) || d.icon,
     });
+  }
+
+  // переносит старые переопределения названий в поля формы админ-панели
+  function withLabels(d) {
+    const all = (labels().depts || {})[d.id] || {};
+    const out = Object.assign({}, d);
+    ["name", "description"].forEach((f) => ["ru", "ua"].forEach((l) => {
+      const v = clean((all[l] || {})[f]) || clean(all[f]);
+      if (v) out[f + "_" + l] = v;
+    }));
+    if (all.icon) out.icon = clean(all.icon);
+    return out;
   }
 
   function editButton(deptId) {
@@ -439,7 +454,7 @@ const Cloud = (function () {
           const canReject = isManager() || r.uid === me;
           return `
             <div class="card">
-              <p class="task-title">${esc(r.name)} → ${esc(r.deptName)}</p>
+              <p class="task-title">${esc(r.name)} → ${esc(depts.some((d) => d.id === r.deptId) ? dept(depts.find((d) => d.id === r.deptId)).name : r.deptName)}</p>
               <div class="chips-row">
                 <span class="chip">${c("secretary")}: ${r.secretaryId ? "✔" : "—"}</span>
                 <span class="chip">${c("administrator")}: ${r.adminId ? "✔" : "—"}</span>
@@ -466,7 +481,7 @@ const Cloud = (function () {
   function renderSection() {
     if (!enabled) return "";
     if (!S.ready) return `<div class="card empty-state"><p>${c("loading")}</p></div>`;
-    const msg = S.message ? `<p class="hint-text">${esc(S.message)}</p>` : "";
+    const msg = S.message ? `<p class="hint-text">${esc(S.message())}</p>` : "";
 
     if (!S.user) {
       return `
@@ -543,7 +558,7 @@ const Cloud = (function () {
       case "cm-edit-dept": openDeptEditor(el.dataset.id); break;
       case "cm-save-dept": {
         const value = { name: clean(val("cm-l-name")), description: clean(val("cm-l-desc")), icon: clean(val("cm-l-icon")) };
-        run(async () => { await saveLabels("labels.depts." + el.dataset.id, value); closeModal(); ping(); }, c("saved"));
+        run(async () => { await saveLabels("labels.depts." + el.dataset.id + "." + lang(), value); closeModal(); ping(); }, c("saved"));
         break;
       }
       case "cm-save-ui": {
@@ -618,7 +633,7 @@ const Cloud = (function () {
 
   document.addEventListener("DOMContentLoaded", init);
 
-  return Object.assign({ enabled, S, uiLabel, dept, editButton, currentUser, usersList, renderSection, openLogin }, {
+  return Object.assign({ enabled, S, uiLabel, dept, withLabels, editButton, currentUser, usersList, renderSection, openLogin }, {
     saveUnavailable: api.saveUnavailable, logout: api.logout,
   });
 })();
