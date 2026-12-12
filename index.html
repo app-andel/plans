@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Церковь | Жизнь общины</title>
+<meta name="theme-color" content="#1E40AF">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Церковь">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="app-header">
+  <h1 id="app-title" class="app-title">Церковь | Жизнь общины</h1>
+  <button class="icon-btn" data-action="open-login" title="Вход">👤</button>
+</header>
+
+<div id="demo-bar-root"></div>
+
+<main id="main-content" class="main-content"></main>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-tab="home">
+    <span class="nav-icon">🏠</span>
+    <span id="nav-home-label" class="nav-label">Главная</span>
+  </button>
+  <button class="nav-btn" data-tab="calendar">
+    <span class="nav-icon">📅</span>
+    <span id="nav-calendar-label" class="nav-label">Календарь</span>
+  </button>
+  <button class="nav-btn" data-tab="departments">
+    <span class="nav-icon">🗂️</span>
+    <span id="nav-departments-label" class="nav-label">Отделы</span>
+  </button>
+  <button class="nav-btn" data-tab="profile">
+    <span class="nav-icon">⚙️</span>
+    <span id="nav-profile-label" class="nav-label">Профиль</span>
+  </button>
+</nav>
+
+<div id="modal-root"></div>
+<div id="toast" class="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
