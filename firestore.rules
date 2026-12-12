@@ -41,6 +41,13 @@ service cloud.firestore {
         && request.resource.data.name.size() < 100;
       allow delete: if false;
 
+      // Общий контент (отделы, события, объявления, группы): пишет только основатель
+      match /content/{type} {
+        allow read: if isMember(cid);
+        allow write: if isOwner(cid)
+          && type in ['departments', 'events', 'announcements', 'homeGroups'];
+      }
+
       match /members/{uid} {
         allow read: if isMember(cid);
 

@@ -174,6 +174,7 @@ const Cloud = (function () {
   function attach(cid) {
     const uid = auth.currentUser.uid;
     const warn = (e) => console.warn(e);
+    watchContent(cid);
     unsubs.push(db.doc("communities/" + cid).onSnapshot((s) => {
       S.community = s.exists ? Object.assign({ id: s.id }, s.data()) : null;
       ping();
@@ -194,6 +195,13 @@ const Cloud = (function () {
       S.leaderRequests = s.docs.map((d) => Object.assign({ id: d.id }, d.data()));
       ping();
     }, warn));
+  }
+
+  function watchContent(cid) {
+    unsubs.push(db.collection(`communities/${cid}/content`).onSnapshot((s) => {
+      s.docs.forEach((d) => Admin.apply(d.id, d.data().items));
+      ping();
+    }, (e) => console.warn(e)));
   }
 
   function watchInvites(cid) {
@@ -506,6 +514,7 @@ const Cloud = (function () {
           <input class="input" id="cm-comm-name" value="${S.community ? esc(S.community.name) : ""}">
           <button class="btn btn-ghost btn-sm" data-action="cm-rename">${c("rename")}</button>
         </div>` : ""}
+      ${Admin.button()}
       ${renderLabelEditor()}
       ${renderInvites()}
       ${renderLeaderRequests()}

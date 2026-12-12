@@ -713,7 +713,7 @@ function renderCalendar() {
     <div class="calendar-switch">
       ${calendarSwitchHtml(mode)}
     </div>
-    ${hasAtLeast("leader") ? `<button class="btn btn-primary btn-full" data-action="open-create-event">${t("createEvent")}</button>` : ""}
+    ${!cloudOn() && hasAtLeast("leader") ? `<button class="btn btn-primary btn-full" data-action="open-create-event">${t("createEvent")}</button>` : ""}
     <div class="stack">
       ${events.length ? events.map(renderEventCard).join("") : `<p class="empty-note">${t("noEvents")}</p>`}
     </div>
@@ -788,7 +788,7 @@ function renderDepartmentsList() {
         </div>
       `).join("")}
     </div>
-    ${hasAtLeast("leader") ? `<button class="btn btn-primary btn-full" data-action="open-create-department">${t("newDepartment")}</button>` : ""}
+    ${!cloudOn() && hasAtLeast("leader") ? `<button class="btn btn-primary btn-full" data-action="open-create-department">${t("newDepartment")}</button>` : ""}
   `;
 }
 

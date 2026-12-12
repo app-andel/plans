@@ -1,0 +1,169 @@
+/* =========================================================================
+   admin.js — админ-панель основателя общины.
+   Данные: communities/{cid}/content/{departments|events|announcements|homeGroups}
+   Читают участники, пишет только основатель (см. firestore.rules).
+   ========================================================================= */
+const Admin = (function () {
+  const L = {
+    ru: { panel: "⚙️ Админ-панель", departments: "Отделы", events: "События", announcements: "Объявления", homeGroups: "Домашние церкви",
+      add: "＋ Добавить", edit: "Изменить", del: "Удалить", sure: "Удалить?", back: "‹ Назад", save: "Сохранить", saved: "Сохранено",
+      fail: "Не удалось сохранить", fill: "Заполните название", name: "Название", description: "Описание", icon: "Значок",
+      title: "Название", date: "Дата", time: "Время", location: "Место", department: "Отдел", visibility: "Кто видит",
+      public: "Все", members: "Только члены", text: "Текст", district: "Район", day: "День", leader: "Руководитель", topic: "Тема", address: "Адрес" },
+    ua: { panel: "⚙️ Адмін-панель", departments: "Відділи", events: "Події", announcements: "Оголошення", homeGroups: "Домашні церкви",
+      add: "＋ Додати", edit: "Змінити", del: "Видалити", sure: "Видалити?", back: "‹ Назад", save: "Зберегти", saved: "Збережено",
+      fail: "Не вдалося зберегти", fill: "Заповніть назву", name: "Назва", description: "Опис", icon: "Значок",
+      title: "Назва", date: "Дата", time: "Час", location: "Місце", department: "Відділ", visibility: "Хто бачить",
+      public: "Усі", members: "Лише члени", text: "Текст", district: "Район", day: "День", leader: "Керівник", topic: "Тема", address: "Адреса" },
+  };
+  const tx = (k) => (L[Data.get().settings.language] || L.ru)[k];
+
+  const TYPES = {
+    departments: { main: "name", fields: ["name", "description", "icon"] },
+    events: { main: "title", fields: ["title", "date", "time", "location", "department", "visibility", "description"] },
+    announcements: { main: "title", fields: ["title", "text", "visibility"] },
+    homeGroups: { main: "district", fields: ["district", "day", "time", "address", "leader", "topic"] },
+  };
+  // поля, которые видят все; остальное (команда, расписание, участники) остаётся на устройстве
+  const BLANK = {
+    departments: () => ({ leaderId: "", members: [], schedule: [], announcements: [], applications: [] }),
+    events: () => ({ participants: [] }),
+    announcements: () => ({ date: new Date().toISOString().slice(0, 10), comments: [] }),
+    homeGroups: () => ({ members: [] }),
+  };
+  const PRIVATE = ["members", "schedule", "applications", "participants", "serviceOrders", "comments", "leaderId"];
+
+  const clean = (v) => String(v == null ? "" : v).replace(/[<>"]/g, "").trim().slice(0, 1000);
+  const esc = (v) => escapeHtml(clean(v));
+  const isOwner = () => !!(Cloud.S.member && Cloud.S.member.role === "owner");
+  const shared = (type, item) => {
+    const out = { id: clean(item.id) };
+    TYPES[type].fields.forEach((f) => { out[f] = clean(item[f]); });
+    if (type === "announcements") { out.date = clean(item.date); if (item.department) out.department = clean(item.department); }
+    return out;
+  };
+  const list = (type) => Data.get()[type].filter((x) => x.id !== "homegroups" || type !== "departments");
+
+  /* ---- данные из облака → в приложение ---- */
+  function apply(type, items) {
+    if (!TYPES[type] || !Array.isArray(items)) return;
+    const d = Data.get();
+    const old = {};
+    d[type].forEach((x) => { old[x.id] = x; });
+    const next = items.map((raw) => {
+      const item = shared(type, raw);
+      const merged = Object.assign(BLANK[type](), item);
+      PRIVATE.forEach((k) => { if (old[item.id] && old[item.id][k] !== undefined) merged[k] = old[item.id][k]; });
+      if (old[item.id] && type === "departments") merged.announcements = old[item.id].announcements || [];
+      return merged;
+    });
+    const hidden = type === "departments" ? d[type].filter((x) => x.id === "homegroups") : [];
+    d[type] = hidden.concat(next);
+  }
+
+  /* ---- запись (только основатель) ---- */
+  async function write(type, change) {
+    const ref = firebase.firestore().doc(`communities/${Cloud.S.community.id}/content/${type}`);
+    const snap = await ref.get({ source: "server" });
+    const current = snap.exists ? snap.data().items : list(type).map((x) => shared(type, type === "departments" ? Cloud.dept(x) : x));
+    const items = change(current);
+    await ref.set({ items });
+    apply(type, items);
+  }
+
+  /* ---- интерфейс ---- */
+  function button() {
+    return isOwner() ? `<button class="btn btn-primary btn-full" data-action="adm-open">${tx("panel")}</button>` : "";
+  }
+
+  function show(type) {
+    const main = TYPES[type].main;
+    openModal(`
+      <h2 class="modal-title">${tx("panel")}</h2>
+      <div class="chips-row">
+        ${Object.keys(TYPES).map((k) => `<button class="btn btn-sm ${k === type ? "btn-primary" : "btn-ghost"}" data-action="adm-tab" data-type="${k}">${tx(k)}</button>`).join("")}
+      </div>
+      <button class="btn btn-primary btn-full" data-action="adm-edit" data-type="${type}" data-id="">${tx("add")}</button>
+      ${list(type).map((x) => `
+        <div class="card">
+          <p class="task-title">${esc((type === "departments" ? Cloud.dept(x) : x)[main])}</p>
+          <div class="row-buttons">
+            <button class="btn btn-ghost btn-sm" data-action="adm-edit" data-type="${type}" data-id="${esc(x.id)}">✏️ ${tx("edit")}</button>
+            <button class="btn btn-ghost btn-sm" data-action="adm-del" data-type="${type}" data-id="${esc(x.id)}">🗑 ${tx("del")}</button>
+          </div>
+        </div>`).join("")}
+    `);
+  }
+
+  function field(f, value) {
+    const id = `adm-f-${f}`;
+    let input;
+    if (f === "visibility" || f === "department") {
+      const opts = f === "visibility"
+        ? [["public", tx("public")], ["members", tx("members")]]
+        : [["", "—"]].concat(list("departments").map((d) => [d.id, Cloud.dept(d).name]));
+      input = `<select class="input" id="${id}">${opts.map(([v, n]) => `<option value="${esc(v)}" ${v === value ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>`;
+    } else {
+      const type = f === "date" || f === "time" ? f : "text";
+      input = `<input class="input" id="${id}" type="${type}" value="${esc(value)}">`;
+    }
+    return `<label>${tx(f)}${input}</label>`;
+  }
+
+  function form(type, id) {
+    let item = list(type).find((x) => x.id === id) || {};
+    if (type === "departments" && id) item = Cloud.dept(item);
+    openModal(`
+      <h2 class="modal-title">${tx(type)}</h2>
+      <div class="form-stack">
+        ${TYPES[type].fields.map((f) => field(f, item[f] || "")).join("")}
+        <button class="btn btn-primary btn-full" data-action="adm-save" data-type="${type}" data-id="${esc(id)}">${tx("save")}</button>
+        <button class="btn btn-ghost btn-full" data-action="adm-tab" data-type="${type}">${tx("back")}</button>
+      </div>
+    `);
+  }
+
+  async function run(type, job) {
+    try {
+      await job();
+      toast(tx("saved"));
+      render();
+      show(type);
+    } catch (e) {
+      console.warn(e);
+      toast(tx("fail") + (e && e.code ? " (" + e.code + ")" : ""));
+    }
+  }
+
+  // старое переопределение названия отдела убираем, чтобы не перекрывало новое
+  const dropLabel = (id) => firebase.firestore().doc("communities/" + Cloud.S.community.id)
+    .update({ ["labels.depts." + id]: firebase.firestore.FieldValue.delete() });
+
+  document.addEventListener("click", function (ev) {
+    const el = ev.target.closest('[data-action^="adm-"]');
+    if (!el || !isOwner()) return;
+    const { action, type, id } = el.dataset;
+    if (action === "adm-open") show("departments");
+    else if (action === "adm-tab") show(type);
+    else if (action === "adm-edit") form(type, id);
+    else if (action === "adm-del") {
+      if (confirm(tx("sure"))) run(type, () => write(type, (items) => items.filter((x) => x.id !== id)));
+    } else if (action === "adm-save") {
+      const values = {};
+      TYPES[type].fields.forEach((f) => { values[f] = clean(document.getElementById("adm-f-" + f).value); });
+      if (!values[TYPES[type].main]) { toast(tx("fill")); return; }
+      if (type === "departments" && !values.icon) values.icon = "⭐";
+      run(type, async () => {
+        await write(type, (items) => {
+          if (id) return items.map((x) => (x.id === id ? Object.assign({}, x, values) : x));
+          const item = Object.assign({ id: Data.uid(type.slice(0, 4)) }, values);
+          if (type === "announcements") item.date = new Date().toISOString().slice(0, 10);
+          return items.concat(item);
+        });
+        if (type === "departments" && id) await dropLabel(id);
+      });
+    }
+  });
+
+  return { apply, button };
+})();
