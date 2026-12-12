@@ -680,4 +680,3 @@ a { color: var(--primary-deep); }
 .cal-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
 .cal-selected .cal-dots i { background: #fff; }
 .cal-row { padding: 14px; }
-.rooms-frame { width: 100%; height: 70vh; min-height: 480px; margin-top: 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: #fff; }

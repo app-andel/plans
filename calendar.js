@@ -6,17 +6,21 @@
    доступна только руководителям и администраторам.
    ========================================================================= */
 const Cal = (function () {
-  // ссылка на таблицу резервации помещений (Whatspot)
-  const ROOMS_URL = "https://app.whatspot.app/external-reservations/2fb67330153b4da7a80562add8f5db5f";
+  // таблица резервации помещения (Whatspot). Открывается отдельной страницей:
+  // Whatspot не показывается внутри окна приложения. Дата в ссылке — всегда сегодняшняя.
+  const ROOMS_NAME = "Anděl";
+  const ROOMS_BASE = "https://app.whatspot.app/external-reservations/2fb67330153b4da7a80562add8f5db5f";
+  const ROOMS_SPOT = "eca6ea68650a47bea19d222f1ff0fe20";
+  const roomsUrl = () => `${ROOMS_BASE}?spot=${ROOMS_SPOT}&startDate=${todayKey()}&step=reservation`;
   const ROOMS_ROLES = ["leader", "admin", "owner"];
 
   const L = {
     ru: { month: "Месяц", list: "Список", rooms: "Помещения", today: "Сегодня", allDepts: "Все отделы", dayEmpty: "На этот день ничего не запланировано.",
-      pick: "Выберите день", roomsHint: "Свободные даты и время помещений. Если окно ниже пустое, откройте таблицу в новом окне.", roomsOpen: "Открыть в новом окне",
-      roomsTitle: "Резервация помещений", repeat: "🔁 повторяется" },
+      pick: "Выберите день", roomsHint: "Свободные даты и время для резервации. Таблица откроется на отдельной странице.", roomsOpen: "Посмотреть свободные даты",
+      roomsTitle: "Резервация помещения", repeat: "🔁 повторяется" },
     ua: { month: "Місяць", list: "Список", rooms: "Приміщення", today: "Сьогодні", allDepts: "Усі відділи", dayEmpty: "На цей день нічого не заплановано.",
-      pick: "Оберіть день", roomsHint: "Вільні дати та час приміщень. Якщо вікно нижче порожнє, відкрийте таблицю в новому вікні.", roomsOpen: "Відкрити в новому вікні",
-      roomsTitle: "Резервація приміщень", repeat: "🔁 повторюється" },
+      pick: "Оберіть день", roomsHint: "Вільні дати та час для резервації. Таблиця відкриється на окремій сторінці.", roomsOpen: "Переглянути вільні дати",
+      roomsTitle: "Резервація приміщення", repeat: "🔁 повторюється" },
   };
   const tx = (k) => L[lang()][k];
   const locale = () => (lang() === "ua" ? "uk-UA" : "ru-RU");
@@ -129,12 +133,11 @@ const Cal = (function () {
     if (!canRooms()) return "";
     return `
       <div class="card">
-        <h3 class="section-subtitle">${tx("roomsTitle")}</h3>
+        <p class="hero-next-label">${tx("roomsTitle")}</p>
+        <h3 class="section-subtitle">🏛 ${ROOMS_NAME}</h3>
         <p class="hint-text">${tx("roomsHint")}</p>
-        <a class="btn btn-ghost btn-full" href="${ROOMS_URL}" target="_blank" rel="noopener noreferrer">${tx("roomsOpen")} ↗</a>
-      </div>
-      <iframe class="rooms-frame" src="${ROOMS_URL}" title="${tx("roomsTitle")}" loading="lazy"
-        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>`;
+        <a class="btn btn-primary btn-full" href="${roomsUrl()}" target="_blank" rel="noopener noreferrer">${tx("roomsOpen")} ↗</a>
+      </div>`;
   }
 
   function render() {
