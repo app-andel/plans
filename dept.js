@@ -28,20 +28,39 @@ const Dept = (function () {
   const clean = (v) => Array.isArray(v) ? v.map(clean) : typeof v === "string" ? v.replace(/[<>"]/g, "").slice(0, 1000) : v;
   const ref = (name) => firebase.firestore().collection(`communities/${Cloud.S.community.id}/${name}`);
 
-  function watch(cid) {
-    return Object.keys(cloud).map((name) =>
-      firebase.firestore().collection(`communities/${cid}/${name}`).onSnapshot((s) => {
-        cloud[name] = s.docs.map((d) => {
-          const data = d.data(), out = {};
-          Object.keys(data).forEach((k) => { out[k] = clean(data[k]); });
-          return Object.assign(out, { id: d.id });
-        });
-        const a = document.activeElement;
-        if (a && ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName)) return;
-        render();
-      }, (e) => console.warn(e)));
+  function listen(query, name) {
+    return query.onSnapshot((s) => {
+      cloud[name] = s.docs.map((d) => {
+        const data = d.data(), out = {};
+        Object.keys(data).forEach((k) => { out[k] = clean(data[k]); });
+        return Object.assign(out, { id: d.id });
+      });
+      const a = document.activeElement;
+      if (a && ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName)) return;
+      render();
+    }, (e) => console.warn(e));
   }
-  function clear() { Object.keys(cloud).forEach((k) => { cloud[k] = []; }); }
+  // планы и описания отделов; мероприятия слушаются отдельно, с учётом роли (watchEvents)
+  function watch(cid) {
+    return Object.keys(cloud).filter((name) => name !== "deptEvents").map((name) =>
+      listen(firebase.firestore().collection(`communities/${cid}/${name}`), name));
+  }
+  // Мероприятия «для руководителей» сервер отдаёт только руководителям и выше,
+  // поэтому остальные запрашивают только общие и «для членов»
+  const LEADERS = ["leader", "secretary", "admin", "owner"];
+  let evUnsub = null;
+  function watchEvents(cid, role) {
+    if (evUnsub) { evUnsub(); evUnsub = null; }
+    cloud.deptEvents = [];
+    if (!role) return;
+    const base = firebase.firestore().collection(`communities/${cid}/deptEvents`);
+    const q = LEADERS.includes(role) ? base : base.where("visibility", "in", ["public", "members"]);
+    evUnsub = listen(q, "deptEvents");
+  }
+  function clear() {
+    if (evUnsub) { evUnsub(); evUnsub = null; }
+    Object.keys(cloud).forEach((k) => { cloud[k] = []; });
+  }
 
   // общие мероприятия + мероприятия отделов; записи участников лежат на устройстве
   function events() {
@@ -61,7 +80,7 @@ const Dept = (function () {
   /* ---- кнопки ---- */
   const btn = (action, data, text, cls) =>
     `<button class="btn ${cls || "btn-ghost btn-sm"}" data-action="${action}" ${data}>${text}</button>`;
-  const createButton = () => (manageable().length ? btn("dp-event", "", tx("newEvent"), "btn-primary btn-full") : "");
+  const createButton = (date) => (manageable().length ? btn("dp-event", date ? `data-date="${escapeHtml(date)}"` : "", tx("newEvent"), "btn-primary btn-full") : "");
   const editButton = (id) => (canManage(id) ? btn("dp-dept", `data-dept="${escapeHtml(id)}"`, "✏️ " + tx("editDept")) : "");
   const addPlanButton = (id) => (canManage(id) ? btn("dp-task", `data-dept="${escapeHtml(id)}"`, tx("addPlan"), "btn-primary btn-full") : "");
   const eventButtons = (e) => (canEditEvent(e) ? `
@@ -79,8 +98,8 @@ const Dept = (function () {
   const option = (v, text, cur) => `<option value="${escapeHtml(v)}" ${v === cur ? "selected" : ""}>${escapeHtml(text)}</option>`;
   const val = (id) => document.getElementById(id).value.replace(/[<>"]/g, "").trim();
 
-  function eventForm(id) {
-    const e = id ? events().find((x) => x.id === id) : {};
+  function eventForm(id, presetDate) {
+    const e = id ? events().find((x) => x.id === id) : (presetDate ? { date: presetDate } : {});
     if (!e || (id ? !canEditEvent(e) : !manageable().length)) return;
     openModal(`
       <h2 class="modal-title">${id ? tx("editEvent") : t("createEventTitle")}</h2>
@@ -92,7 +111,7 @@ const Dept = (function () {
         <label>${t("eventOrganizer")}<select class="input" id="ce-dept">${manageable().map((d) => option(d.id, shown(d).name, e.department)).join("")}</select></label>
         ${biInputs("ce", "description", t("eventDescription"), e, true)}
         <label>${t("eventVisibility")}<select class="input" id="ce-visibility">
-          ${option("public", t("visPublic"), e.visibility || "public")}${option("members", t("visMembers"), e.visibility)}
+          ${option("public", t("visPublic"), e.visibility || "public")}${option("members", t("visMembers"), e.visibility)}${option("leaders", t("visLeaders"), e.visibility)}
         </select></label>
         ${Repeat.fields(e)}
         ${joinFields(e)}
@@ -214,11 +233,11 @@ const Dept = (function () {
   document.addEventListener("click", async function (ev) {
     const el = ev.target.closest('[data-action^="dp-"]');
     if (!el) return;
-    const { action, id, dept, status } = el.dataset;
+    const { action, id, dept, status, date } = el.dataset;
     const saved = (ok) => { if (ok) { closeModal(); toast(t("savedOk")); render(); } };
     try {
       el.disabled = true;
-      if (action === "dp-event") eventForm(id);
+      if (action === "dp-event") eventForm(id, date);
       else if (action === "dp-task") taskForm(dept, id);
       else if (action === "dp-dept") deptForm(dept);
       else if (action === "dp-event-save") saved(await saveEvent(id));
@@ -235,6 +254,6 @@ const Dept = (function () {
     }
   });
 
-  return { canManage, manageable, watch, clear, events, plan, info, dropInfo,
+  return { canManage, manageable, watch, watchEvents, clear, events, plan, info, dropInfo,
     createButton, editButton, addPlanButton, eventButtons, planButtons };
 })();

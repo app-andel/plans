@@ -55,10 +55,15 @@ service cloud.firestore {
       }
       function canDept(deptId) { return isAdminLevel(cid) || leadsDept(deptId); }
 
+      // Видимость мероприятия: public — всем, members — членам общины, leaders — руководителям и выше
+      function isLeaderUp() { return myRole(cid) in ['leader', 'secretary', 'admin', 'owner']; }
       match /deptEvents/{id} {
-        allow read: if isMember(cid);
-        allow create: if canDept(request.resource.data.department);
-        allow update: if canDept(resource.data.department) && canDept(request.resource.data.department);
+        allow read: if isMember(cid)
+          && (resource.data.visibility in ['public', 'members'] || isLeaderUp());
+        allow create: if canDept(request.resource.data.department)
+          && request.resource.data.visibility in ['public', 'members', 'leaders'];
+        allow update: if canDept(resource.data.department) && canDept(request.resource.data.department)
+          && request.resource.data.visibility in ['public', 'members', 'leaders'];
         allow delete: if canDept(resource.data.department);
       }
 
@@ -96,12 +101,16 @@ service cloud.firestore {
           && request.resource.data.audience in ['all', 'team']
           && request.resource.data.created is number
           && request.resource.data.praying == [];
-        // «Помолюсь»: можно добавить только себя и только один раз
+        // Сердечко: можно добавить или убрать только себя
         allow update: if isMember(cid)
           && (resource.data.audience == 'all' || inTeam())
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['praying'])
-          && !(request.auth.uid in resource.data.praying)
-          && request.resource.data.praying == resource.data.praying.concat([request.auth.uid]);
+          && (
+            (!(request.auth.uid in resource.data.praying)
+              && request.resource.data.praying == resource.data.praying.concat([request.auth.uid]))
+            || ((request.auth.uid in resource.data.praying)
+              && request.resource.data.praying == resource.data.praying.removeAll([request.auth.uid]))
+          );
         allow delete: if isMember(cid) && (resource.data.uid == request.auth.uid || isAdminLevel(cid));
       }
 
@@ -133,6 +142,9 @@ service cloud.firestore {
           && get(idoc(cid, request.resource.data.inviteId)).data.email == request.auth.token.email
           && get(idoc(cid, request.resource.data.inviteId)).data.used == false
           && get(idoc(cid, request.resource.data.inviteId)).data.expiresAt > request.time
+          // отдел только тот, в который пригласили
+          && request.resource.data.departments == (get(idoc(cid, request.resource.data.inviteId)).data.get('department', '') == ''
+              ? [] : [get(idoc(cid, request.resource.data.inviteId)).data.get('department', '')])
           && getAfter(idoc(cid, request.resource.data.inviteId)).data.used == true;
 
         // Сам о себе — только имя и недоступные даты, роль менять нельзя
@@ -158,21 +170,29 @@ service cloud.firestore {
       }
 
       match /invites/{id} {
-        allow get: if signedIn() && (resource.data.email == request.auth.token.email || isManager(cid));
-        allow list: if isManager(cid);
-        allow create: if isManager(cid)
+        // Приглашать могут только администратор/основатель и руководитель отдела (в свой отдел)
+        function leaderOwnInvite() { return isMember(cid) && myRole(cid) == 'leader' && resource.data.createdBy == request.auth.uid; }
+        allow get: if signedIn() && (resource.data.email == request.auth.token.email || isAdminLevel(cid) || leaderOwnInvite());
+        allow list: if isAdminLevel(cid) || leaderOwnInvite();
+        allow create: if request.resource.data.keys().hasOnly(['email', 'role', 'department', 'used', 'createdBy', 'createdAt', 'expiresAt'])
           && request.resource.data.role == 'member'
           && request.resource.data.used == false
           && request.resource.data.email is string
+          && request.resource.data.department is string
           && request.resource.data.createdBy == request.auth.uid
-          && request.resource.data.keys().hasOnly(['email', 'role', 'used', 'createdBy', 'createdAt', 'expiresAt']);
+          && (
+            isAdminLevel(cid)
+            || (isMember(cid) && myRole(cid) == 'leader'
+                && request.resource.data.department != ''
+                && request.resource.data.department in get(mdoc(cid, request.auth.uid)).data.departments)
+          );
         // Приглашённый помечает приглашение использованным (одноразовое)
         allow update: if signedIn()
           && resource.data.email == request.auth.token.email
           && resource.data.used == false
           && request.resource.data.used == true
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedBy']);
-        allow delete: if isManager(cid);
+        allow delete: if isAdminLevel(cid) || leaderOwnInvite();
       }
 
       match /leaderRequests/{id} {

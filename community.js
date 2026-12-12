@@ -30,7 +30,7 @@ const Cloud = (function () {
       noCommunity: "Вы пока не состоите в общине. Если вас пригласили — откройте ссылку из письма с приглашением.",
       createTitle: "Создать общину", namePh: "Название общины", create: "Создать",
       rename: "Переименовать", save: "Сохранить", yourName: "Ваше имя",
-      members: "Участники", invite: "Пригласить участника", invitePh: "Email приглашаемого", inviteBtn: "Отправить приглашение",
+      members: "Участники", invite: "Пригласить участника", inviteDept: "В какой отдел", noDept: "Без отдела", invitePh: "Email приглашаемого", inviteBtn: "Отправить приглашение",
       inviteSent: "Приглашение отправлено. Ссылка скопирована.", pendingInvites: "Ожидают вступления",
       copyLink: "Ссылка", linkCopied: "Ссылка скопирована", revoke: "Отозвать",
       remove: "Удалить", leave: "Выйти из общины", confirmRemove: "Удалить участника из общины?", confirmLeave: "Выйти из общины?",
@@ -54,7 +54,7 @@ const Cloud = (function () {
       noCommunity: "Ви поки не в громаді. Якщо вас запросили — відкрийте посилання з листа із запрошенням.",
       createTitle: "Створити громаду", namePh: "Назва громади", create: "Створити",
       rename: "Перейменувати", save: "Зберегти", yourName: "Ваше ім'я",
-      members: "Учасники", invite: "Запросити учасника", invitePh: "Email запрошуваного", inviteBtn: "Надіслати запрошення",
+      members: "Учасники", invite: "Запросити учасника", inviteDept: "У який відділ", noDept: "Без відділу", invitePh: "Email запрошуваного", inviteBtn: "Надіслати запрошення",
       inviteSent: "Запрошення надіслано. Посилання скопійовано.", pendingInvites: "Очікують вступу",
       copyLink: "Посилання", linkCopied: "Посилання скопійовано", revoke: "Відкликати",
       remove: "Видалити", leave: "Вийти з громади", confirmRemove: "Видалити учасника з громади?", confirmLeave: "Вийти з громади?",
@@ -79,6 +79,9 @@ const Cloud = (function () {
   const myRole = () => (S.member ? S.member.role : null);
   const isManager = () => MANAGERS.includes(myRole());
   const isAdminLevel = () => ["owner", "admin"].includes(myRole());
+  // Приглашать могут только администратор (и основатель) и руководитель отдела — в свой отдел
+  const myDepts = () => ((S.member && S.member.departments) || []).filter((id) => id !== "homegroups");
+  const canInvite = () => isAdminLevel() || (myRole() === "leader" && myDepts().length > 0);
   const baseUrl = () => location.origin + location.pathname;
   const validEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
   const errMsg = (e) => (e && e.code === "permission-denied" ? c("denied") : c("errorGeneric") + (e && e.code ? " (" + e.code + ")" : ""));
@@ -163,9 +166,10 @@ const Cloud = (function () {
     const inv = await invRef.get();
     if (!inv.exists) throw new Error("no invite");
     const name = (S.profile && S.profile.name) || (u.email || "").split("@")[0];
+    const dep = inv.data().department || "";
     const batch = db.batch();
     batch.set(db.doc(`communities/${cid}/members/${u.uid}`), {
-      name, email: u.email, role: "member", departments: [], unavailable: [],
+      name, email: u.email, role: "member", departments: dep ? [dep] : [], unavailable: [],
       inviteId: invId, joinedAt: serverTs(),
     });
     batch.update(invRef, { used: true, usedBy: u.uid });
@@ -188,7 +192,7 @@ const Cloud = (function () {
       const prev = myRole();
       S.member = s.exists ? Object.assign({ id: s.id }, s.data()) : null;
       cu = null;
-      if (myRole() !== prev) { watchInvites(cid); Prayers.watch(cid, myRole()); }
+      if (myRole() !== prev) { watchInvites(cid); Prayers.watch(cid, myRole()); Dept.watchEvents(cid, myRole()); }
       ping();
     }, warn));
     unsubs.push(db.collection(`communities/${cid}/members`).onSnapshot((s) => {
@@ -212,8 +216,11 @@ const Cloud = (function () {
   function watchInvites(cid) {
     if (invUnsub) { invUnsub(); invUnsub = null; }
     S.invites = [];
-    if (!isManager()) return;
-    invUnsub = db.collection(`communities/${cid}/invites`).where("used", "==", false).onSnapshot((s) => {
+    if (!canInvite()) return;
+    let q = db.collection(`communities/${cid}/invites`).where("used", "==", false);
+    // руководитель видит только свои приглашения, администратор — все
+    if (!isAdminLevel()) q = q.where("createdBy", "==", auth.currentUser.uid);
+    invUnsub = q.onSnapshot((s) => {
       S.invites = s.docs.map((d) => Object.assign({ id: d.id }, d.data()));
       ping();
     }, (e) => console.warn(e));
@@ -310,11 +317,12 @@ const Cloud = (function () {
       attach(ref.id);
     },
     renameCommunity(name) { return db.doc("communities/" + S.community.id).update({ name }); },
-    async invite(email) {
+    async invite(email, department) {
+      if (!canInvite()) throw new Error("not allowed");
       const cid = S.community.id;
       const ref = db.collection(`communities/${cid}/invites`).doc();
       await ref.set({
-        email, role: "member", used: false, createdBy: auth.currentUser.uid,
+        email, role: "member", department: department || "", used: false, createdBy: auth.currentUser.uid,
         createdAt: serverTs(), expiresAt: firebase.firestore.Timestamp.fromMillis(Date.now() + 14 * 864e5),
       });
       const link = `${baseUrl()}?cid=${cid}&inv=${ref.id}`;
@@ -405,19 +413,32 @@ const Cloud = (function () {
     `;
   }
 
+  function inviteDepts() {
+    const all = (Data.get().departments || []).filter((d) => d.id !== "homegroups");
+    return isAdminLevel() ? all : all.filter((d) => myDepts().includes(d.id));
+  }
+  const depName = (id) => {
+    const d = (Data.get().departments || []).find((x) => x.id === id);
+    return d ? dept(d).name : id;
+  };
+
   function renderInvites() {
-    if (!isManager()) return "";
+    if (!canInvite()) return "";
     return `
       <h3 class="section-subtitle">${c("invite")}</h3>
       <div class="form-stack">
         <input class="input" id="cm-inv-email" type="email" placeholder="${c("invitePh")}">
+        <label>${c("inviteDept")}<select class="input" id="cm-inv-dept">
+          ${isAdminLevel() ? `<option value="">${c("noDept")}</option>` : ""}
+          ${inviteDepts().map((d) => `<option value="${esc(d.id)}">${esc(dept(d).name)}</option>`).join("")}
+        </select></label>
         <button class="btn btn-primary btn-full" data-action="cm-invite">${c("inviteBtn")}</button>
       </div>
       ${S.invites.length ? `
         <p class="hint-text">${c("pendingInvites")}</p>
         ${S.invites.map((i) => `
           <div class="card">
-            <p class="task-sub">${esc(i.email)}</p>
+            <p class="task-sub">${esc(i.email)}${i.department ? " · " + esc(depName(i.department)) : ""}</p>
             <div class="row-buttons">
               <button class="btn btn-ghost btn-sm" data-action="cm-copy-link" data-inv="${i.id}">${c("copyLink")}</button>
               <button class="btn btn-ghost btn-sm" data-action="cm-revoke" data-inv="${i.id}">${c("revoke")}</button>
@@ -575,7 +596,7 @@ const Cloud = (function () {
         const email = val("cm-inv-email").toLowerCase();
         if (!validEmail(email)) { toast(c("emailInvalid")); return; }
         run(async () => {
-          const link = await api.invite(email);
+          const link = await api.invite(email, val("cm-inv-dept"));
           await copy(link);
           const i = document.getElementById("cm-inv-email"); if (i) i.value = "";
         }, c("inviteSent"));

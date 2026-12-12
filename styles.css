@@ -663,3 +663,21 @@ a { color: var(--primary-deep); }
   position: absolute; top: 2px; left: calc(50% + 6px); min-width: 17px; height: 17px; padding: 0 4px;
   border-radius: var(--r-pill); background: var(--danger); color: #fff; font-size: 10px; font-weight: 700; line-height: 17px;
 }
+
+/* ---------- календарь: месяц ---------- */
+.cal-dept { margin-bottom: 12px; }
+.cal-month { padding: 12px; margin-bottom: 14px; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.cal-title { border: none; background: transparent; font-family: "Fraunces", serif; font-size: 18px; font-weight: 600; color: var(--ink); text-transform: capitalize; cursor: pointer; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-names { margin-bottom: 4px; text-align: center; font-size: 11px; font-weight: 600; color: var(--ink-muted); text-transform: uppercase; }
+.cal-cell { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border: none; border-radius: 10px; background: transparent; color: var(--ink); font-size: 14px; font-weight: 500; cursor: pointer; }
+.cal-cell.cal-empty { cursor: default; }
+.cal-today { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.cal-selected { background: var(--primary); color: #fff; }
+.cal-dots { display: flex; gap: 2px; height: 5px; }
+.cal-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.cal-selected .cal-dots i { background: #fff; }
+.cal-row { padding: 14px; }
+.rooms-frame { width: 100%; height: 70vh; min-height: 480px; margin-top: 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: #fff; }

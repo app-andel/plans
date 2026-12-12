@@ -42,6 +42,8 @@ const I18N = {
     wantToServe: "Хочу служить в отделе",
     calendarGeneral: "Общий календарь",
     calendarMembers: "Для членов церкви",
+    calendarLeaders: "Для руководителей",
+    visLeaders: "Только для руководителей",
     createEvent: "+ Создать мероприятие",
     participate: "Принять участие",
     participantsList: "Записавшиеся",
@@ -187,6 +189,8 @@ const I18N = {
     wantToServe: "Хочу служити у відділі",
     calendarGeneral: "Загальний календар",
     calendarMembers: "Для членів церкви",
+    calendarLeaders: "Для керівників",
+    visLeaders: "Тільки для керівників",
     createEvent: "+ Створити захід",
     participate: "Взяти участь",
     participantsList: "Ті, хто записався",
@@ -670,12 +674,24 @@ function hasAtLeast(role) {
   return roleRank(currentUser().role) >= roleRank(role);
 }
 
+// Кто какие мероприятия видит — определяется ролью автоматически:
+// гость — общие; член церкви и выше — ещё «для членов»; руководитель и выше — ещё «для руководителей».
+function canSeeVisibility(v) {
+  if (!v || v === "public") return true;
+  if (v === "members") return hasAtLeast("member");
+  if (v === "leaders") return hasAtLeast("leader");
+  return false;
+}
+// вошёл ли человек в аккаунт (в облаке — по email, в демо — не гость)
+function isSignedIn() {
+  return cloudOn() ? !!Cloud.S.user : currentUser().role !== "guest";
+}
+
 /* ---------------------------------------------------------------------
    4. СОСТОЯНИЕ ПРИЛОЖЕНИЯ (навигация)
    --------------------------------------------------------------------- */
 const AppState = {
   tab: "home",
-  calendarMode: "public", // public | members
   activeDepartment: null,
   deptSubtab: "schedule", // schedule | chat | team
 };
@@ -769,7 +785,7 @@ function greetingByHour() {
 function nextUpcomingEvent() {
   const d = Data.get();
   const now = new Date();
-  const visible = Dept.events().filter((e) => e.visibility === "public" || hasAtLeast("member"));
+  const visible = Dept.events().filter((e) => canSeeVisibility(e.visibility));
   const upcoming = visible
     .map((e) => Object.assign({}, e, { date: Repeat.current(e, now) }))
     .filter((e) => new Date(e.date + "T" + (e.time || "00:00")) >= now)
@@ -876,41 +892,7 @@ function renderHome() {
    7. РЕНДЕРИНГ: КАЛЕНДАРЬ
    --------------------------------------------------------------------- */
 function renderCalendar() {
-  const mode = AppState.calendarMode;
-  const d = Data.get();
-  const canSeeMembers = hasAtLeast("member");
-
-  if (mode === "members" && !canSeeMembers) {
-    return `
-      <div class="calendar-switch">
-        ${calendarSwitchHtml(mode)}
-      </div>
-      <div class="card empty-state">
-        <p>${t("membersOnlyNotice")}</p>
-        <button class="btn btn-primary" data-action="demo-switch-role" data-role="u-member">${t("switchToMember")}</button>
-      </div>`;
-  }
-
-  const events = Dept.events()
-    .filter((e) => (mode === "public" ? e.visibility === "public" : e.visibility === "members"))
-    .sort((a, b) => Repeat.current(a).localeCompare(Repeat.current(b)));
-
-  return `
-    <div class="calendar-switch">
-      ${calendarSwitchHtml(mode)}
-    </div>
-    ${Dept.createButton()}
-    <div class="stack">
-      ${events.length ? events.map(renderEventCard).join("") : `<p class="empty-note">${t("noEvents")}</p>`}
-    </div>
-  `;
-}
-
-function calendarSwitchHtml(mode) {
-  return `
-    <button class="switch-btn ${mode === "public" ? "active" : ""}" data-action="set-calendar-mode" data-mode="public">${t("calendarGeneral")}</button>
-    <button class="switch-btn ${mode === "members" ? "active" : ""}" data-action="set-calendar-mode" data-mode="members">${t("calendarMembers")}</button>
-  `;
+  return Cal.render();
 }
 
 // у повторяющегося мероприятия запись своя на каждую дату
@@ -933,7 +915,7 @@ function renderEventCard(e) {
         <span class="date-chip-month">${parts.month}</span>
       </div>
       <div class="event-card-body">
-        <span class="event-time">${e.time}</span>
+        <span class="event-time">${e.time}${e.visibility === "members" ? " · 👥 " + t("calendarMembers") : ""}${e.visibility === "leaders" ? " · 🔑 " + t("calendarLeaders") : ""}</span>
         <h3 class="event-title">${escapeHtml(loc(e, "title"))}</h3>
         <p class="event-meta">📍 ${escapeHtml(loc(e, "location"))}${dep ? " · " + dep.icon + " " + escapeHtml(dep.name.split(" (")[0]) : ""}</p>
         <p class="event-desc">${escapeHtml(loc(e, "description"))}</p>
@@ -1282,7 +1264,7 @@ function render() {
   document.documentElement.lang = d.settings.language === "ua" ? "uk" : "ru";
   document.getElementById("app-title").textContent = t("appName");
   document.title = t("appName");
-  document.querySelector('[data-action="open-login"].icon-btn').title = t("loginTitleBtn");
+  document.querySelector('[data-action="open-login"].icon-btn').title = isSignedIn() ? t("tabProfile") : t("loginTitleBtn");
   document.getElementById("demo-bar-root").innerHTML = renderDemoBar();
 
   const nav = document.querySelectorAll(".nav-btn");
@@ -1413,11 +1395,6 @@ document.addEventListener("click", function (ev) {
   const d = Data.get();
 
   switch (action) {
-    case "set-calendar-mode":
-      AppState.calendarMode = target.dataset.mode;
-      render();
-      break;
-
     case "demo-switch-role":
       setDemoRole(target.dataset.role);
       break;
@@ -1698,7 +1675,9 @@ document.addEventListener("click", function (ev) {
     }
 
     case "open-login":
-      modalLogin();
+      // уже вошёл — кружок открывает профиль, а не форму входа
+      if (isSignedIn()) { AppState.tab = "profile"; AppState.activeDepartment = null; render(); }
+      else modalLogin();
       break;
 
     case "submit-login": {

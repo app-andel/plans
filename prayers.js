@@ -9,11 +9,11 @@ const Prayers = (function () {
   const SEEN_KEY = "church_app_prayers_seen_v1";
   const L = {
     ru: { title: "Молитвенные нужды", text: "О чём помолиться?", who: "Кто увидит просьбу", all: "Вся община", team: "Только служители и руководство",
-      fresh: "Просят о молитве", pray: "🙏 Помолюсь", praying: "✓ Вы молитесь", count: "Молятся", later: "Позже", empty: "Пока нет молитвенных нужд.",
+      fresh: "Просят о молитве", pray: "❤️", anon: "Отправить анонимно (без имени)", anonName: "Аноним", later: "Позже", empty: "Пока нет молитвенных нужд.",
       sent: "Просьба отправлена", login: "Войдите в общину, чтобы отправить просьбу", fill: "Напишите, о чём помолиться",
       del: "Удалить", sure: "Удалить просьбу?", fail: "Не удалось. Попробуйте ещё раз.", mine: "Ваша просьба" },
     ua: { title: "Молитовні потреби", text: "Про що помолитися?", who: "Хто побачить прохання", all: "Уся громада", team: "Лише служителі та керівництво",
-      fresh: "Просять про молитву", pray: "🙏 Помолюся", praying: "✓ Ви молитеся", count: "Моляться", later: "Пізніше", empty: "Поки немає молитовних потреб.",
+      fresh: "Просять про молитву", pray: "❤️", anon: "Надіслати анонімно (без імені)", anonName: "Анонім", later: "Пізніше", empty: "Поки немає молитовних потреб.",
       sent: "Прохання надіслано", login: "Увійдіть до громади, щоб надіслати прохання", fill: "Напишіть, про що помолитися",
       del: "Видалити", sure: "Видалити прохання?", fail: "Не вдалося. Спробуйте ще раз.", mine: "Ваше прохання" },
   };
@@ -61,18 +61,20 @@ const Prayers = (function () {
   }
 
   /* ---- интерфейс ---- */
+  const heart = (p) => (p.praying.includes(me().id) ? "❤️" : "🤍");
   function card(p) {
     const mine = p.uid === me().id;
     const done = p.praying.includes(me().id);
-    const names = mine ? p.praying.map((id) => userById(id)).filter(Boolean).map((u) => tr(u.name)) : [];
+    const who = p.name ? escapeHtml(tr(p.name)) : tx("anonName");
     return `
       <div class="card announcement-card">
-        <p class="ann-title">${mine ? tx("mine") : escapeHtml(tr(p.name))}</p>
+        <p class="ann-title">${mine ? tx("mine") + (p.name ? "" : " · " + tx("anonName")) : who}</p>
         <p class="ann-text">${escapeHtml(p.text)}</p>
         <p class="ann-meta">${formatDateHuman(new Date(p.created).toLocaleDateString("sv"))} · ${tx(p.audience)}</p>
-        <p class="ann-meta">${tx("count")}: ${p.praying.length}${names.length ? " (" + escapeHtml(names.join(", ")) + ")" : ""}</p>
         <div class="row-buttons">
-          ${mine ? "" : `<button class="btn btn-sm ${done ? "btn-ghost" : "btn-primary"}" data-action="pr-pray" data-id="${escapeHtml(p.id)}" ${done ? "disabled" : ""}>${done ? tx("praying") : tx("pray")}</button>`}
+          ${mine
+            ? `<span class="event-count">❤️ ${p.praying.length}</span>`
+            : `<button class="btn btn-sm ${done ? "btn-primary" : "btn-ghost"}" data-action="pr-pray" data-id="${escapeHtml(p.id)}" aria-pressed="${done}">${heart(p)} ${p.praying.length}</button>`}
           ${mine || isAdminUser() ? `<button class="btn btn-ghost btn-sm" data-action="pr-del" data-id="${escapeHtml(p.id)}">${tx("del")}</button>` : ""}
         </div>
       </div>`;
@@ -98,6 +100,7 @@ const Prayers = (function () {
           <option value="team">${tx("team")}</option>
           <option value="all">${tx("all")}</option>
         </select></label>
+        <label class="checkbox-row"><input type="checkbox" id="pr-anon"> ${tx("anon")}</label>
         <button class="btn btn-primary btn-full" data-action="pr-send">${t("send")}</button>
       </div>`);
   }
@@ -118,7 +121,7 @@ const Prayers = (function () {
       <div class="prayer-popup">
         <div class="prayer-popup-icon">🙏</div>
         <h2 class="modal-title">${tx("fresh")}</h2>
-        <p class="modal-sub">${escapeHtml(tr(p.name))}</p>
+        <p class="modal-sub">${p.name ? escapeHtml(tr(p.name)) : tx("anonName")}</p>
         <p class="prayer-popup-text">${escapeHtml(p.text)}</p>
         <button class="btn btn-primary btn-full" data-action="pr-pray" data-id="${escapeHtml(p.id)}" data-popup="1">${tx("pray")}</button>
         <button class="btn btn-ghost btn-full" data-action="pr-later">${tx("later")}</button>
@@ -142,7 +145,7 @@ const Prayers = (function () {
     if (!text) { toast(tx("fill")); return; }
     if (!isMember()) return;
     const item = {
-      uid: me().id, name: (me().name || "—").slice(0, 90), text: text.slice(0, 1000),
+      uid: me().id, name: document.getElementById("pr-anon").checked ? "" : (me().name || "—").slice(0, 90), text: text.slice(0, 1000),
       audience: document.getElementById("pr-audience").value, created: Date.now(), praying: [],
     };
     if (cloudOn()) await col().add(item);
@@ -152,11 +155,16 @@ const Prayers = (function () {
     render();
   }
 
+  // сердечко: нажал — поставил, нажал ещё раз — убрал; имена не показываются никому
   async function pray(id) {
-    if (cloudOn()) await col().doc(id).update({ praying: firebase.firestore.FieldValue.arrayUnion(me().id) });
-    else {
+    const FV = firebase.firestore.FieldValue;
+    if (cloudOn()) {
+      const p = cloud[id];
+      const done = p && p.praying.includes(me().id);
+      await col().doc(id).update({ praying: done ? FV.arrayRemove(me().id) : FV.arrayUnion(me().id) });
+    } else {
       const p = Data.get().prayerRequests.find((x) => x.id === id);
-      if (p && !p.praying.includes(me().id)) p.praying.push(me().id);
+      if (p) p.praying = p.praying.includes(me().id) ? p.praying.filter((x) => x !== me().id) : p.praying.concat(me().id);
       Data.save();
     }
   }
