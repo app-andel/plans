@@ -497,8 +497,9 @@ a { color: var(--primary); }
 }
 
 .nav-btn.active { color: var(--primary); }
-.nav-icon { display: flex; align-items: center; justify-content: center; }
-.nav-icon svg { width: 23px; height: 23px; }
+.nav-icon { display: flex; align-items: center; justify-content: center; color: var(--ink-muted); }
+.nav-btn.active .nav-icon { color: var(--primary); }
+.nav-icon svg { width: 23px; height: 23px; display: block; }
 .nav-label { font-size: 10.5px; font-weight: 600; }
 
 /* ---------- modal ---------- */
@@ -564,26 +565,9 @@ a { color: var(--primary); }
 
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-/* ---------- dark mode ---------- */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0C1322;
-    --surface: #151D30;
-    --ink: #E8EAF2;
-    --ink-muted: #8C96AC;
-    --line: #273153;
-    --primary-soft: #1D2A52;
-    --accent-soft: #3A2A10;
-  }
-  .input { background: #0F1729; color: var(--ink); }
-  .btn-ghost { background: #0F1729; }
-  .hero-next { background: rgba(255,255,255,0.06); }
-  .app-title { color: #AEC1F2; }
-  .icon-btn { background: rgba(255, 255, 255, 0.08); color: #AEC1F2; }
-  .demo-bar { background: #1C1407; border-color: var(--line); }
-  .demo-label { color: #F3B55C; }
-  .demo-pill { background: #0F1729; color: #F3B55C; border-color: #4A3415; }
-}
+/* Приложение всегда использует светлое оформление, независимо от
+   системной темы устройства — тёмный режим намеренно отключён. */
+html { color-scheme: light; }
 
 @media (min-width: 640px) {
   .app-header, .demo-bar { padding-left: calc((100vw - 560px) / 2 + 18px); padding-right: calc((100vw - 560px) / 2 + 18px); }
