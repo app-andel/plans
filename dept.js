@@ -47,7 +47,7 @@ const Dept = (function () {
   }
   // Мероприятия «для руководителей» сервер отдаёт только руководителям и выше,
   // поэтому остальные запрашивают только общие и «для членов»
-  const LEADERS = ["leader", "secretary", "admin", "owner"];
+  const LEADERS = ["leader", "secretary", "admin", "owner", "pastor", "presbyter"];
   let evUnsub = null;
   function watchEvents(cid, role) {
     if (evUnsub) { evUnsub(); evUnsub = null; }

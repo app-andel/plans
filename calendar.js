@@ -12,7 +12,7 @@ const Cal = (function () {
   const ROOMS_BASE = "https://app.whatspot.app/external-reservations/2fb67330153b4da7a80562add8f5db5f";
   const ROOMS_SPOT = "eca6ea68650a47bea19d222f1ff0fe20";
   const roomsUrl = () => `${ROOMS_BASE}?spot=${ROOMS_SPOT}&startDate=${todayKey()}&step=reservation`;
-  const ROOMS_ROLES = ["leader", "admin", "owner"];
+  const ROOMS_ROLES = ["leader", "admin", "owner", "pastor", "presbyter"];
 
   const L = {
     ru: { month: "Месяц", list: "Список", rooms: "Помещения", today: "Сегодня", allDepts: "Все отделы", dayEmpty: "На этот день ничего не запланировано.",

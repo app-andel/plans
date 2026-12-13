@@ -18,7 +18,9 @@ const I18N = {
     roleGuest: "Гость",
     roleMember: "Член церкви",
     roleVolunteer: "Служитель",
-    roleLeader: "Руководитель",
+    roleLeader: "Руководитель отдела",
+    rolePresbyter: "Пресвитер",
+    rolePastor: "Пастор",
     roleSecretary: "Секретарь",
     roleAdmin: "Администратор",
     roleOwner: "Основатель",
@@ -165,7 +167,9 @@ const I18N = {
     roleGuest: "Гість",
     roleMember: "Член церкви",
     roleVolunteer: "Служитель",
-    roleLeader: "Керівник",
+    roleLeader: "Керівник відділу",
+    rolePresbyter: "Пресвітер",
+    rolePastor: "Пастор",
     roleSecretary: "Секретар",
     roleAdmin: "Адміністратор",
     roleOwner: "Засновник",
@@ -438,7 +442,7 @@ document.addEventListener("change", (ev) => {
 });
 
 function isAdminUser() {
-  return ["admin", "owner"].includes(currentUser().role);
+  return ["admin", "owner", "pastor", "presbyter"].includes(currentUser().role);
 }
 function canEditEvents() {
   return cloudOn() && currentUser().role === "owner";
@@ -457,7 +461,9 @@ const DEMO_SEED = {
     { id: "u-guest", name: "", phone: "", role: "guest", departments: [], unavailable: [] },
     { id: "u-member", name: "Олена Коваль", phone: "+380501112233", role: "member", departments: [], unavailable: [] },
     { id: "u-volunteer", name: "Ігор Петренко", phone: "+380671234567", role: "volunteer", departments: ["music"], unavailable: ["2026-12-20"] },
-    { id: "u-leader", name: "Пастор Андрій Бойко", phone: "+380931112244", role: "leader", departments: ["music", "deacon"], unavailable: [] },
+    { id: "u-leader", name: "Андрій Бойко", phone: "+380931112244", role: "leader", departments: ["music", "deacon"], unavailable: [] },
+    { id: "u-presbyter", name: "Пресвітер Петро Мельник", phone: "+380931112255", role: "presbyter", departments: [], unavailable: [] },
+    { id: "u-pastor", name: "Пастор Андрій Бойко", phone: "+380931112266", role: "pastor", departments: [], unavailable: [] },
     { id: "u-admin", name: "Администратор", phone: "+380000000000", role: "admin", departments: [], unavailable: [] },
   ],
   departments: [
@@ -667,7 +673,7 @@ function setDemoRole(roleId) {
 }
 
 function roleRank(role) {
-  return { guest: 0, member: 1, volunteer: 2, leader: 3, secretary: 3, admin: 4, owner: 5 }[role] || 0;
+  return { guest: 0, member: 1, volunteer: 2, leader: 3, secretary: 3, admin: 4, pastor: 4, presbyter: 4, owner: 5 }[role] || 0;
 }
 
 function hasAtLeast(role) {
@@ -1205,6 +1211,8 @@ function renderProfile() {
       </div>
     ` : ""}
 
+    ${cloudOn() ? Push.block() : ""}
+
     ${cloudOn() ? Cloud.renderSection() : ""}
 
     ${renderLanguageAndSettings()}
@@ -1242,6 +1250,8 @@ function renderDemoBar() {
     { id: "u-member", key: "roleMember" },
     { id: "u-volunteer", key: "roleVolunteer" },
     { id: "u-leader", key: "roleLeader" },
+    { id: "u-presbyter", key: "rolePresbyter" },
+    { id: "u-pastor", key: "rolePastor" },
     { id: "u-admin", key: "roleAdmin" },
   ];
   return `
@@ -1285,6 +1295,7 @@ function render() {
 
   main.scrollTop = 0;
   Prayers.refresh();
+  Access.refresh();
 }
 
 /* ---------------------------------------------------------------------

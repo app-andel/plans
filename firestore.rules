@@ -11,8 +11,9 @@ service cloud.firestore {
     function isMember(cid) { return signedIn() && exists(mdoc(cid, request.auth.uid)); }
     function myRole(cid) { return get(mdoc(cid, request.auth.uid)).data.role; }
     function isOwner(cid) { return isMember(cid) && myRole(cid) == 'owner'; }
-    function isAdminLevel(cid) { return isMember(cid) && myRole(cid) in ['owner', 'admin']; }
-    function isManager(cid) { return isMember(cid) && myRole(cid) in ['owner', 'admin', 'secretary']; }
+    // Пастор и пресвитеры имеют права администратора (назначаются только основателем)
+    function isAdminLevel(cid) { return isMember(cid) && myRole(cid) in ['owner', 'admin', 'pastor', 'presbyter']; }
+    function isManager(cid) { return isMember(cid) && myRole(cid) in ['owner', 'admin', 'secretary', 'pastor', 'presbyter']; }
 
     // Руководитель можно назначить ТОЛЬКО если заявку подтвердили и секретарь, и администратор
     function leaderApproved(cid, uid, lrId) {
@@ -27,12 +28,8 @@ service cloud.firestore {
 
     match /communities/{cid} {
       allow read: if isMember(cid);
-      allow create: if signedIn()
-        && request.resource.data.ownerId == request.auth.uid
-        && request.resource.data.keys().hasOnly(['name', 'ownerId', 'createdAt'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() < 100;
+      // Создавать новые общины в приложении нельзя (единственная община создана в консоли Firebase)
+      allow create: if false;
       // Данные общины меняет только её создатель
       allow update: if isOwner(cid)
         && request.resource.data.ownerId == resource.data.ownerId
@@ -56,7 +53,7 @@ service cloud.firestore {
       function canDept(deptId) { return isAdminLevel(cid) || leadsDept(deptId); }
 
       // Видимость мероприятия: public — всем, members — членам общины, leaders — руководителям и выше
-      function isLeaderUp() { return myRole(cid) in ['leader', 'secretary', 'admin', 'owner']; }
+      function isLeaderUp() { return myRole(cid) in ['leader', 'secretary', 'admin', 'owner', 'pastor', 'presbyter']; }
       match /deptEvents/{id} {
         allow read: if isMember(cid)
           && (resource.data.visibility in ['public', 'members'] || isLeaderUp());
@@ -86,7 +83,7 @@ service cloud.firestore {
       }
 
       // Молитвенные просьбы: автор выбирает, видит вся община или только служители и руководство
-      function inTeam() { return myRole(cid) in ['volunteer', 'leader', 'secretary', 'admin', 'owner']; }
+      function inTeam() { return myRole(cid) in ['volunteer', 'leader', 'secretary', 'admin', 'owner', 'pastor', 'presbyter']; }
       match /prayers/{id} {
         allow read: if isMember(cid)
           && (resource.data.audience == 'all' || resource.data.uid == request.auth.uid || inTeam());
@@ -147,6 +144,23 @@ service cloud.firestore {
               ? [] : [get(idoc(cid, request.resource.data.inviteId)).data.get('department', '')])
           && getAfter(idoc(cid, request.resource.data.inviteId)).data.used == true;
 
+        // Администратор, пастор, пресвитер или основатель подтверждает заявку на вступление
+        // и сразу создаёт участника с выбранной ролью — доступ открывается без письма.
+        // Руководителя отдела можно назначить сразу, указав один отдел.
+        // Пастора, пресвитера, секретаря и администратора может назначить только основатель.
+        // Основателя так назначить нельзя — он единственный и создаётся вместе с общиной.
+        allow create: if isAdminLevel(cid) && uid != request.auth.uid
+          && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'departments', 'unavailable', 'joinedAt'])
+          && request.resource.data.unavailable == []
+          && (
+            (request.resource.data.role in ['member', 'volunteer'] && request.resource.data.departments == [])
+            || (request.resource.data.role == 'leader'
+                && request.resource.data.departments.size() == 1
+                && request.resource.data.departments[0] is string)
+            || (request.resource.data.role in ['admin', 'secretary', 'pastor', 'presbyter']
+                && isOwner(cid) && request.resource.data.departments == [])
+          );
+
         // Сам о себе — только имя и недоступные даты, роль менять нельзя
         allow update: if signedIn() && uid == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'unavailable']);
@@ -158,7 +172,7 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'departments', 'leaderRequestId'])
           && (
             request.resource.data.role in ['member', 'volunteer']
-            || (request.resource.data.role in ['admin', 'secretary'] && isOwner(cid))
+            || (request.resource.data.role in ['admin', 'secretary', 'pastor', 'presbyter'] && isOwner(cid))
             || (request.resource.data.role == 'leader'
                 && leaderApproved(cid, uid, request.resource.data.leaderRequestId))
           );
@@ -169,12 +183,47 @@ service cloud.firestore {
               || (isManager(cid) && resource.data.role in ['member', 'volunteer', 'leader']));
       }
 
+      // Токены устройств для push-уведомлений: каждый пишет только свой документ
+      match /pushTokens/{uid} {
+        allow read, write: if isMember(cid) && uid == request.auth.uid
+          && (request.method == 'delete'
+              || (request.resource.data.keys().hasOnly(['tokens', 'lang', 'updated'])
+                  && request.resource.data.tokens is list
+                  && request.resource.data.tokens.size() <= 10));
+      }
+
+      // Заявки на вступление: подаёт только что созданный (или уже существующий) свой аккаунт —
+      // uid и email в заявке обязаны совпадать с учётной записью отправителя.
+      // Видит и решает только администратор. id документа = email маленькими буквами,
+      // поэтому повторную активную заявку с того же email подать нельзя.
+      match /joinRequests/{email} {
+        allow create: if signedIn() && request.auth.uid == request.resource.data.uid
+          && request.auth.token.email.lower() == email
+          && request.resource.data.keys().hasOnly(['first', 'last', 'email', 'uid', 'status', 'created'])
+          && request.resource.data.email is string
+          && request.resource.data.email == email
+          && email == email.lower()
+          && email.size() < 120
+          && email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')
+          && request.resource.data.first is string
+          && request.resource.data.first.size() > 0 && request.resource.data.first.size() <= 60
+          && request.resource.data.last is string
+          && request.resource.data.last.size() > 0 && request.resource.data.last.size() <= 60
+          && request.resource.data.status == 'pending'
+          && request.resource.data.created is number;
+        allow read: if isAdminLevel(cid) || (signedIn() && request.auth.uid == resource.data.uid);
+        allow delete: if isAdminLevel(cid) || (signedIn() && request.auth.uid == resource.data.uid);
+        allow update: if false;
+      }
+
       match /invites/{id} {
         // Приглашать могут только администратор/основатель и руководитель отдела (в свой отдел)
         function leaderOwnInvite() { return isMember(cid) && myRole(cid) == 'leader' && resource.data.createdBy == request.auth.uid; }
         allow get: if signedIn() && (resource.data.email == request.auth.token.email || isAdminLevel(cid) || leaderOwnInvite());
         allow list: if isAdminLevel(cid) || leaderOwnInvite();
-        allow create: if request.resource.data.keys().hasOnly(['email', 'role', 'department', 'used', 'createdBy', 'createdAt', 'expiresAt'])
+        allow create: if request.resource.data.keys().hasOnly(['email', 'role', 'department', 'name', 'used', 'createdBy', 'createdAt', 'expiresAt'])
+          && request.resource.data.get('name', '') is string
+          && request.resource.data.get('name', '').size() < 120
           && request.resource.data.role == 'member'
           && request.resource.data.used == false
           && request.resource.data.email is string

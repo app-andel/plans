@@ -7,27 +7,29 @@
 const Cloud = (function () {
   const cfg = window.FIREBASE_CONFIG || {};
   const enabled = !!(cfg.apiKey && window.firebase);
+  const CID = cfg.communityId || ""; // единственная община этого приложения (создавать новые нельзя)
   const EMAIL_KEY = "church_login_email";
   const PEND_KEY = "church_pending_invite";
-  const MANAGERS = ["owner", "admin", "secretary"];
+  const MANAGERS = ["owner", "admin", "secretary", "pastor", "presbyter"];
 
   const S = {
     ready: !enabled, user: null, profile: null, community: null, member: null,
     members: [], invites: [], leaderRequests: [], message: "",
   };
-  let auth = null, db = null, unsubs = [], invUnsub = null, cu = null;
+  let auth = null, db = null, unsubs = [], invUnsub = null, cu = null, profileUnsub = null, attachedCid = null;
 
   /* ---------------- Тексты ---------------- */
   const CT = {
     ru: {
       community: "Община", loading: "Загрузка…",
       role_owner: "Основатель", role_admin: "Администратор", role_secretary: "Секретарь",
-      role_leader: "Руководитель", role_volunteer: "Служитель", role_member: "Член общины",
+      role_pastor: "Пастор", role_presbyter: "Пресвитер",
+      role_leader: "Руководитель отдела", role_volunteer: "Служитель", role_member: "Член общины",
       loginTitle: "Вход по email", loginHint: "Отправим ссылку для входа — пароль не нужен.",
-      loginBtn: "Войти по email", getLink: "Получить ссылку", linkSent: "Ссылка отправлена на почту. Откройте письмо на этом устройстве.",
-      onlyInvite: "Вступить в общину можно только по приглашению. Либо создайте свою общину.",
+      loginBtn: "Войти", getLink: "Получить ссылку", linkSent: "Ссылка отправлена на почту. Откройте письмо на этом устройстве.",
+      onlyInvite: "Войдите, если вы уже подавали заявку. Если нет — подайте заявку и создайте пароль, администратор подтвердит её и назначит роль.",
       emailPh: "Ваш email", confirmEmail: "Подтвердите ваш email для входа",
-      noCommunity: "Вы пока не состоите в общине. Если вас пригласили — откройте ссылку из письма с приглашением.",
+      noCommunity: "Ожидайте приглашения от администратора. Если вы ещё не подавали заявку — сделайте это ниже; как только администратор её подтвердит и назначит роль, здесь откроется доступ ко всем мероприятиям общины.",
       createTitle: "Создать общину", namePh: "Название общины", create: "Создать",
       rename: "Переименовать", save: "Сохранить", yourName: "Ваше имя",
       members: "Участники", invite: "Пригласить участника", inviteDept: "В какой отдел", noDept: "Без отдела", invitePh: "Email приглашаемого", inviteBtn: "Отправить приглашение",
@@ -37,7 +39,7 @@ const Cloud = (function () {
       leaderReqs: "Заявки на руководителя отдела", becomeLeader: "Стать руководителем отдела",
       chooseDept: "Выберите отдел", sendReq: "Подать заявку", reqSent: "Заявка отправлена секретарю и администратору",
       secretary: "Секретарь", administrator: "Администратор", approve: "Подтвердить", reject: "Отклонить",
-      leaderHint: "Роль руководителя назначается только после подтверждения секретарём и администратором.",
+      leaderHint: "Роль руководителя назначается только после подтверждения секретарём и администратором (или пастором/пресвитером).",
       logout: "Выйти", denied: "Недостаточно прав для этого действия.", errorGeneric: "Не удалось выполнить. Попробуйте ещё раз.",
       inviteFailed: "Приглашение недействительно: проверьте, что вошли с тем email, на который оно отправлено.",
       emailInvalid: "Введите корректный email", fillName: "Введите название", saved: "Сохранено", changeRole: "Роль",
@@ -46,12 +48,13 @@ const Cloud = (function () {
     ua: {
       community: "Громада", loading: "Завантаження…",
       role_owner: "Засновник", role_admin: "Адміністратор", role_secretary: "Секретар",
-      role_leader: "Керівник", role_volunteer: "Служитель", role_member: "Член громади",
+      role_pastor: "Пастор", role_presbyter: "Пресвітер",
+      role_leader: "Керівник відділу", role_volunteer: "Служитель", role_member: "Член громади",
       loginTitle: "Вхід за email", loginHint: "Надішлемо посилання для входу — пароль не потрібен.",
-      loginBtn: "Увійти за email", getLink: "Отримати посилання", linkSent: "Посилання надіслано на пошту. Відкрийте лист на цьому пристрої.",
-      onlyInvite: "Долучитися до громади можна лише за запрошенням. Або створіть власну громаду.",
+      loginBtn: "Увійти", getLink: "Отримати посилання", linkSent: "Посилання надіслано на пошту. Відкрийте лист на цьому пристрої.",
+      onlyInvite: "Увійдіть, якщо ви вже подавали заявку. Якщо ні — подайте заявку і створіть пароль, адміністратор підтвердить її та призначить роль.",
       emailPh: "Ваш email", confirmEmail: "Підтвердіть ваш email для входу",
-      noCommunity: "Ви поки не в громаді. Якщо вас запросили — відкрийте посилання з листа із запрошенням.",
+      noCommunity: "Зачекайте на запрошення від адміністратора. Якщо ви ще не подавали заявку — зробіть це нижче; щойно адміністратор підтвердить її і призначить роль, тут відкриється доступ до всіх заходів громади.",
       createTitle: "Створити громаду", namePh: "Назва громади", create: "Створити",
       rename: "Перейменувати", save: "Зберегти", yourName: "Ваше ім'я",
       members: "Учасники", invite: "Запросити учасника", inviteDept: "У який відділ", noDept: "Без відділу", invitePh: "Email запрошуваного", inviteBtn: "Надіслати запрошення",
@@ -61,7 +64,7 @@ const Cloud = (function () {
       leaderReqs: "Заявки на керівника відділу", becomeLeader: "Стати керівником відділу",
       chooseDept: "Оберіть відділ", sendReq: "Подати заявку", reqSent: "Заявку надіслано секретарю та адміністратору",
       secretary: "Секретар", administrator: "Адміністратор", approve: "Підтвердити", reject: "Відхилити",
-      leaderHint: "Роль керівника призначається лише після підтвердження секретарем та адміністратором.",
+      leaderHint: "Роль керівника призначається лише після підтвердження секретарем та адміністратором (або пастором/пресвітером).",
       logout: "Вийти", denied: "Недостатньо прав для цієї дії.", errorGeneric: "Не вдалося виконати. Спробуйте ще раз.",
       inviteFailed: "Запрошення недійсне: перевірте, що увійшли з тим email, на який його надіслано.",
       emailInvalid: "Введіть коректний email", fillName: "Введіть назву", saved: "Збережено", changeRole: "Роль",
@@ -78,7 +81,7 @@ const Cloud = (function () {
   const serverTs = () => firebase.firestore.FieldValue.serverTimestamp();
   const myRole = () => (S.member ? S.member.role : null);
   const isManager = () => MANAGERS.includes(myRole());
-  const isAdminLevel = () => ["owner", "admin"].includes(myRole());
+  const isAdminLevel = () => ["owner", "admin", "pastor", "presbyter"].includes(myRole());
   // Приглашать могут только администратор (и основатель) и руководитель отдела — в свой отдел
   const myDepts = () => ((S.member && S.member.departments) || []).filter((id) => id !== "homegroups");
   const canInvite = () => isAdminLevel() || (myRole() === "leader" && myDepts().length > 0);
@@ -108,7 +111,7 @@ const Cloud = (function () {
     auth.onAuthStateChanged(onUser);
 
     if (auth.isSignInWithEmailLink(location.href)) {
-      let email = localStorage.getItem(EMAIL_KEY);
+      let email = localStorage.getItem(EMAIL_KEY) || p.get("e");
       if (!email) email = window.prompt(c("confirmEmail"));
       if (email) {
         auth.signInWithEmailLink(email.trim().toLowerCase(), location.href)
@@ -125,39 +128,64 @@ const Cloud = (function () {
     Photos.clear();
     Prayers.clear();
     Dept.clear();
+    Access.clear();
     unsubs = [];
     if (invUnsub) { invUnsub(); invUnsub = null; }
   }
 
   async function onUser(user) {
     detach();
+    if (profileUnsub) { profileUnsub(); profileUnsub = null; }
+    attachedCid = null;
     Object.assign(S, { user, profile: null, community: null, member: null, members: [], invites: [], leaderRequests: [] });
     cu = null;
     if (!user) { ping(); return; }
-    try {
-      const uref = db.doc("users/" + user.uid);
-      const snap = await uref.get();
-      let profile = snap.exists ? snap.data() : null;
-      if (!profile) {
-        profile = { email: user.email, name: "", communityId: null };
-        await uref.set(profile);
-      }
-      S.profile = profile;
 
-      const pend = JSON.parse(localStorage.getItem(PEND_KEY) || "null");
-      if (pend) {
-        if (!S.profile.communityId) {
-          try { await acceptInvite(pend.cid, pend.inv); }
-          catch (e) { console.warn(e); S.message = () => c("inviteFailed"); }
+    const pend = JSON.parse(localStorage.getItem(PEND_KEY) || "null");
+    let pendingDone = !pend;
+
+    // Слушаем свой профиль постоянно: если человек ждёт на экране «ожидайте приглашения»,
+    // а администратор в это время подтвердит заявку и назначит роль, доступ откроется
+    // сразу же — без выхода и повторного входа.
+    const uref = db.doc("users/" + user.uid);
+    profileUnsub = uref.onSnapshot(async (snap) => {
+      try {
+        let profile = snap.exists ? snap.data() : null;
+        if (!profile) {
+          profile = { email: user.email, name: "", communityId: null };
+          await uref.set(profile); // вызовет этот же снапшот ещё раз
+          return;
         }
-        localStorage.removeItem(PEND_KEY);
+        S.profile = profile;
+
+        if (!pendingDone) {
+          pendingDone = true;
+          if (!S.profile.communityId) {
+            try { await acceptInvite(pend.cid, pend.inv); }
+            catch (e) { console.warn(e); S.message = () => c("inviteFailed"); }
+          }
+          localStorage.removeItem(PEND_KEY);
+          return; // acceptInvite обновит этот же документ, снапшот прилетит снова
+        }
+
+        if (S.profile.communityId && S.profile.communityId !== attachedCid) {
+          attachedCid = S.profile.communityId;
+          attach(attachedCid);
+        } else if (!S.profile.communityId && attachedCid) {
+          unsubs.forEach((f) => f());
+          Photos.clear(); Prayers.clear(); Dept.clear(); Access.clear();
+          unsubs = [];
+          if (invUnsub) { invUnsub(); invUnsub = null; }
+          S.community = null; S.member = null; S.members = []; S.leaderRequests = [];
+          attachedCid = null;
+        }
+        ping();
+      } catch (e) {
+        console.warn(e);
+        S.message = () => errMsg(e);
+        ping();
       }
-      if (S.profile.communityId) attach(S.profile.communityId);
-    } catch (e) {
-      console.warn(e);
-      S.message = () => errMsg(e);
-    }
-    ping();
+    }, (e) => { console.warn(e); S.message = () => errMsg(e); ping(); });
   }
 
   async function acceptInvite(cid, invId) {
@@ -165,7 +193,7 @@ const Cloud = (function () {
     const invRef = db.doc(`communities/${cid}/invites/${invId}`);
     const inv = await invRef.get();
     if (!inv.exists) throw new Error("no invite");
-    const name = (S.profile && S.profile.name) || (u.email || "").split("@")[0];
+    const name = inv.data().name || (S.profile && S.profile.name) || (u.email || "").split("@")[0];
     const dep = inv.data().department || "";
     const batch = db.batch();
     batch.set(db.doc(`communities/${cid}/members/${u.uid}`), {
@@ -192,7 +220,7 @@ const Cloud = (function () {
       const prev = myRole();
       S.member = s.exists ? Object.assign({ id: s.id }, s.data()) : null;
       cu = null;
-      if (myRole() !== prev) { watchInvites(cid); Prayers.watch(cid, myRole()); Dept.watchEvents(cid, myRole()); }
+      if (myRole() !== prev) { watchInvites(cid); Prayers.watch(cid, myRole()); Dept.watchEvents(cid, myRole()); Push.sync(cid); Access.watch(cid, myRole()); }
       ping();
     }, warn));
     unsubs.push(db.collection(`communities/${cid}/members`).onSnapshot((s) => {
@@ -302,31 +330,18 @@ const Cloud = (function () {
       await auth.sendSignInLinkToEmail(email, { url: baseUrl(), handleCodeInApp: true });
       localStorage.setItem(EMAIL_KEY, email);
     },
-    async createCommunity(name) {
-      const u = auth.currentUser;
-      const ref = db.collection("communities").doc();
-      const myName = (S.profile && S.profile.name) || (u.email || "").split("@")[0];
-      const batch = db.batch();
-      batch.set(ref, { name, ownerId: u.uid, createdAt: serverTs() });
-      batch.set(ref.collection("members").doc(u.uid), {
-        name: myName, email: u.email, role: "owner", departments: [], unavailable: [], joinedAt: serverTs(),
-      });
-      batch.set(db.doc("users/" + u.uid), { communityId: ref.id }, { merge: true });
-      await batch.commit();
-      S.profile = Object.assign({}, S.profile, { communityId: ref.id });
-      attach(ref.id);
-    },
     renameCommunity(name) { return db.doc("communities/" + S.community.id).update({ name }); },
-    async invite(email, department) {
+    async invite(email, department, name) {
       if (!canInvite()) throw new Error("not allowed");
       const cid = S.community.id;
       const ref = db.collection(`communities/${cid}/invites`).doc();
       await ref.set({
-        email, role: "member", department: department || "", used: false, createdBy: auth.currentUser.uid,
+        email, role: "member", department: department || "", name: name || "", used: false, createdBy: auth.currentUser.uid,
         createdAt: serverTs(), expiresAt: firebase.firestore.Timestamp.fromMillis(Date.now() + 14 * 864e5),
       });
       const link = `${baseUrl()}?cid=${cid}&inv=${ref.id}`;
-      await auth.sendSignInLinkToEmail(email, { url: link, handleCodeInApp: true });
+      // email в адресе — чтобы на телефоне приглашённого не спрашивали его вручную
+      await auth.sendSignInLinkToEmail(email, { url: link + "&e=" + encodeURIComponent(email), handleCodeInApp: true });
       return link;
     },
     inviteLink(id) { return `${baseUrl()}?cid=${S.community.id}&inv=${id}`; },
@@ -373,19 +388,10 @@ const Cloud = (function () {
   };
 
   /* ---------------- Интерфейс ---------------- */
-  function openLogin() {
-    openModal(`
-      <h2 class="modal-title">${c("loginTitle")}</h2>
-      <p class="hint-text">${c("loginHint")}</p>
-      <div class="form-stack">
-        <input class="input" id="cm-email" type="email" autocomplete="email" placeholder="${c("emailPh")}">
-        <button class="btn btn-primary btn-full" data-action="cm-send-link">${c("getLink")}</button>
-      </div>
-    `);
-  }
+  function openLogin() { Access.openLogin(); }
 
   function roleOptions(m) {
-    const base = myRole() === "owner" ? ["member", "volunteer", "secretary", "admin"] : ["member", "volunteer"];
+    const base = myRole() === "owner" ? ["member", "volunteer", "secretary", "admin", "pastor", "presbyter"] : ["member", "volunteer"];
     const list = base.includes(m.role) ? base : base.concat(m.role);
     return list.map((r) => `<option value="${r}" ${r === m.role ? "selected" : ""} ${base.includes(r) ? "" : "disabled"}>${c("role_" + r)}</option>`).join("");
   }
@@ -496,6 +502,7 @@ const Cloud = (function () {
           <p>${c("onlyInvite")}</p>
           ${msg}
           <button class="btn btn-primary btn-full" data-action="cm-open-login">${c("loginBtn")}</button>
+          <button class="btn btn-ghost btn-full" data-action="ac-open-request">${Access.t("requestBtn")}</button>
         </div>`;
     }
 
@@ -505,11 +512,7 @@ const Cloud = (function () {
           <p>${esc(S.user.email)}</p>
           <p>${c("noCommunity")}</p>
           ${msg}
-        </div>
-        <h3 class="section-subtitle">${c("createTitle")}</h3>
-        <div class="form-stack">
-          <input class="input" id="cm-new-name" placeholder="${c("namePh")}">
-          <button class="btn btn-primary btn-full" data-action="cm-create">${c("create")}</button>
+          <button class="btn btn-primary btn-full" data-action="ac-open-request">${Access.t("requestBtn")}</button>
         </div>
         <button class="btn btn-ghost btn-full" data-action="cm-logout">${c("logout")}</button>`;
     }
@@ -536,6 +539,8 @@ const Cloud = (function () {
           <input class="input" id="cm-comm-name" value="${S.community ? esc(S.community.name) : ""}">
           <button class="btn btn-ghost btn-sm" data-action="cm-rename">${c("rename")}</button>
         </div>` : ""}
+      ${Access.requests()}
+      ${Access.security()}
       ${Admin.button()}
       ${renderLabelEditor()}
       ${renderInvites()}
@@ -572,12 +577,6 @@ const Cloud = (function () {
         const email = val("cm-email").toLowerCase();
         if (!validEmail(email)) { toast(c("emailInvalid")); return; }
         run(async () => { await api.sendLoginLink(email); closeModal(); }, c("linkSent"));
-        break;
-      }
-      case "cm-create": {
-        const name = val("cm-new-name");
-        if (!name) { toast(c("fillName")); return; }
-        run(() => api.createCommunity(name).then(ping), c("saved"));
         break;
       }
       case "cm-rename": {
@@ -634,7 +633,7 @@ const Cloud = (function () {
 
   document.addEventListener("DOMContentLoaded", init);
 
-  return Object.assign({ enabled, S, uiLabel, dept, withLabels, currentUser, usersList, renderSection, openLogin }, {
-    saveUnavailable: api.saveUnavailable, logout: api.logout,
+  return Object.assign({ enabled, S, uiLabel, dept, withLabels, currentUser, usersList, renderSection, openLogin, CID }, {
+    saveUnavailable: api.saveUnavailable, logout: api.logout, invite: (...a) => api.invite(...a),
   });
 })();

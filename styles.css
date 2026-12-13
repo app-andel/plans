@@ -680,3 +680,8 @@ a { color: var(--primary-deep); }
 .cal-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
 .cal-selected .cal-dots i { background: #fff; }
 .cal-row { padding: 14px; }
+
+/* ---------- блокировка приложения (отпечаток / Face ID) ---------- */
+.ac-lock { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 24px;
+  background: var(--bg-base); }
+.ac-lock-box { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 12px; text-align: center; }

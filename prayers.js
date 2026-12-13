@@ -4,7 +4,7 @@
    audience: "all" — вся община, "team" — служители и руководство.
    ========================================================================= */
 const Prayers = (function () {
-  const TEAM = ["volunteer", "leader", "secretary", "admin", "owner"];
+  const TEAM = ["volunteer", "leader", "secretary", "admin", "owner", "pastor", "presbyter"];
   const DAYS = 30; // сколько дней просьба видна в списке
   const SEEN_KEY = "church_app_prayers_seen_v1";
   const L = {
