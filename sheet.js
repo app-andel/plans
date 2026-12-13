@@ -41,7 +41,10 @@ const Sheet = (function () {
     const rows = Object.values(queue), gone = Object.keys(revoked);
     if (!rows.length && !gone.length) return;
     queue = {}; revoked = {};
-    try { await call("upsert", { rows, revoked: gone }); } catch (e) { console.warn("Таблица:", e); }
+    try { await call("upsert", { rows, revoked: gone }); } catch (e) {
+      console.warn("Таблица:", e);
+      toast("Таблица: " + e.message); // на телефоне консоль не видно, поэтому показываем причину
+    }
   }
 
   // Таблица → Приложение: добавляет email, которых ещё нет в списке приложения

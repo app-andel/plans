@@ -370,7 +370,17 @@ const Access = (function () {
     // всё одной операцией: либо участник создан и заявка закрыта, либо ничего не изменилось
     const mref = db().doc(`communities/${cid()}/members/${r.uid}`);
     const requestRef = db().doc(`communities/${cid()}/joinRequests/${id}`);
-    if ((await mref.get()).exists) { await requestRef.delete(); toast(tx("approved")); return; }
+    const existing = await mref.get();
+    if (existing.exists) {
+      // человек уже участник: закрываем заявку и всё равно заносим его в список (и в таблицу)
+      const m = existing.data(), at = firebase.firestore.FieldValue.serverTimestamp();
+      try {
+        await db().doc(`communities/${cid()}/allowedEmails/${r.email}`).set({
+          role: m.role, departments: m.departments || [], addedBy: Cloud.S.user.uid, addedAt: at, claimedUid: r.uid, claimedAt: at, source: "app",
+        }, { merge: true });
+      } catch (e) { console.warn(e); } // роль выше прав того, кто подтверждает
+      await requestRef.delete(); toast(tx("approved")); return;
+    }
     const now = firebase.firestore.FieldValue.serverTimestamp();
     const batch = db().batch();
     batch.set(mref, { name: `${r.first} ${r.last}`.trim(), email: r.email, role, departments, unavailable: [], joinedAt: now });
