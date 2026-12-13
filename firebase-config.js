@@ -8,7 +8,7 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "723721898938",
   // ID вашей единственной общины: Firebase → Firestore → коллекция communities → ID документа.
   // Нужен, чтобы новые люди могли подать заявку. Создавать новые общины в приложении нельзя.
-  communityId: "",
+  communityId: "0qQeGhJgeucTGPvdwJNv",
   // Адрес скрипта Google Таблицы (https://script.google.com/macros/s/.../exec) — см. SETUP.md, шаг 3.
   // Нужен для таблицы с email и автоперевода. Пусто — таблица не подключена, остальное работает.
   sheetUrl: ""
