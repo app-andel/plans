@@ -161,7 +161,11 @@ const Access = (function () {
   }
 
   // если вход был через переадресацию (signInWithRedirect, например в установленном PWA), подхватываем результат
-  auth().getRedirectResult().then((cred) => { if (cred && cred.user) return handleGoogleCred(cred); }).catch((e) => console.warn(e));
+  // (выполняем после запуска Firebase в community.js — он стартует на DOMContentLoaded, а этот файл грузится раньше)
+  document.addEventListener("DOMContentLoaded", () => {
+    if (!Cloud.enabled) return;
+    auth().getRedirectResult().then((cred) => { if (cred && cred.user) return handleGoogleCred(cred); }).catch((e) => console.warn(e));
+  });
 
   async function login() {
     const email = val("ac-email").toLowerCase(), pass = document.getElementById("ac-pass").value;
