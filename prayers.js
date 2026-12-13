@@ -136,6 +136,7 @@ const Prayers = (function () {
     if (!badge) { badge = document.createElement("span"); badge.className = "nav-badge"; btn.appendChild(badge); }
     badge.textContent = n;
     badge.hidden = !n;
+    if (window.Badge) Badge.update();
     setTimeout(notify, 0);
   }
 
@@ -201,5 +202,5 @@ const Prayers = (function () {
     }
   });
 
-  return { watch, clear, block, openForm, refresh };
+  return { watch, clear, block, openForm, refresh, count: () => waiting().length };
 })();

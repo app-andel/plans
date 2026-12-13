@@ -9,7 +9,7 @@ window.FIREBASE_CONFIG = {
   // ID вашей единственной общины: Firebase → Firestore → коллекция communities → ID документа.
   // Нужен, чтобы новые люди могли подать заявку. Создавать новые общины в приложении нельзя.
   communityId: "",
-  // Для уведомлений при закрытом приложении: Project settings → Cloud Messaging →
-  // Web Push certificates → Generate key pair → вставьте сюда «Key pair» (длинная строка).
-  vapidKey: ""
+  // Адрес скрипта Google Таблицы (https://script.google.com/macros/s/.../exec) — см. SETUP.md, шаг 3.
+  // Нужен для таблицы с email и автоперевода. Пусто — таблица не подключена, остальное работает.
+  sheetUrl: ""
 };

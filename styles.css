@@ -685,3 +685,39 @@ a { color: var(--primary-deep); }
 .ac-lock { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 24px;
   background: var(--bg-base); }
 .ac-lock-box { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 12px; text-align: center; }
+
+
+/* ---------- фоновое фото приложения (задаёт администратор, см. photos.js) ----------
+   Фото лежит под всем; стеклянные панели (.card, шапка, нижнее меню) размывают его
+   через backdrop-filter — получается эффект матового стекла. */
+#bg-photo {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+/* лёгкая светлая вуаль, чтобы тёмный текст оставался читаемым на любом фото */
+#bg-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(244, 241, 236, 0.34);
+}
+/* с фоном стекло делаем чуть плотнее и размытие сильнее */
+body.has-bg {
+  --glass: rgba(255, 255, 255, 0.60);
+  --glass-strong: rgba(255, 255, 255, 0.76);
+  --glass-soft: rgba(255, 255, 255, 0.46);
+  --glass-blur: 26px;
+}
+.bg-preview {
+  display: block;
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  border-radius: var(--r-sm);
+  margin-bottom: 10px;
+  border: 1px solid var(--glass-border);
+}

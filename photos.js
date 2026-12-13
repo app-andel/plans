@@ -8,6 +8,7 @@ const Photos = (function () {
   const KEY = "church_app_photos_v1";
   const LIMIT = 12;            // фото в одном блоке
   const MAX_CHARS = 500000;    // ~370 КБ на фото
+  const BG_KEY = "church_app_bg_v1"; // последний фон: чтобы он появлялся сразу при открытии, до загрузки из облака
   let cloudList = [];
 
   const col = () => firebase.firestore().collection(`communities/${Cloud.S.community.id}/photos`);
@@ -22,9 +23,40 @@ const Photos = (function () {
   const safeSrc = (s) => (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s || "") ? s : "");
   const caption = (p) => p["cap_" + lang()] || p.cap_ru || p.cap_ua || "";
 
+  /* ---- фоновое фото всего приложения (поверх него — матовое стекло) ---- */
+  function setBg(src) {
+    let el = document.getElementById("bg-photo");
+    if (!src) { if (el) el.remove(); document.body.classList.remove("has-bg"); return; }
+    if (!el) { el = document.createElement("div"); el.id = "bg-photo"; document.body.appendChild(el); }
+    el.style.backgroundImage = `url("${src}")`;
+    document.body.classList.add("has-bg");
+  }
+  function refreshBg(list) {
+    const p = list.filter((x) => x.place === "background").sort((a, b) => b.created - a.created)[0];
+    const src = p ? safeSrc(p.data) : "";
+    setBg(src);
+    try { if (src) localStorage.setItem(BG_KEY, src); else localStorage.removeItem(BG_KEY); } catch (e) { /* место закончилось — не страшно */ }
+  }
+  try { setBg(safeSrc(localStorage.getItem(BG_KEY))); } catch (e) { /* без фона */ }
+
+  // блок в профиле администратора: выбрать / заменить / убрать фон
+  function backgroundBlock() {
+    if (!canManage("background")) return "";
+    const p = byPlace("background")[0];
+    return `
+      <h3 class="section-subtitle">${t("bgTitle")}</h3>
+      <div class="card">
+        <p class="hint-text">${t("bgHint")}</p>
+        ${p ? `<img class="bg-preview" src="${safeSrc(p.data)}" alt="">` : ""}
+        <button class="btn btn-primary btn-full" data-action="ph-add" data-place="background">${t(p ? "bgChange" : "bgChoose")}</button>
+        ${p ? `<button class="btn btn-ghost btn-full" data-action="ph-del" data-id="${escapeHtml(p.id)}">${t("bgRemove")}</button>` : ""}
+      </div>`;
+  }
+
   function watch(cid) {
     return firebase.firestore().collection(`communities/${cid}/photos`).onSnapshot((s) => {
       cloudList = s.docs.map((d) => Object.assign({ id: d.id }, d.data()));
+      refreshBg(cloudList);
       // не стираем то, что человек сейчас вводит
       const a = document.activeElement;
       if (a && ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName) && a.closest("#main-content")) return;
@@ -65,12 +97,13 @@ const Photos = (function () {
   }
 
   function addModal(place) {
+    const bg = place === "background";
     openModal(`
-      <h2 class="modal-title">${t(place === "cover" ? "addCover" : "addPhoto")}</h2>
+      <h2 class="modal-title">${t(bg ? "bgTitle" : place === "cover" ? "addCover" : "addPhoto")}</h2>
       <div class="form-stack">
         <input class="input" id="ph-file" type="file" accept="image/*" aria-label="${t("addPhoto")}">
-        <input class="input" id="ph-cap-ru" maxlength="120" placeholder="${t("photoCaption")} (RU)">
-        <input class="input" id="ph-cap-ua" maxlength="120" placeholder="${t("photoCaption")} (UA)">
+        ${bg ? "" : `<input class="input" id="ph-cap-ru" maxlength="120" placeholder="${t("photoCaption")} (RU)">
+        <input class="input" id="ph-cap-ua" maxlength="120" placeholder="${t("photoCaption")} (UA)">`}
         <button class="btn btn-primary btn-full" data-action="ph-save" data-place="${escapeHtml(place)}">${t("save")}</button>
       </div>`);
   }
@@ -118,12 +151,12 @@ const Photos = (function () {
   async function save(place) {
     const file = document.getElementById("ph-file").files[0];
     if (!file) { toast(t("choosePhoto")); return; }
-    const old = place === "cover" ? byPlace("cover") : [];
+    const old = place === "cover" || place === "background" ? byPlace(place) : [];
     if (!old.length && byPlace(place).length >= LIMIT) { toast(t("photoLimit")); return; }
     const item = {
       place,
-      cap_ru: document.getElementById("ph-cap-ru").value.trim(),
-      cap_ua: document.getElementById("ph-cap-ua").value.trim(),
+      cap_ru: (document.getElementById("ph-cap-ru") || { value: "" }).value.trim(),
+      cap_ua: (document.getElementById("ph-cap-ua") || { value: "" }).value.trim(),
       created: Date.now(),
     };
     try {
@@ -135,6 +168,7 @@ const Photos = (function () {
         const list = localList().filter((p) => !old.some((o) => o.id === p.id));
         list.push(Object.assign({ id: Data.uid("ph") }, item));
         localStorage.setItem(KEY, JSON.stringify(list));
+        refreshBg(list);
       }
       closeModal();
       toast(t("savedOk"));
@@ -148,7 +182,7 @@ const Photos = (function () {
   async function remove(id) {
     try {
       if (cloudOn()) await col().doc(id).delete();
-      else localStorage.setItem(KEY, JSON.stringify(localList().filter((p) => p.id !== id)));
+      else { const left = localList().filter((p) => p.id !== id); localStorage.setItem(KEY, JSON.stringify(left)); refreshBg(left); }
       closeModal();
       render();
     } catch (e) {
@@ -168,5 +202,5 @@ const Photos = (function () {
     else if (action === "ph-del" && confirm(t("deletePhoto") + "?")) remove(id);
   });
 
-  return { watch, clear, cover, block };
+  return { watch, clear, cover, block, backgroundBlock };
 })();

@@ -140,6 +140,8 @@ const I18N = {
     deptPhotos: "Фото отдела",
     addPhoto: "Добавить фото",
     addCover: "Добавить обложку",
+    bgTitle: "Фон приложения", bgHint: "Фото за всем приложением — карточки лежат поверх него, как матовое стекло. Его видят все участники общины.",
+    bgChoose: "Выбрать фото", bgChange: "Заменить фото", bgRemove: "Убрать фон",
     replacePhoto: "Заменить фото",
     deletePhoto: "Удалить фото",
     photoCaption: "Подпись",
@@ -289,6 +291,8 @@ const I18N = {
     deptPhotos: "Фото відділу",
     addPhoto: "Додати фото",
     addCover: "Додати обкладинку",
+    bgTitle: "Фон застосунку", bgHint: "Фото за всім застосунком — картки лежать поверх нього, як матове скло. Його бачать усі учасники громади.",
+    bgChoose: "Обрати фото", bgChange: "Замінити фото", bgRemove: "Прибрати фон",
     replacePhoto: "Замінити фото",
     deletePhoto: "Видалити фото",
     photoCaption: "Підпис",
@@ -417,13 +421,11 @@ function biInputs(prefix, field, label, item, multiline) {
     : `<input class="input" id="${id}"${listAttr} value="${escapeHtml(value)}">`}${datalist}</label>`;
 }
 
-// переводит текст облачной функцией translateText; офлайн/демо-режим — дублирует как есть
+// переводит текст через скрипт Google Таблицы (см. sheet.js); без него — дублирует как есть
 async function translateField(text, to) {
-  if (!text || !cloudOn()) return text;
+  if (!text || !cloudOn() || !Sheet.on()) return text;
   try {
-    const fn = firebase.functions().httpsCallable("translateText");
-    const res = await fn({ text, to });
-    return (res.data && res.data.translated) || text;
+    return (await Sheet.translate(text, to)) || text;
   } catch (e) {
     console.warn(e);
     return text;
@@ -1246,9 +1248,11 @@ function renderProfile() {
       </div>
     ` : ""}
 
-    ${cloudOn() ? Push.block() : ""}
+    ${cloudOn() ? Badge.block() : ""}
 
     ${cloudOn() ? Cloud.renderSection() : ""}
+
+    ${Photos.backgroundBlock()}
 
     ${renderLanguageAndSettings()}
 

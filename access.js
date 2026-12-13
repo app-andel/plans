@@ -36,7 +36,7 @@ const Access = (function () {
       allowedTitle: "Разрешённые email (вход через Google)", allowedAdd: "Добавить", allowedAdded: "Email добавлен в список",
       allowedHint: "Если email человека есть в этом списке, вход через Google сразу откроет доступ с указанной ролью — без заявки. Список дублируется в Google Таблице (если она подключена).",
       allowedClaimed: "Уже вошёл", allowedPending: "Ожидает входа", syncNow: "Синхронизировать с таблицей сейчас",
-      syncDone: "Готово: подхвачено из таблицы — {n}",
+      syncDone: "Готово: подхвачено из таблицы — {n}", noSheet: "Таблица не подключена (sheetUrl в firebase-config.js)", syncSkipped: "пропущено",
       setPwTitle: "Придумайте пароль", setPwHint: "Он нужен, чтобы входить без письма. Минимум 6 символов.", pw1: "Новый пароль", pw2: "Повторите пароль",
       pwShort: "Пароль — минимум 6 символов", pwDiff: "Пароли не совпадают", pwSaved: "Пароль сохранён", pwNextApp: "Здесь, в браузере, вы уже вошли. Если приложение установлено на главный экран, откройте его и войдите там с email и этим паролем.", pwRecent: "Для смены пароля выйдите и воспользуйтесь «Забыли пароль?».", save: "Сохранить",
       secTitle: "Безопасность", pwSet: "Пароль задан", pwNotSet: "Пароль не задан", pwChange: "Сменить пароль", pwCreate: "Задать пароль",
@@ -65,7 +65,7 @@ const Access = (function () {
       allowedTitle: "Дозволені email (вхід через Google)", allowedAdd: "Додати", allowedAdded: "Email додано до списку",
       allowedHint: "Якщо email людини є в цьому списку, вхід через Google одразу відкриє доступ з указаною роллю — без заявки. Список дублюється в Google Таблиці (якщо вона підключена).",
       allowedClaimed: "Вже увійшов", allowedPending: "Очікує входу", syncNow: "Синхронізувати з таблицею зараз",
-      syncDone: "Готово: підхоплено з таблиці — {n}",
+      syncDone: "Готово: підхоплено з таблиці — {n}", noSheet: "Таблицю не підключено (sheetUrl у firebase-config.js)", syncSkipped: "пропущено",
       setPwTitle: "Придумайте пароль", setPwHint: "Він потрібен, щоб входити без листа. Мінімум 6 символів.", pw1: "Новий пароль", pw2: "Повторіть пароль",
       pwShort: "Пароль — мінімум 6 символів", pwDiff: "Паролі не збігаються", pwSaved: "Пароль збережено", pwNextApp: "Тут, у браузері, ви вже увійшли. Якщо застосунок встановлено на головний екран, відкрийте його й увійдіть там з email і цим паролем.", pwRecent: "Щоб змінити пароль, вийдіть і скористайтеся «Забули пароль?».", save: "Зберегти",
       secTitle: "Безпека", pwSet: "Пароль задано", pwNotSet: "Пароль не задано", pwChange: "Змінити пароль", pwCreate: "Задати пароль",
@@ -266,6 +266,7 @@ const Access = (function () {
     }, (e) => console.warn(e));
     allowedUnsub = db().collection(`communities/${id}/allowedEmails`).onSnapshot((s) => {
       allowed = s.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => (a.id > b.id ? 1 : -1));
+      Sheet.mirror(s.docChanges()); // дублируем изменения в Google Таблицу (если она подключена)
       const a = document.activeElement;
       if (a && ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName)) return;
       render();
@@ -377,9 +378,9 @@ const Access = (function () {
   }
 
   async function syncNow() {
-    const fn = firebase.functions().httpsCallable("syncSheetNow");
-    const res = await fn({ cid: cid() });
-    toast(tx("syncDone").replace("{n}", (res.data && res.data.added) || 0));
+    if (!Sheet.on()) { toast(tx("noSheet")); return; }
+    const res = await Sheet.pull(cid());
+    toast(tx("syncDone").replace("{n}", res.added) + (res.skipped ? " · " + tx("syncSkipped") + ": " + res.skipped : ""));
   }
 
   async function approve(id) {
@@ -565,6 +566,7 @@ const Access = (function () {
       badge.textContent = reqs.length;
       badge.hidden = !reqs.length;
     }
+    if (window.Badge) Badge.update();
     if (Cloud.S.user && Cloud.S.member && bioOn() && !unlocked) showLock();
     setTimeout(() => {
       if (Cloud.S.user && Cloud.S.member && Cloud.S.profile && !Cloud.S.profile.pwSet && !asked && !(bioOn() && !unlocked)
@@ -605,5 +607,5 @@ const Access = (function () {
     }
   });
 
-  return { openLogin, watch, clear, requests, allowedEmails: allowedEmailsSection, security, refresh, t: tx };
+  return { count: () => reqs.length, openLogin, watch, clear, requests, allowedEmails: allowedEmailsSection, security, refresh, t: tx };
 })();

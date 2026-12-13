@@ -4,25 +4,8 @@
    без интернета и могло быть установлено на домашний экран.
    ========================================================================= */
 
-const CACHE_NAME = "church-app-cache-v15";
+const CACHE_NAME = "church-app-cache-v17";
 
-// Push-уведомления (Firebase Cloud Messaging) живут в этом же воркере:
-// на один адрес можно зарегистрировать только один Service Worker.
-// Если Firebase не настроен — воркер работает как раньше, без уведомлений.
-try {
-  self.window = self;
-  importScripts("./firebase-config.js");
-  if (self.FIREBASE_CONFIG && self.FIREBASE_CONFIG.messagingSenderId) {
-    importScripts(
-      "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js",
-      "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"
-    );
-    firebase.initializeApp(self.FIREBASE_CONFIG);
-    firebase.messaging(); // показывает пришедшее уведомление, когда приложение закрыто или свёрнуто
-  }
-} catch (e) {
-  /* без уведомлений приложение всё равно работает */
-}
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -34,7 +17,8 @@ const APP_SHELL = [
   "./repeat.js",
   "./prayers.js",
   "./calendar.js",
-  "./push.js",
+  "./sheet.js",
+  "./badge.js",
   "./access.js",
   "./dept.js",
   "./firebase-config.js",

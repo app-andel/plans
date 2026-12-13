@@ -220,7 +220,7 @@ const Cloud = (function () {
       const prev = myRole();
       S.member = s.exists ? Object.assign({ id: s.id }, s.data()) : null;
       cu = null;
-      if (myRole() !== prev) { watchInvites(cid); Prayers.watch(cid, myRole()); Dept.watchEvents(cid, myRole()); Push.sync(cid); Access.watch(cid, myRole()); }
+      if (myRole() !== prev) { watchInvites(cid); Prayers.watch(cid, myRole()); Dept.watchEvents(cid, myRole()); Access.watch(cid, myRole()); }
       ping();
     }, warn));
     unsubs.push(db.collection(`communities/${cid}/members`).onSnapshot((s) => {
