@@ -351,7 +351,9 @@ const Access = (function () {
 
   async function syncNow() {
     if (!Sheet.on()) { toast(tx("noSheet")); return; }
-    const res = await Sheet.pull(cid());
+    let res;
+    try { res = await Sheet.pull(cid()); }
+    catch (e) { console.warn(e); toast("Таблица: " + e.message); return; } // показываем настоящую причину
     toast(tx("syncDone").replace("{n}", res.added) + (res.skipped ? " · " + tx("syncSkipped") + ": " + res.skipped : ""));
   }
 
