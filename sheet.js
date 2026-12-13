@@ -56,7 +56,7 @@ const Sheet = (function () {
       const role = String(r[1] || "member").trim().toLowerCase();
       const departments = String(r[2] || "").split(",").map((s) => s.trim()).filter(Boolean);
       const status = String(r[3] || "").trim().toLowerCase();
-      if (!email || status === "отозван" || have.has(email)) continue;
+      if (!email || status === "отозван" || status === "принят" || have.has(email)) continue;
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !ROLES.includes(role) || (role === "leader" ? departments.length !== 1 : departments.length)) { skipped++; continue; }
       try {
         await col.doc(email).set({

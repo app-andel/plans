@@ -2,22 +2,18 @@
    access.js — вход, заявки на вступление, пароль и вход по отпечатку / Face ID.
 
    Как это работает:
-   1. Новый человек сам создаёт аккаунт (имя, фамилия, email, пароль) и сразу подаёт
-      заявку: communities/{cid}/joinRequests/{email}. Доступа к общине пока нет —
-      видно только «ожидайте приглашения от администратора».
-   2. Администратор видит заявку в приложении (значок на «Профиле» и окно), выбирает
-      роль и подтверждает. Это сразу создаёт участника общины с выбранной ролью —
-      никакого письма ждать не нужно, доступ открывается тут же, пока человек в приложении.
-   3. Дальше человек входит обычным образом — по email и паролю, который задал при заявке.
-   4. В настройках профиля можно включить блокировку приложения отпечатком / Face ID
-      (WebAuthn, только на этом устройстве; пароль остаётся запасным способом).
-   Создавать новые общины нельзя: используется одна община из firebase-config.js (communityId).
+   1. Человек входит через Google или по email и паролю (новый — создаёт аккаунт в форме заявки).
+   2. Если администратор заранее добавил его email в «Приглашения» и email подтверждён
+      (вход через Google), доступ открывается сразу. Приглашение одноразовое.
+   3. Иначе человек подаёт заявку, администратор выбирает роль и подтверждает.
+   Само открытие доступа делает community.js — экран обновляется без повторного входа.
+   В профиле можно включить блокировку приложения отпечатком / Face ID (только на этом устройстве).
    ========================================================================= */
 const Access = (function () {
   const L = {
     ru: {
       loginHint: "Входите email и паролем, который вы указали при подаче заявки.", loginTitle: "Вход", email: "Email", password: "Пароль", login: "Войти", forgot: "Забыли пароль?",
-      googleBtn: "Войти через Google", googleHint: "Если ваш email уже разрешён — доступ откроется сразу. Если нет — заявка уйдёт администратору.", or: "или",
+      googleBtn: "Войти через Google", googleHint: "Если вас пригласили по этому email, доступ откроется сразу. Если нет — после входа отправьте заявку.", or: "или",
       noAccount: "Ещё не в общине?", requestBtn: "Подать заявку на вступление", requestTitle: "Заявка на вступление",
       requestHint: "Придумайте пароль — он понадобится для входа. Администратор подтвердит заявку и назначит роль, после этого откроется доступ к общине.",
       first: "Имя", last: "Фамилия", send: "Отправить заявку", later: "Позже", close: "Закрыть",
@@ -33,9 +29,9 @@ const Access = (function () {
       role_member: "Член общины", role_volunteer: "Служитель", role_leader: "Руководитель отдела",
       role_secretary: "Секретарь", role_pastor: "Пастор", role_presbyter: "Пресвитер", role_admin: "Администратор",
       newReq: "Новая заявка на вступление", open: "Открыть",
-      allowedTitle: "Разрешённые email (вход через Google)", allowedAdd: "Добавить", allowedAdded: "Email добавлен в список",
-      allowedHint: "Если email человека есть в этом списке, вход через Google сразу откроет доступ с указанной ролью — без заявки. Список дублируется в Google Таблице (если она подключена).",
-      allowedClaimed: "Уже вошёл", allowedPending: "Ожидает входа", syncNow: "Синхронизировать с таблицей сейчас",
+      allowedTitle: "Приглашения", allowedAdd: "Пригласить", linkCopied: "Приглашение сохранено, ссылка на приложение скопирована. Отправьте её человеку.", already: "Этот человек уже в общине", remove: "Убрать", sureRemove: "Убрать это приглашение?", allowedAdded: "Приглашение сохранено. Отправьте человеку ссылку на приложение.",
+      allowedHint: "Добавьте email и отправьте человеку ссылку на приложение. Когда он войдёт через Google, доступ откроется с этой ролью. Приглашение одноразовое. Кто входит по паролю, подаёт заявку.",
+      allowedClaimed: "Использовано", allowedPending: "Ожидает входа через Google", syncNow: "Синхронизировать с таблицей сейчас",
       syncDone: "Готово: подхвачено из таблицы — {n}", noSheet: "Таблица не подключена (sheetUrl в firebase-config.js)", syncSkipped: "пропущено",
       setPwTitle: "Придумайте пароль", setPwHint: "Он нужен, чтобы входить без письма. Минимум 6 символов.", pw1: "Новый пароль", pw2: "Повторите пароль",
       pwShort: "Пароль — минимум 6 символов", pwDiff: "Пароли не совпадают", pwSaved: "Пароль сохранён", pwNextApp: "Здесь, в браузере, вы уже вошли. Если приложение установлено на главный экран, откройте его и войдите там с email и этим паролем.", pwRecent: "Для смены пароля выйдите и воспользуйтесь «Забыли пароль?».", save: "Сохранить",
@@ -46,7 +42,7 @@ const Access = (function () {
     },
     ua: {
       loginHint: "Входьте email і паролем, який ви вказали під час подання заявки.", loginTitle: "Вхід", email: "Email", password: "Пароль", login: "Увійти", forgot: "Забули пароль?",
-      googleBtn: "Увійти через Google", googleHint: "Якщо ваш email уже дозволений — доступ відкриється одразу. Якщо ні — заявка піде адміністратору.", or: "або",
+      googleBtn: "Увійти через Google", googleHint: "Якщо вас запросили за цим email, доступ відкриється одразу. Якщо ні — після входу надішліть заявку.", or: "або",
       noAccount: "Ще не в громаді?", requestBtn: "Подати заявку на вступ", requestTitle: "Заявка на вступ",
       requestHint: "Придумайте пароль — він знадобиться для входу. Адміністратор підтвердить заявку і призначить роль, після цього відкриється доступ до громади.",
       first: "Ім'я", last: "Прізвище", send: "Надіслати заявку", later: "Пізніше", close: "Закрити",
@@ -62,9 +58,9 @@ const Access = (function () {
       role_member: "Член громади", role_volunteer: "Служитель", role_leader: "Керівник відділу",
       role_secretary: "Секретар", role_pastor: "Пастор", role_presbyter: "Пресвітер", role_admin: "Адміністратор",
       newReq: "Нова заявка на вступ", open: "Відкрити",
-      allowedTitle: "Дозволені email (вхід через Google)", allowedAdd: "Додати", allowedAdded: "Email додано до списку",
-      allowedHint: "Якщо email людини є в цьому списку, вхід через Google одразу відкриє доступ з указаною роллю — без заявки. Список дублюється в Google Таблиці (якщо вона підключена).",
-      allowedClaimed: "Вже увійшов", allowedPending: "Очікує входу", syncNow: "Синхронізувати з таблицею зараз",
+      allowedTitle: "Запрошення", allowedAdd: "Запросити", linkCopied: "Запрошення збережено, посилання на застосунок скопійовано. Надішліть його людині.", already: "Ця людина вже в громаді", remove: "Прибрати", sureRemove: "Прибрати це запрошення?", allowedAdded: "Запрошення збережено. Надішліть людині посилання на застосунок.",
+      allowedHint: "Додайте email і надішліть людині посилання на застосунок. Коли вона увійде через Google, доступ відкриється з цією роллю. Запрошення одноразове. Хто входить за паролем, подає заявку.",
+      allowedClaimed: "Використано", allowedPending: "Очікує входу через Google", syncNow: "Синхронізувати з таблицею зараз",
       syncDone: "Готово: підхоплено з таблиці — {n}", noSheet: "Таблицю не підключено (sheetUrl у firebase-config.js)", syncSkipped: "пропущено",
       setPwTitle: "Придумайте пароль", setPwHint: "Він потрібен, щоб входити без листа. Мінімум 6 символів.", pw1: "Новий пароль", pw2: "Повторіть пароль",
       pwShort: "Пароль — мінімум 6 символів", pwDiff: "Паролі не збігаються", pwSaved: "Пароль збережено", pwNextApp: "Тут, у браузері, ви вже увійшли. Якщо застосунок встановлено на головний екран, відкрийте його й увійдіть там з email і цим паролем.", pwRecent: "Щоб змінити пароль, вийдіть і скористайтеся «Забули пароль?».", save: "Зберегти",
@@ -108,49 +104,12 @@ const Access = (function () {
   }
 
   /* ---------------- Вход через Google ---------------- */
-  // Новый email → либо сразу участник (если есть в allowedEmails), либо заявка администратору.
-  async function handleGoogleCred(cred) {
-    const isNewUser = !!(cred && cred.additionalUserInfo && cred.additionalUserInfo.isNewUser);
-    const user = (cred && cred.user) || auth().currentUser;
-    if (!user || !user.email) { toast(tx("needEmail")); return; }
-    const email = user.email.toLowerCase();
-    const parts = (user.displayName || "").trim().split(/\s+/).filter(Boolean);
-    const first = parts[0] || email.split("@")[0] || "User";
-    const last = parts.slice(1).join(" ") || "-";
-    const fullName = `${first} ${last}`.trim();
-    await db().doc("users/" + user.uid).set({ email, name: fullName, communityId: null, pwSet: true }, { merge: true });
-    if (Cloud.S.profile) Cloud.S.profile = Object.assign({}, Cloud.S.profile, { name: fullName });
-    if (!isNewUser) return; // уже бывал здесь — дальше решает слушатель профиля (community.js)
-    try {
-      const allowedRef = db().doc(`communities/${cid()}/allowedEmails/${email}`);
-      const snap = await allowedRef.get();
-      if (snap.exists) {
-        const d = snap.data();
-        await db().doc(`communities/${cid()}/members/${user.uid}`).set({
-          name: fullName, email, role: d.role, departments: d.departments || [], unavailable: [],
-          joinedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        });
-        await db().doc("users/" + user.uid).set({ communityId: cid() }, { merge: true });
-        await allowedRef.set({ claimedUid: user.uid, claimedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
-      } else {
-        await db().doc(`communities/${cid()}/joinRequests/${email}`).set({
-          first, last, email, uid: user.uid, status: "pending", created: Date.now(),
-        });
-        toast(tx("sent"));
-      }
-    } catch (e) {
-      console.warn(e);
-      toast(tx("fail"));
-    }
-  }
-
   async function loginWithGoogle() {
     if (!cid()) { toast(tx("noCid")); return; }
     const provider = new firebase.auth.GoogleAuthProvider();
     try {
-      const cred = await auth().signInWithPopup(provider);
+      await auth().signInWithPopup(provider);
       closeModal();
-      await handleGoogleCred(cred);
     } catch (e) {
       if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment", "auth/cancelled-popup-request"].includes(e.code)) {
         try { await auth().signInWithRedirect(provider); } catch (e2) { console.warn(e2); toast(tx("fail")); }
@@ -160,11 +119,11 @@ const Access = (function () {
     }
   }
 
-  // если вход был через переадресацию (signInWithRedirect, например в установленном PWA), подхватываем результат
+  // если вход был через переадресацию (signInWithRedirect), показываем ошибку, когда она есть
   // (выполняем после запуска Firebase в community.js — он стартует на DOMContentLoaded, а этот файл грузится раньше)
   document.addEventListener("DOMContentLoaded", () => {
     if (!Cloud.enabled) return;
-    auth().getRedirectResult().then((cred) => { if (cred && cred.user) return handleGoogleCred(cred); }).catch((e) => console.warn(e));
+    auth().getRedirectResult().catch((e) => { console.warn(e); toast(tx("fail")); });
   });
 
   async function login() {
@@ -194,12 +153,13 @@ const Access = (function () {
   function openRequest() {
     const already = !!Cloud.S.user;
     const email = already ? Cloud.S.user.email : "";
+    const known = already ? String((Cloud.S.profile && Cloud.S.profile.name) || Cloud.S.user.displayName || "").trim().split(/\s+/) : [];
     openModal(`
       <h2 class="modal-title">${tx("requestTitle")}</h2>
       <p class="hint-text">${tx("requestHint")}</p>
       <div class="form-stack">
-        <input class="input" id="ac-first" maxlength="60" autocomplete="given-name" placeholder="${tx("first")}">
-        <input class="input" id="ac-last" maxlength="60" autocomplete="family-name" placeholder="${tx("last")}">
+        <input class="input" id="ac-first" maxlength="60" autocomplete="given-name" placeholder="${tx("first")}" value="${esc(known[0])}">
+        <input class="input" id="ac-last" maxlength="60" autocomplete="family-name" placeholder="${tx("last")}" value="${esc(known.slice(1).join(" "))}">
         <input class="input" id="ac-remail" type="email" maxlength="120" autocomplete="email" placeholder="${tx("email")}" value="${esc(email)}" ${already ? "readonly" : ""}>
         ${already ? "" : `
         <input class="input" id="ac-rpass" type="password" autocomplete="new-password" placeholder="${tx("pw1")}">
@@ -233,7 +193,10 @@ const Access = (function () {
         await db().doc("users/" + uid).set({ email, name: `${fName} ${lName}`.trim(), communityId: null, pwSet: true }, { merge: true });
         if (Cloud.S.profile) Cloud.S.profile = Object.assign({}, Cloud.S.profile, { name: `${fName} ${lName}`.trim(), pwSet: true });
       }
-      await db().doc(`communities/${cid()}/joinRequests/${email}`).set({
+      const ref = db().doc(`communities/${cid()}/joinRequests/${email}`);
+      // после отказа старую заявку нужно убрать, потом создать новую
+      if (already && Cloud.S.access === "rejected") await ref.delete();
+      await ref.set({
         first: fName, last: lName, email, uid, status: "pending", created: Date.now(),
       });
       closeModal();
@@ -353,7 +316,7 @@ const Access = (function () {
         <div class="card">
           <p class="task-sub">${esc(a.id)} · ${esc(tx("role_" + a.role))}${a.departments && a.departments[0] ? " · " + esc(deptLabel(a.departments[0])) : ""}</p>
           <p class="task-sub">${a.claimedUid ? tx("allowedClaimed") : tx("allowedPending")}</p>
-          <button class="btn btn-ghost btn-sm" data-action="ac-ae-remove" data-id="${esc(a.id)}">${tx("reject")}</button>
+          <button class="btn btn-ghost btn-sm" data-action="ac-ae-remove" data-id="${esc(a.id)}">${tx("remove")}</button>
         </div>`).join("")}
     `;
   }
@@ -369,12 +332,17 @@ const Access = (function () {
       if (!deptId) { toast(tx("deptRequired")); return; }
       departments = [deptId];
     }
+    if (Cloud.S.members.some((m) => String(m.email).toLowerCase() === email)) { toast(tx("already")); return; }
+    // копируем сразу по нажатию: позже iPhone может не разрешить
+    const copied = navigator.clipboard
+      ? navigator.clipboard.writeText(location.origin + location.pathname).then(() => true, () => false)
+      : Promise.resolve(false);
     await db().doc(`communities/${cid()}/allowedEmails/${email}`).set({
       role, departments, addedBy: Cloud.S.user.uid, addedAt: firebase.firestore.FieldValue.serverTimestamp(),
       claimedUid: null, claimedAt: null, source: "app",
     });
     document.getElementById("ac-ae-email").value = "";
-    toast(tx("allowedAdded"));
+    toast(tx((await copied) ? "linkCopied" : "allowedAdded"));
   }
 
   async function removeAllowed(email) {
@@ -399,22 +367,24 @@ const Access = (function () {
       if (!deptId) { toast(tx("deptRequired")); return; }
       departments = [deptId];
     }
-    // роль (и отдел для руководителя) выбирает администратор — доступ открывается сразу, без письма
-    await db().doc(`communities/${cid()}/members/${r.uid}`).set({
-      name: `${r.first} ${r.last}`.trim(), email: r.email, role, departments, unavailable: [],
-      joinedAt: firebase.firestore.FieldValue.serverTimestamp(),
-    });
-    await db().doc("users/" + r.uid).set({ communityId: cid() }, { merge: true });
-    await db().doc(`communities/${cid()}/joinRequests/${id}`).delete();
-    // зеркалим в allowedEmails — попадёт и в Google Таблицу (см. push-backend)
-    await db().doc(`communities/${cid()}/allowedEmails/${r.email}`).set({
-      role, departments, addedBy: Cloud.S.user.uid, addedAt: firebase.firestore.FieldValue.serverTimestamp(),
-      claimedUid: r.uid, claimedAt: firebase.firestore.FieldValue.serverTimestamp(), source: "app",
+    // всё одной операцией: либо участник создан и заявка закрыта, либо ничего не изменилось
+    const mref = db().doc(`communities/${cid()}/members/${r.uid}`);
+    const requestRef = db().doc(`communities/${cid()}/joinRequests/${id}`);
+    if ((await mref.get()).exists) { await requestRef.delete(); toast(tx("approved")); return; }
+    const now = firebase.firestore.FieldValue.serverTimestamp();
+    const batch = db().batch();
+    batch.set(mref, { name: `${r.first} ${r.last}`.trim(), email: r.email, role, departments, unavailable: [], joinedAt: now });
+    batch.delete(requestRef);
+    // отметка «использовано» (она же попадает в Google Таблицу)
+    batch.set(db().doc(`communities/${cid()}/allowedEmails/${r.email}`), {
+      role, departments, addedBy: Cloud.S.user.uid, addedAt: now, claimedUid: r.uid, claimedAt: now, source: "app",
     }, { merge: true });
+    await batch.commit();
     toast(tx("approved"));
   }
   async function reject(id) {
-    await db().doc(`communities/${cid()}/joinRequests/${id}`).delete();
+    // не удаляем, а помечаем: человек увидит, что ему отказали
+    await db().doc(`communities/${cid()}/joinRequests/${id}`).update({ status: "rejected" });
     toast(tx("rejected"));
   }
 
@@ -594,7 +564,7 @@ const Access = (function () {
       else if (a === "ac-approve") { el.disabled = true; await approve(el.dataset.id); }
       else if (a === "ac-reject") { if (confirm(tx("sureReject"))) await reject(el.dataset.id); }
       else if (a === "ac-ae-add") { el.disabled = true; try { await addAllowed(); } finally { el.disabled = false; } }
-      else if (a === "ac-ae-remove") { if (confirm(tx("sureReject"))) await removeAllowed(el.dataset.id); }
+      else if (a === "ac-ae-remove") { if (confirm(tx("sureRemove"))) await removeAllowed(el.dataset.id); }
       else if (a === "ac-ae-sync") { el.disabled = true; try { await syncNow(); } finally { el.disabled = false; } }
       else if (a === "ac-open-pw") openSetPassword();
       else if (a === "ac-set-pw") { el.disabled = true; try { await setPassword(); } finally { el.disabled = false; } }
