@@ -385,23 +385,58 @@ function loc(item, field) {
   return item[field + "_" + lang()] || tr(item[field] || "");
 }
 
-// два поля ввода (RU и UA) для одного текста
-function biInputs(prefix, field, label, item, multiline) {
-  return ["ru", "ua"].map((l, i) => {
-    const pair = PAIR_MAP.get(item[field]);
-    let value = item[field + "_" + l] || (pair ? pair[i] : "");
-    if (!value && l === "ru" && !item[field + "_ua"]) value = item[field] || "";
-    const id = `${prefix}-${field}-${l}`;
-    const caption = `${label} (${l.toUpperCase()})`;
-    return `<label>${caption}${multiline
-      ? `<textarea class="input" id="${id}">${escapeHtml(value)}</textarea>`
-      : `<input class="input" id="${id}" value="${escapeHtml(value)}">`}</label>`;
-  }).join("");
+// запоминание адресов на этом устройстве — подсказки при вводе (см. biInputs ниже)
+const ADDR_KEY = "church_addr_book";
+function rememberAddress(addr) {
+  const a = String(addr || "").trim();
+  if (!a) return;
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(ADDR_KEY) || "[]"); } catch (e) { list = []; }
+  list = [a].concat(list.filter((x) => x.toLowerCase() !== a.toLowerCase())).slice(0, 30);
+  try { localStorage.setItem(ADDR_KEY, JSON.stringify(list)); } catch (e) { /* хранилище недоступно — не страшно */ }
 }
-function readBi(prefix, field) {
-  const get = (l) => document.getElementById(`${prefix}-${field}-${l}`).value.replace(/[<>"]/g, "").trim().slice(0, 1000);
-  const ru = get("ru"), ua = get("ua");
-  return { [field]: ru || ua, [field + "_ru"]: ru, [field + "_ua"]: ua };
+function addressOptions() {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(ADDR_KEY) || "[]"); } catch (e) { list = []; }
+  return list.map((a) => `<option value="${escapeHtml(a)}"></option>`).join("");
+}
+
+// одно поле ввода для текста на текущем языке приложения; второй язык подставляется
+// автоматическим переводом при сохранении (см. readBi) — отдельных полей RU/UA больше нет.
+// Для полей адреса/локации добавляются подсказки из ранее введённых адресов (datalist).
+function biInputs(prefix, field, label, item, multiline) {
+  const cur = lang();
+  const pair = PAIR_MAP.get(item[field]);
+  const value = item[field + "_" + cur] || (pair ? pair[cur === "ru" ? 0 : 1] : "") || item[field] || "";
+  const id = `${prefix}-${field}`;
+  const isAddr = field === "location" || field === "address";
+  const listAttr = isAddr ? ` list="${id}-dl"` : "";
+  const datalist = isAddr ? `<datalist id="${id}-dl">${addressOptions()}</datalist>` : "";
+  return `<label>${label}${multiline
+    ? `<textarea class="input" id="${id}">${escapeHtml(value)}</textarea>`
+    : `<input class="input" id="${id}"${listAttr} value="${escapeHtml(value)}">`}${datalist}</label>`;
+}
+
+// переводит текст облачной функцией translateText; офлайн/демо-режим — дублирует как есть
+async function translateField(text, to) {
+  if (!text || !cloudOn()) return text;
+  try {
+    const fn = firebase.functions().httpsCallable("translateText");
+    const res = await fn({ text, to });
+    return (res.data && res.data.translated) || text;
+  } catch (e) {
+    console.warn(e);
+    return text;
+  }
+}
+
+async function readBi(prefix, field) {
+  const el = document.getElementById(`${prefix}-${field}`);
+  const text = (el ? el.value : "").replace(/[<>"]/g, "").trim().slice(0, 1000);
+  const cur = lang(), other = cur === "ru" ? "ua" : "ru";
+  const out = { [field]: text, [field + "_" + cur]: text };
+  out[field + "_" + other] = text ? await translateField(text, other) : "";
+  return out;
 }
 
 /* ---------------------------------------------------------------------
@@ -1498,23 +1533,25 @@ document.addEventListener("click", function (ev) {
       break;
 
     case "submit-create-department": {
-      const name = readBi("cd", "name");
-      if (!name.name) { toast(t("fillRequired")); return; }
-      d.departments.push({
-        id: Data.uid("dept"),
-        ...name,
-        icon: document.getElementById("cd-icon").value.trim() || "⭐",
-        ...readBi("cd", "description"),
-        leaderId: document.getElementById("cd-leader").value,
-        members: [],
-        schedule: [],
-        announcements: [],
-        applications: [],
-      });
-      Data.save();
-      closeModal();
-      toast(t("savedOk"));
-      render();
+      (async () => {
+        const name = await readBi("cd", "name");
+        if (!name.name) { toast(t("fillRequired")); return; }
+        d.departments.push({
+          id: Data.uid("dept"),
+          ...name,
+          icon: document.getElementById("cd-icon").value.trim() || "⭐",
+          ...(await readBi("cd", "description")),
+          leaderId: document.getElementById("cd-leader").value,
+          members: [],
+          schedule: [],
+          announcements: [],
+          applications: [],
+        });
+        Data.save();
+        closeModal();
+        toast(t("savedOk"));
+        render();
+      })();
       break;
     }
 

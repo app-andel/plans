@@ -17,6 +17,7 @@ const Access = (function () {
   const L = {
     ru: {
       loginHint: "Входите email и паролем, который вы указали при подаче заявки.", loginTitle: "Вход", email: "Email", password: "Пароль", login: "Войти", forgot: "Забыли пароль?",
+      googleBtn: "Войти через Google", googleHint: "Если ваш email уже разрешён — доступ откроется сразу. Если нет — заявка уйдёт администратору.", or: "или",
       noAccount: "Ещё не в общине?", requestBtn: "Подать заявку на вступление", requestTitle: "Заявка на вступление",
       requestHint: "Придумайте пароль — он понадобится для входа. Администратор подтвердит заявку и назначит роль, после этого откроется доступ к общине.",
       first: "Имя", last: "Фамилия", send: "Отправить заявку", later: "Позже", close: "Закрыть",
@@ -32,6 +33,10 @@ const Access = (function () {
       role_member: "Член общины", role_volunteer: "Служитель", role_leader: "Руководитель отдела",
       role_secretary: "Секретарь", role_pastor: "Пастор", role_presbyter: "Пресвитер", role_admin: "Администратор",
       newReq: "Новая заявка на вступление", open: "Открыть",
+      allowedTitle: "Разрешённые email (вход через Google)", allowedAdd: "Добавить", allowedAdded: "Email добавлен в список",
+      allowedHint: "Если email человека есть в этом списке, вход через Google сразу откроет доступ с указанной ролью — без заявки. Список дублируется в Google Таблице (если она подключена).",
+      allowedClaimed: "Уже вошёл", allowedPending: "Ожидает входа", syncNow: "Синхронизировать с таблицей сейчас",
+      syncDone: "Готово: подхвачено из таблицы — {n}",
       setPwTitle: "Придумайте пароль", setPwHint: "Он нужен, чтобы входить без письма. Минимум 6 символов.", pw1: "Новый пароль", pw2: "Повторите пароль",
       pwShort: "Пароль — минимум 6 символов", pwDiff: "Пароли не совпадают", pwSaved: "Пароль сохранён", pwNextApp: "Здесь, в браузере, вы уже вошли. Если приложение установлено на главный экран, откройте его и войдите там с email и этим паролем.", pwRecent: "Для смены пароля выйдите и воспользуйтесь «Забыли пароль?».", save: "Сохранить",
       secTitle: "Безопасность", pwSet: "Пароль задан", pwNotSet: "Пароль не задан", pwChange: "Сменить пароль", pwCreate: "Задать пароль",
@@ -41,6 +46,7 @@ const Access = (function () {
     },
     ua: {
       loginHint: "Входьте email і паролем, який ви вказали під час подання заявки.", loginTitle: "Вхід", email: "Email", password: "Пароль", login: "Увійти", forgot: "Забули пароль?",
+      googleBtn: "Увійти через Google", googleHint: "Якщо ваш email уже дозволений — доступ відкриється одразу. Якщо ні — заявка піде адміністратору.", or: "або",
       noAccount: "Ще не в громаді?", requestBtn: "Подати заявку на вступ", requestTitle: "Заявка на вступ",
       requestHint: "Придумайте пароль — він знадобиться для входу. Адміністратор підтвердить заявку і призначить роль, після цього відкриється доступ до громади.",
       first: "Ім'я", last: "Прізвище", send: "Надіслати заявку", later: "Пізніше", close: "Закрити",
@@ -56,6 +62,10 @@ const Access = (function () {
       role_member: "Член громади", role_volunteer: "Служитель", role_leader: "Керівник відділу",
       role_secretary: "Секретар", role_pastor: "Пастор", role_presbyter: "Пресвітер", role_admin: "Адміністратор",
       newReq: "Нова заявка на вступ", open: "Відкрити",
+      allowedTitle: "Дозволені email (вхід через Google)", allowedAdd: "Додати", allowedAdded: "Email додано до списку",
+      allowedHint: "Якщо email людини є в цьому списку, вхід через Google одразу відкриє доступ з указаною роллю — без заявки. Список дублюється в Google Таблиці (якщо вона підключена).",
+      allowedClaimed: "Вже увійшов", allowedPending: "Очікує входу", syncNow: "Синхронізувати з таблицею зараз",
+      syncDone: "Готово: підхоплено з таблиці — {n}",
       setPwTitle: "Придумайте пароль", setPwHint: "Він потрібен, щоб входити без листа. Мінімум 6 символів.", pw1: "Новий пароль", pw2: "Повторіть пароль",
       pwShort: "Пароль — мінімум 6 символів", pwDiff: "Паролі не збігаються", pwSaved: "Пароль збережено", pwNextApp: "Тут, у браузері, ви вже увійшли. Якщо застосунок встановлено на головний екран, відкрийте його й увійдіть там з email і цим паролем.", pwRecent: "Щоб змінити пароль, вийдіть і скористайтеся «Забули пароль?».", save: "Зберегти",
       secTitle: "Безпека", pwSet: "Пароль задано", pwNotSet: "Пароль не задано", pwChange: "Змінити пароль", pwCreate: "Задати пароль",
@@ -75,21 +85,83 @@ const Access = (function () {
 
   const SEEN_KEY = "church_join_seen";
   let reqs = [], unsub = null, asked = false, unlocked = false, hiddenAt = 0, bioAvail = false;
+  let allowed = [], allowedUnsub = null;
 
   /* ---------------- Вход ---------------- */
   function openLogin() {
     openModal(`
       <h2 class="modal-title">${tx("loginTitle")}</h2>
+      <div class="form-stack">
+        <button class="btn btn-primary btn-full" data-action="ac-google">${tx("googleBtn")}</button>
+        <p class="hint-text">${tx("googleHint")}</p>
+      </div>
+      <p class="hint-text">${tx("or")}</p>
       <p class="hint-text">${tx("loginHint")}</p>
       <div class="form-stack">
         <input class="input" id="ac-email" type="email" autocomplete="username" placeholder="${tx("email")}">
         <input class="input" id="ac-pass" type="password" autocomplete="current-password" placeholder="${tx("password")}">
-        <button class="btn btn-primary btn-full" data-action="ac-login">${tx("login")}</button>
+        <button class="btn btn-ghost btn-full" data-action="ac-login">${tx("login")}</button>
         <button class="btn btn-ghost btn-full" data-action="ac-forgot">${tx("forgot")}</button>
         <p class="hint-text">${tx("noAccount")}</p>
         <button class="btn btn-ghost btn-full" data-action="ac-open-request">${tx("requestBtn")}</button>
       </div>`);
   }
+
+  /* ---------------- Вход через Google ---------------- */
+  // Новый email → либо сразу участник (если есть в allowedEmails), либо заявка администратору.
+  async function handleGoogleCred(cred) {
+    const isNewUser = !!(cred && cred.additionalUserInfo && cred.additionalUserInfo.isNewUser);
+    const user = (cred && cred.user) || auth().currentUser;
+    if (!user || !user.email) { toast(tx("needEmail")); return; }
+    const email = user.email.toLowerCase();
+    const parts = (user.displayName || "").trim().split(/\s+/).filter(Boolean);
+    const first = parts[0] || email.split("@")[0] || "User";
+    const last = parts.slice(1).join(" ") || "-";
+    const fullName = `${first} ${last}`.trim();
+    await db().doc("users/" + user.uid).set({ email, name: fullName, communityId: null, pwSet: true }, { merge: true });
+    if (Cloud.S.profile) Cloud.S.profile = Object.assign({}, Cloud.S.profile, { name: fullName });
+    if (!isNewUser) return; // уже бывал здесь — дальше решает слушатель профиля (community.js)
+    try {
+      const allowedRef = db().doc(`communities/${cid()}/allowedEmails/${email}`);
+      const snap = await allowedRef.get();
+      if (snap.exists) {
+        const d = snap.data();
+        await db().doc(`communities/${cid()}/members/${user.uid}`).set({
+          name: fullName, email, role: d.role, departments: d.departments || [], unavailable: [],
+          joinedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        });
+        await db().doc("users/" + user.uid).set({ communityId: cid() }, { merge: true });
+        await allowedRef.set({ claimedUid: user.uid, claimedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      } else {
+        await db().doc(`communities/${cid()}/joinRequests/${email}`).set({
+          first, last, email, uid: user.uid, status: "pending", created: Date.now(),
+        });
+        toast(tx("sent"));
+      }
+    } catch (e) {
+      console.warn(e);
+      toast(tx("fail"));
+    }
+  }
+
+  async function loginWithGoogle() {
+    if (!cid()) { toast(tx("noCid")); return; }
+    const provider = new firebase.auth.GoogleAuthProvider();
+    try {
+      const cred = await auth().signInWithPopup(provider);
+      closeModal();
+      await handleGoogleCred(cred);
+    } catch (e) {
+      if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment", "auth/cancelled-popup-request"].includes(e.code)) {
+        try { await auth().signInWithRedirect(provider); } catch (e2) { console.warn(e2); toast(tx("fail")); }
+        return;
+      }
+      if (e.code !== "auth/popup-closed-by-user") { console.warn(e); toast(tx("fail")); }
+    }
+  }
+
+  // если вход был через переадресацию (signInWithRedirect, например в установленном PWA), подхватываем результат
+  auth().getRedirectResult().then((cred) => { if (cred && cred.user) return handleGoogleCred(cred); }).catch((e) => console.warn(e));
 
   async function login() {
     const email = val("ac-email").toLowerCase(), pass = document.getElementById("ac-pass").value;
@@ -172,7 +244,9 @@ const Access = (function () {
   /* ---------------- Заявки: для администратора ---------------- */
   function clear() {
     if (unsub) { unsub(); unsub = null; }
+    if (allowedUnsub) { allowedUnsub(); allowedUnsub = null; }
     reqs = [];
+    allowed = [];
     asked = false;
     unlocked = false;
     removeLock();
@@ -180,10 +254,18 @@ const Access = (function () {
 
   function watch(id, role) {
     if (unsub) { unsub(); unsub = null; }
+    if (allowedUnsub) { allowedUnsub(); allowedUnsub = null; }
     reqs = [];
+    allowed = [];
     if (!isAdmin(role)) return;
     unsub = db().collection(`communities/${id}/joinRequests`).onSnapshot((s) => {
       reqs = s.docs.map((d) => Object.assign({ id: d.id }, d.data())).filter((r) => r.status === "pending").sort((a, b) => a.created - b.created);
+      const a = document.activeElement;
+      if (a && ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName)) return;
+      render();
+    }, (e) => console.warn(e));
+    allowedUnsub = db().collection(`communities/${id}/allowedEmails`).onSnapshot((s) => {
+      allowed = s.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => (a.id > b.id ? 1 : -1));
       const a = document.activeElement;
       if (a && ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName)) return;
       render();
@@ -226,10 +308,79 @@ const Access = (function () {
   // показываем выбор отдела, только когда выбрана роль «руководитель отдела»
   document.addEventListener("change", (ev) => {
     const sel = ev.target.closest('select[id^="ac-role-"]');
-    if (!sel) return;
-    const wrap = document.getElementById("ac-dept-wrap-" + sel.id.slice("ac-role-".length));
-    if (wrap) wrap.style.display = sel.value === "leader" ? "" : "none";
+    if (sel) {
+      const wrap = document.getElementById("ac-dept-wrap-" + sel.id.slice("ac-role-".length));
+      if (wrap) wrap.style.display = sel.value === "leader" ? "" : "none";
+      return;
+    }
+    if (ev.target.id === "ac-ae-role") {
+      const wrap = document.getElementById("ac-ae-dept-wrap");
+      if (wrap) wrap.style.display = ev.target.value === "leader" ? "" : "none";
+    }
   });
+
+  /* ---------------- Разрешённые email (вход через Google, зеркало Google Таблицы) ---------------- */
+  function deptLabel(id) {
+    const d = (Data.get().departments || []).find((x) => x.id === id);
+    return d ? Cloud.dept(d).name : id;
+  }
+
+  function allowedEmailsSection() {
+    const myRole2 = Cloud.S.member && Cloud.S.member.role;
+    if (!isAdmin(myRole2)) return "";
+    const roleIds = myRole2 === "owner"
+      ? ["member", "volunteer", "leader", "secretary", "pastor", "presbyter", "admin"]
+      : ["member", "volunteer", "leader"];
+    const roleOpts = roleIds.map((r) => `<option value="${r}">${esc(tx("role_" + r))}</option>`).join("");
+    return `
+      <h3 class="section-subtitle">${tx("allowedTitle")}</h3>
+      <p class="hint-text">${tx("allowedHint")}</p>
+      <div class="form-stack">
+        <input class="input" id="ac-ae-email" type="email" placeholder="${tx("email")}">
+        <select class="input" id="ac-ae-role">${roleOpts}</select>
+        <div class="form-stack" id="ac-ae-dept-wrap" style="display:none">
+          <select class="input" id="ac-ae-dept">${deptOptions()}</select>
+        </div>
+        <button class="btn btn-primary btn-full" data-action="ac-ae-add">${tx("allowedAdd")}</button>
+        <button class="btn btn-ghost btn-full" data-action="ac-ae-sync">${tx("syncNow")}</button>
+      </div>
+      ${allowed.map((a) => `
+        <div class="card">
+          <p class="task-sub">${esc(a.id)} · ${esc(tx("role_" + a.role))}${a.departments && a.departments[0] ? " · " + esc(deptLabel(a.departments[0])) : ""}</p>
+          <p class="task-sub">${a.claimedUid ? tx("allowedClaimed") : tx("allowedPending")}</p>
+          <button class="btn btn-ghost btn-sm" data-action="ac-ae-remove" data-id="${esc(a.id)}">${tx("reject")}</button>
+        </div>`).join("")}
+    `;
+  }
+
+  async function addAllowed() {
+    const email = val("ac-ae-email").toLowerCase();
+    if (!validEmail(email)) { toast(tx("fillAll")); return; }
+    const role = document.getElementById("ac-ae-role").value;
+    let departments = [];
+    if (role === "leader") {
+      const dsel = document.getElementById("ac-ae-dept");
+      const deptId = dsel ? dsel.value : "";
+      if (!deptId) { toast(tx("deptRequired")); return; }
+      departments = [deptId];
+    }
+    await db().doc(`communities/${cid()}/allowedEmails/${email}`).set({
+      role, departments, addedBy: Cloud.S.user.uid, addedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      claimedUid: null, claimedAt: null, source: "app",
+    });
+    document.getElementById("ac-ae-email").value = "";
+    toast(tx("allowedAdded"));
+  }
+
+  async function removeAllowed(email) {
+    await db().doc(`communities/${cid()}/allowedEmails/${email}`).delete();
+  }
+
+  async function syncNow() {
+    const fn = firebase.functions().httpsCallable("syncSheetNow");
+    const res = await fn({ cid: cid() });
+    toast(tx("syncDone").replace("{n}", (res.data && res.data.added) || 0));
+  }
 
   async function approve(id) {
     const r = reqs.find((x) => x.id === id);
@@ -250,6 +401,11 @@ const Access = (function () {
     });
     await db().doc("users/" + r.uid).set({ communityId: cid() }, { merge: true });
     await db().doc(`communities/${cid()}/joinRequests/${id}`).delete();
+    // зеркалим в allowedEmails — попадёт и в Google Таблицу (см. push-backend)
+    await db().doc(`communities/${cid()}/allowedEmails/${r.email}`).set({
+      role, departments, addedBy: Cloud.S.user.uid, addedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      claimedUid: r.uid, claimedAt: firebase.firestore.FieldValue.serverTimestamp(), source: "app",
+    }, { merge: true });
     toast(tx("approved"));
   }
   async function reject(id) {
@@ -424,12 +580,16 @@ const Access = (function () {
     if (!el) return;
     const a = el.dataset.action;
     try {
-      if (a === "ac-login") { el.disabled = true; try { await login(); } finally { el.disabled = false; } }
+      if (a === "ac-google") { el.disabled = true; try { await loginWithGoogle(); } finally { el.disabled = false; } }
+      else if (a === "ac-login") { el.disabled = true; try { await login(); } finally { el.disabled = false; } }
       else if (a === "ac-forgot") await forgot();
       else if (a === "ac-open-request") openRequest();
       else if (a === "ac-send-request") { el.disabled = true; try { await sendRequest(); } finally { el.disabled = false; } }
       else if (a === "ac-approve") { el.disabled = true; await approve(el.dataset.id); }
       else if (a === "ac-reject") { if (confirm(tx("sureReject"))) await reject(el.dataset.id); }
+      else if (a === "ac-ae-add") { el.disabled = true; try { await addAllowed(); } finally { el.disabled = false; } }
+      else if (a === "ac-ae-remove") { if (confirm(tx("sureReject"))) await removeAllowed(el.dataset.id); }
+      else if (a === "ac-ae-sync") { el.disabled = true; try { await syncNow(); } finally { el.disabled = false; } }
       else if (a === "ac-open-pw") openSetPassword();
       else if (a === "ac-set-pw") { el.disabled = true; try { await setPassword(); } finally { el.disabled = false; } }
       else if (a === "ac-bio-on") await enableBio();
@@ -445,5 +605,5 @@ const Access = (function () {
     }
   });
 
-  return { openLogin, watch, clear, requests, security, refresh, t: tx };
+  return { openLogin, watch, clear, requests, allowedEmails: allowedEmailsSection, security, refresh, t: tx };
 })();

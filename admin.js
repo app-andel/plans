@@ -170,30 +170,38 @@ const Admin = (function () {
     else if (action === "adm-del") {
       if (confirm(tx("sure"))) run(type, () => write(type, (items) => items.filter((x) => x.id !== id)));
     } else if (action === "adm-save") {
-      const values = {};
-      TYPES[type].fields.forEach((f) => {
-        if (BILINGUAL.includes(f)) Object.assign(values, readBi("adm-f", f));
-        else values[f] = clean(document.getElementById("adm-f-" + f).value);
-      });
-      if (!values[TYPES[type].main]) { toast(tx("fill")); return; }
-      if (type === "events" && !values.date) { toast(t("fillRequired")); return; }
-      if (type === "events") {
-        const repeatSet = Repeat.read(values.date);
-        if (!repeatSet) return;
-        const joinSet = readJoin();
-        if (!joinSet) return;
-        Object.assign(values, repeatSet, joinSet);
-      }
-      if (type === "departments" && !values.icon) values.icon = "⭐";
-      run(type, async () => {
-        await write(type, (items) => {
-          if (id) return items.map((x) => (x.id === id ? Object.assign({}, x, values) : x));
-          const item = Object.assign({ id: Data.uid(type.slice(0, 4)) }, values);
-          if (type === "announcements") item.date = new Date().toISOString().slice(0, 10);
-          return items.concat(item);
-        });
-        if (type === "departments" && id) { await dropLabel(id); await Dept.dropInfo(id); }
-      });
+      (async () => {
+        el.disabled = true;
+        try {
+          const values = {};
+          for (const f of TYPES[type].fields) {
+            if (BILINGUAL.includes(f)) Object.assign(values, await readBi("adm-f", f));
+            else values[f] = clean(document.getElementById("adm-f-" + f).value);
+          }
+          if (!values[TYPES[type].main]) { toast(tx("fill")); return; }
+          if (type === "events" && !values.date) { toast(t("fillRequired")); return; }
+          if (type === "events") {
+            const repeatSet = Repeat.read(values.date);
+            if (!repeatSet) return;
+            const joinSet = readJoin();
+            if (!joinSet) return;
+            Object.assign(values, repeatSet, joinSet);
+          }
+          if (type === "departments" && !values.icon) values.icon = "⭐";
+          if (type === "homeGroups" || type === "events") rememberAddress(values.location || values.address);
+          await run(type, async () => {
+            await write(type, (items) => {
+              if (id) return items.map((x) => (x.id === id ? Object.assign({}, x, values) : x));
+              const item = Object.assign({ id: Data.uid(type.slice(0, 4)) }, values);
+              if (type === "announcements") item.date = new Date().toISOString().slice(0, 10);
+              return items.concat(item);
+            });
+            if (type === "departments" && id) { await dropLabel(id); await Dept.dropInfo(id); }
+          });
+        } finally {
+          el.disabled = false;
+        }
+      })();
     }
   });
 

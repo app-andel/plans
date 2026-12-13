@@ -120,14 +120,16 @@ const Dept = (function () {
   }
 
   async function saveEvent(id) {
-    const title = readBi("ce", "title");
+    const title = await readBi("ce", "title");
     const date = val("ce-date"), time = val("ce-time"), department = val("ce-dept");
     if (!title.title || !date || !time) { toast(t("fillRequired")); return false; }
     if (!canManage(department)) return false;
     const repeatSet = Repeat.read(date);
     const joinSet = repeatSet && readJoin();
     if (!joinSet) return false;
-    const item = Object.assign({}, title, readBi("ce", "location"), readBi("ce", "description"),
+    const locationBi = await readBi("ce", "location");
+    rememberAddress(locationBi.location);
+    const item = Object.assign({}, title, locationBi, await readBi("ce", "description"),
       repeatSet, joinSet, { date, time, department, visibility: val("ce-visibility") });
     if (cloudOn()) {
       if (id) await ref("deptEvents").doc(id).set(item);
@@ -203,7 +205,7 @@ const Dept = (function () {
   }
 
   async function saveDept(deptId) {
-    const name = readBi("dp", "name"), description = readBi("dp", "description");
+    const name = await readBi("dp", "name"), description = await readBi("dp", "description");
     if (!name.name) { toast(t("fillRequired")); return false; }
     if (!canManage(deptId)) return false;
     const item = Object.assign({}, name, description, { icon: val("dp-icon") || "⭐" });

@@ -7,6 +7,7 @@ service cloud.firestore {
     function mdoc(cid, uid) { return /databases/$(database)/documents/communities/$(cid)/members/$(uid); }
     function idoc(cid, id) { return /databases/$(database)/documents/communities/$(cid)/invites/$(id); }
     function lrdoc(cid, id) { return /databases/$(database)/documents/communities/$(cid)/leaderRequests/$(id); }
+    function aedoc(cid, email) { return /databases/$(database)/documents/communities/$(cid)/allowedEmails/$(email); }
 
     function isMember(cid) { return signedIn() && exists(mdoc(cid, request.auth.uid)); }
     function myRole(cid) { return get(mdoc(cid, request.auth.uid)).data.role; }
@@ -161,6 +162,17 @@ service cloud.firestore {
                 && isOwner(cid) && request.resource.data.departments == [])
           );
 
+        // Email заранее разрешён (через Google-вход): доступ открывается сразу,
+        // роль и отдел человек подделать не может — они берутся из allowedEmails.
+        allow create: if signedIn() && uid == request.auth.uid
+          && request.auth.token.email != null
+          && request.resource.data.email == request.auth.token.email.lower()
+          && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'departments', 'unavailable', 'joinedAt'])
+          && request.resource.data.unavailable == []
+          && exists(aedoc(cid, request.auth.token.email.lower()))
+          && get(aedoc(cid, request.auth.token.email.lower())).data.role == request.resource.data.role
+          && get(aedoc(cid, request.auth.token.email.lower())).data.departments == request.resource.data.departments;
+
         // Сам о себе — только имя и недоступные даты, роль менять нельзя
         allow update: if signedIn() && uid == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'unavailable']);
@@ -214,6 +226,30 @@ service cloud.firestore {
         allow read: if isAdminLevel(cid) || (signedIn() && request.auth.uid == resource.data.uid);
         allow delete: if isAdminLevel(cid) || (signedIn() && request.auth.uid == resource.data.uid);
         allow update: if false;
+      }
+
+      // Список заранее разрешённых email (дублируется в Google Таблице функциями из push-backend).
+      // Если email здесь есть — Google-вход сразу открывает доступ с указанной ролью/отделом.
+      match /allowedEmails/{email} {
+        allow get: if isAdminLevel(cid) || (signedIn() && request.auth.token.email.lower() == email);
+        allow list: if isAdminLevel(cid);
+        allow create, update: if (
+            isAdminLevel(cid) && email == email.lower()
+            && request.resource.data.keys().hasOnly(['role', 'departments', 'addedBy', 'addedAt', 'claimedUid', 'claimedAt', 'source'])
+            && (
+              (request.resource.data.role in ['member', 'volunteer'] && request.resource.data.departments == [])
+              || (request.resource.data.role == 'leader'
+                  && request.resource.data.departments.size() == 1
+                  && request.resource.data.departments[0] is string)
+              || (request.resource.data.role in ['admin', 'secretary', 'pastor', 'presbyter']
+                  && isOwner(cid) && request.resource.data.departments == [])
+            )
+          )
+          // сам человек при входе через Google может лишь отметить, что уже воспользовался приглашением
+          || (signedIn() && request.auth.token.email.lower() == email
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimedUid', 'claimedAt'])
+              && request.resource.data.claimedUid == request.auth.uid);
+        allow delete: if isAdminLevel(cid);
       }
 
       match /invites/{id} {
