@@ -168,10 +168,11 @@ service cloud.firestore {
         allow update: if signedIn() && uid == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'unavailable', 'calendarSync']);
 
-        // В команды отделов людей добавляет администратор (роль при этом не меняется)
+        // В команды отделов и домашние церкви людей добавляет администратор, руководителей домашних церквей назначает он же (роль не меняется)
         allow update: if isAdminLevel(cid)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['teams'])
-          && request.resource.data.teams is list && request.resource.data.teams.size() <= 20;
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['teams', 'groupLeads'])
+          && request.resource.data.get('teams', []) is list && request.resource.data.get('teams', []).size() <= 20
+          && request.resource.data.get('groupLeads', []) is list && request.resource.data.get('groupLeads', []).size() <= 20;
 
         // Смена ролей другими
         allow update: if isManager(cid) && uid != request.auth.uid
@@ -197,7 +198,12 @@ service cloud.firestore {
           return myRole(cid) == 'leader' && exists(mdoc(cid, uid))
             && get(mdoc(cid, uid)).data.get('teams', []).hasAny(get(mdoc(cid, request.auth.uid)).data.departments);
         }
-        allow get: if isMember(cid) && (uid == request.auth.uid || isAdminLevel(cid) || teamLead());
+        // руководитель домашней церкви (поле groupLeads) видит контакты её участников
+        function groupLead() {
+          return myRole(cid) != 'member' && exists(mdoc(cid, uid))
+            && get(mdoc(cid, uid)).data.get('teams', []).hasAny(get(mdoc(cid, request.auth.uid)).data.get('groupLeads', []));
+        }
+        allow get: if isMember(cid) && (uid == request.auth.uid || isAdminLevel(cid) || teamLead() || groupLead());
         allow create, update: if isMember(cid) && uid == request.auth.uid
           && request.resource.data.keys().hasOnly(['phone', 'telegram'])
           && request.resource.data.phone is string && request.resource.data.phone.size() <= 30

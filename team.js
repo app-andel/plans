@@ -13,6 +13,8 @@ const Team = (function () {
       only: "Список команды видят руководитель отдела и администраторы.", call: "Позвонить", mail: "Письмо", noPhone: "Телефон и Telegram пока не указаны.",
       loading: "Загружаю контакты…", failed: "Не удалось загрузить контакты.", away: "Не сможет:",
       structure: "Структура отделов", myTeam: "Моя команда", leaders: "Руководитель", noLeader: "руководителя нет", people: "чел.", noDepts: "Отделов пока нет.",
+      homeChurches: "Домашние церкви", depts: "Отделы", noGroups: "Домашних церквей пока нет. Они добавляются в админ-панели.",
+      addLead: "Добавить руководителя", addLeadTitle: "Кого назначить руководителем", makeLead: "Назначить руководителем", dropLead: "Снять с руководства", noOne: "Никого нет.",
     },
     ua: {
       team: "Команда", empty: "У команді поки нікого.", add: "Додати людину", addTitle: "Кого додати", nobody: "Усі учасники вже в команді.",
@@ -20,6 +22,8 @@ const Team = (function () {
       only: "Список команди бачать керівник відділу та адміністратори.", call: "Подзвонити", mail: "Лист", noPhone: "Телефон і Telegram ще не вказані.",
       loading: "Завантажую контакти…", failed: "Не вдалося завантажити контакти.", away: "Не зможе:",
       structure: "Структура відділів", myTeam: "Моя команда", leaders: "Керівник", noLeader: "керівника немає", people: "осіб", noDepts: "Відділів поки немає.",
+      homeChurches: "Домашні церкви", depts: "Відділи", noGroups: "Домашніх церков поки немає. Вони додаються в адмін-панелі.",
+      addLead: "Додати керівника", addLeadTitle: "Кого призначити керівником", makeLead: "Призначити керівником", dropLead: "Зняти з керівництва", noOne: "Нікого немає.",
     },
   };
   const tx = (k) => L[lang()][k];
@@ -53,7 +57,16 @@ const Team = (function () {
 
   /* ---- экран команды ---- */
   const byName = (a, b) => String(a.name).localeCompare(String(b.name));
-  const leads = (m, dep) => m.role === "leader" && (m.departments || []).includes(dep);
+  // «dep» — это id отдела или id домашней церкви. Руководитель отдела: роль leader + departments.
+  // Руководитель домашней церкви: id в поле groupLeads, участник: id в поле teams.
+  const isGroup = (id) => (Data.get().homeGroups || []).some((g) => g.id === id);
+  const leads = (m, dep) => isGroup(dep) ? (m.groupLeads || []).includes(dep) : m.role === "leader" && (m.departments || []).includes(dep);
+  function canSee(id) {
+    const me = Cloud.S.member;
+    if (!me) return false;
+    if (!isGroup(id)) return Dept.canManage(id);
+    return isAdminUser() || (me.role !== "member" && (me.groupLeads || []).includes(id));
+  }
   const inTeam = (m, dep) => (m.teams || []).includes(dep);
   const people = (dep) => Cloud.S.members.filter((m) => leads(m, dep) || inTeam(m, dep))
     .sort((a, b) => leads(b, dep) - leads(a, dep) || byName(a, b));
@@ -90,37 +103,45 @@ const Team = (function () {
         <p class="pf-note tm-email">${escapeHtml(m.email)}</p>
         ${away ? `<p class="pf-note">${tx("away")} ${away}</p>` : ""}
         ${actions(m)}
+        ${isAdminUser() && isGroup(dep) ? (leads(m, dep)
+          ? `<button type="button" class="tm-remove" data-action="tm-lead-off" data-uid="${escapeHtml(m.id)}" data-dept="${escapeHtml(dep)}">${tx("dropLead")}</button>`
+          : `<button type="button" class="btn btn-ghost btn-full" data-action="tm-lead-on" data-uid="${escapeHtml(m.id)}" data-dept="${escapeHtml(dep)}">${tx("makeLead")}</button>`) : ""}
         ${isAdminUser() && inTeam(m, dep) ? `<button type="button" class="tm-remove" data-action="tm-remove" data-uid="${escapeHtml(m.id)}" data-dept="${escapeHtml(dep)}">${tx("remove")}</button>` : ""}
       </div>` : ""}
     </div>`;
   }
 
   function view(dep) {
-    if (!Cloud.S.member || !Dept.canManage(dep)) return `<p class="empty-note">${tx("only")}</p>`;
+    if (!canSee(dep)) return `<p class="empty-note">${tx("only")}</p>`;
     const list = people(dep);
     return `
-      ${isAdminUser() ? `<button type="button" class="btn btn-primary btn-full" data-action="tm-add" data-dept="${escapeHtml(dep)}">${tx("add")}</button>` : ""}
+      ${isAdminUser() && isGroup(dep) ? `<button type="button" class="btn btn-primary btn-full" data-action="tm-lead-add" data-dept="${escapeHtml(dep)}">${tx("addLead")}</button>` : ""}
+      ${isAdminUser() ? `<button type="button" class="btn ${isGroup(dep) ? "btn-ghost" : "btn-primary"} btn-full" data-action="tm-add" data-dept="${escapeHtml(dep)}">${tx("add")}</button>` : ""}
       ${list.length ? `<div class="card pf"><p class="pf-group-title">${tx("team")}: ${list.length}</p><div>${list.map((m) => person(m, dep)).join("")}</div></div>` : `<p class="empty-note">${tx("empty")}</p>`}`;
   }
 
   /* ---- вкладка «Команда» внизу: руководитель видит свою команду, администратор — все отделы ---- */
   function tab() {
     if (!Cloud.S.member) return `<p class="empty-note">${tx("only")}</p>`;
-    const deps = Dept.manageable().map(shown);
     const admin = isAdminUser();
+    const deps = Dept.manageable().map(shown).map((d) => ({ id: d.id, icon: d.icon, name: d.name, extra: "" }));
+    const groups = (Data.get().homeGroups || []).filter((g) => canSee(g.id)).map((g) => ({
+      id: g.id, icon: "🏠", name: loc(g, "district") || g.id, extra: [loc(g, "day"), g.time].filter(Boolean).join(", "),
+    }));
+    const all = deps.concat(groups);
     const title = `<h2 class="section-title">${admin ? tx("structure") : tx("myTeam")}</h2>`;
-    if (!deps.length) return title + `<p class="empty-note">${admin ? tx("noDepts") : tx("empty")}</p>`;
+    if (!all.length) return title + `<p class="empty-note">${admin ? tx("noDepts") : tx("empty")}</p>`;
 
-    // у руководителя один отдел — сразу показываем команду
-    if (!admin && deps.length === 1) {
-      const d = deps[0];
+    // у руководителя только одна команда — сразу показываем её
+    if (!admin && all.length === 1) {
+      const d = all[0];
       return `${title}<div class="tm-dept-title"><span class="dept-icon">${d.icon}</span><h3 class="dept-link-title">${escapeHtml(d.name)}</h3></div>${view(d.id)}`;
     }
 
-    return title + `<div class="stack">${deps.map((d) => {
+    const card = (d) => {
       const isOpen = openDept === d.id;
       const heads = Cloud.S.members.filter((m) => leads(m, d.id)).map((m) => m.name).sort();
-      const sub = `${heads.length ? tx("leaders") + ": " + heads.map(escapeHtml).join(", ") : tx("noLeader")} · ${people(d.id).length} ${tx("people")}`;
+      const sub = [d.extra, heads.length ? tx("leaders") + ": " + heads.map(escapeHtml).join(", ") : tx("noLeader"), `${people(d.id).length} ${tx("people")}`].filter(Boolean).join(" · ");
       return `<div>
         <div class="card pf tm-dept-head"><button type="button" class="pf-row" data-action="tm-dept" data-dept="${escapeHtml(d.id)}" aria-expanded="${isOpen}">
           <span class="dept-icon">${d.icon}</span>
@@ -128,20 +149,29 @@ const Team = (function () {
         </button></div>
         ${isOpen ? `<div class="tm-dept-body">${view(d.id)}</div>` : ""}
       </div>`;
-    }).join("")}</div>`;
+    };
+    const section = (label, list, emptyText) => `${label ? `<h3 class="section-subtitle">${label}</h3>` : ""}${list.length ? `<div class="stack">${list.map(card).join("")}</div>` : emptyText ? `<p class="empty-note">${emptyText}</p>` : ""}`;
+    const labeled = admin || (deps.length && groups.length);
+    return title
+      + section(labeled ? tx("depts") : "", deps, admin ? tx("noDepts") : "")
+      + section(labeled ? tx("homeChurches") : "", groups, admin ? tx("noGroups") : "");
   }
 
   /* ---- добавить и убрать (администратор) ---- */
-  function openAdd(dep) {
-    const rest = Cloud.S.members.filter((m) => !inTeam(m, dep) && !leads(m, dep)).sort(byName);
+  function openAdd(dep, asLead) {
+    const rest = Cloud.S.members.filter((m) => asLead ? !leads(m, dep) : !inTeam(m, dep) && !leads(m, dep)).sort(byName);
     openModal(`
-      <h2 class="modal-title">${tx("addTitle")}</h2>
+      <h2 class="modal-title">${tx(asLead ? "addLeadTitle" : "addTitle")}</h2>
       ${rest.length ? `<div class="card pf">${rest.map((m) => `<div class="pf-item">
-        <button type="button" class="pf-row" data-action="tm-pick" data-uid="${escapeHtml(m.id)}" data-dept="${escapeHtml(dep)}">
+        <button type="button" class="pf-row" data-action="${asLead ? "tm-pick-lead" : "tm-pick"}" data-uid="${escapeHtml(m.id)}" data-dept="${escapeHtml(dep)}">
           <span class="tm-avatar">${escapeHtml(String(m.name || "?").charAt(0))}</span>
           <span class="pf-label">${escapeHtml(m.name)}<span class="tm-sub">${escapeHtml(m.email)}</span></span>
           <span class="tm-plus">+</span>
         </button></div>`).join("")}</div>` : `<p class="empty-note">${tx("nobody")}</p>`}`);
+  }
+  function setLead(uid, dep, add) {
+    const field = firebase.firestore.FieldValue;
+    return firebase.firestore().doc(`${path()}/members/${uid}`).update({ groupLeads: add ? field.arrayUnion(dep) : field.arrayRemove(dep) });
   }
   function setTeam(uid, dep, add) {
     const field = firebase.firestore.FieldValue;
@@ -163,6 +193,17 @@ const Team = (function () {
         render();
       } else if (action === "tm-add") {
         if (isAdminUser()) openAdd(dept);
+      } else if (action === "tm-lead-add") {
+        if (isAdminUser()) openAdd(dept, true);
+      } else if (action === "tm-pick-lead") {
+        el.disabled = true;
+        await setLead(uid, dept, true);
+        toast(tx("added"));
+        openAdd(dept, true);
+      } else if (action === "tm-lead-on") {
+        if (isAdminUser()) await setLead(uid, dept, true);
+      } else if (action === "tm-lead-off") {
+        if (isAdminUser() && confirm(tx("dropLead") + "?")) await setLead(uid, dept, false);
       } else if (action === "tm-pick") {
         el.disabled = true;
         await setTeam(uid, dept, true);

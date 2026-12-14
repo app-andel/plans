@@ -1299,7 +1299,9 @@ function render() {
   Gcal.check();
 
   // руководитель и администратор: вместо «Профиль» внизу кнопка «Команда» (профиль открывает кружок сверху)
-  const showTeam = cloudOn() && isSignedIn() && (currentUser().role === "leader" || isAdminUser());
+  const me = cloudOn() ? Cloud.S.member : null;
+  const leadsGroup = !!(me && me.role !== "member" && (me.groupLeads || []).length);
+  const showTeam = cloudOn() && isSignedIn() && (currentUser().role === "leader" || isAdminUser() || leadsGroup);
   document.querySelector('.nav-btn[data-tab="team"]').hidden = !showTeam;
   document.querySelector('.nav-btn[data-tab="profile"]').hidden = showTeam;
   if (AppState.tab === "team" && !showTeam) AppState.tab = "home";
