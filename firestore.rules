@@ -176,6 +176,14 @@ service cloud.firestore {
           && request.resource.data.get('teams', []) is list && request.resource.data.get('teams', []).size() <= 20
           && request.resource.data.get('groupLeads', []) is list && request.resource.data.get('groupLeads', []).size() <= 20;
 
+        // Имя участника могут исправить те же, кто может менять его роль
+        allow update: if isManager(cid) && uid != request.auth.uid
+          && resource.data.role != 'owner'
+          && (isOwner(cid) || resource.data.role in ['member', 'volunteer', 'leader'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 130;
+
         // Смена ролей другими
         allow update: if isManager(cid) && uid != request.auth.uid
           && resource.data.role != 'owner'

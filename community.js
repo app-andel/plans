@@ -31,7 +31,7 @@ const Cloud = (function () {
       wait_rejected: "Заявку отклонили. Если это ошибка, свяжитесь с администратором или отправьте заявку снова.",
       createTitle: "Создать общину", namePh: "Название общины", create: "Создать",
       rename: "Переименовать", save: "Сохранить", yourName: "Ваше имя",
-      members: "Участники", remove: "Удалить", leave: "Выйти из общины", confirmRemove: "Удалить участника из общины?", confirmLeave: "Выйти из общины?",
+      members: "Участники", editMember: "Редактировать", cancel: "Отмена", memberMenu: "Действия", remove: "Удалить", leave: "Выйти из общины", confirmRemove: "Удалить участника из общины?", confirmLeave: "Выйти из общины?",
       leaderReqs: "Заявки на руководителя отдела", becomeLeader: "Стать руководителем отдела",
       chooseDept: "Выберите отдел", sendReq: "Подать заявку", reqSent: "Заявка отправлена секретарю и администратору",
       secretary: "Секретарь", administrator: "Администратор", approve: "Подтвердить", reject: "Отклонить",
@@ -54,7 +54,7 @@ const Cloud = (function () {
       wait_rejected: "Заявку відхилили. Якщо це помилка, зв'яжіться з адміністратором або надішліть заявку знову.",
       createTitle: "Створити громаду", namePh: "Назва громади", create: "Створити",
       rename: "Перейменувати", save: "Зберегти", yourName: "Ваше ім'я",
-      members: "Учасники", remove: "Видалити", leave: "Вийти з громади", confirmRemove: "Видалити учасника з громади?", confirmLeave: "Вийти з громади?",
+      members: "Учасники", editMember: "Редагувати", cancel: "Скасувати", memberMenu: "Дії", remove: "Видалити", leave: "Вийти з громади", confirmRemove: "Видалити учасника з громади?", confirmLeave: "Вийти з громади?",
       leaderReqs: "Заявки на керівника відділу", becomeLeader: "Стати керівником відділу",
       chooseDept: "Оберіть відділ", sendReq: "Подати заявку", reqSent: "Заявку надіслано секретарю та адміністратору",
       secretary: "Секретар", administrator: "Адміністратор", approve: "Підтвердити", reject: "Відхилити",
@@ -331,6 +331,7 @@ const Cloud = (function () {
   /* ---------------- Действия ---------------- */
   const api = {
     renameCommunity(name) { return db.doc("communities/" + S.community.id).update({ name }); },
+    setName(uid, name) { return db.doc(`communities/${S.community.id}/members/${uid}`).update({ name }); },
     setRole(uid, role) { return db.doc(`communities/${S.community.id}/members/${uid}`).update({ role, departments: [] }); },
     async removeMember(uid) {
       const me = auth.currentUser.uid;
@@ -397,18 +398,43 @@ const Cloud = (function () {
     if (myRole() === "member") return `<p class="hint-text">${c("community")}: ${S.community ? esc(S.community.name) : "…"}</p>${leave}`;
     return `
       <h3 class="section-subtitle">${c("members")} (${S.members.length})</h3>
-      ${S.members.map((m) => `
-        <div class="card">
-          <p class="task-title">${esc(m.name)} <span class="role-pill">${c("role_" + m.role)}</span></p>
-          <p class="task-sub">${esc(m.email)}</p>
-          ${canEdit(m) ? `
-            <div class="row-buttons">
-              <select class="input" data-cm-role="${m.id}" aria-label="${c("changeRole")}">${roleOptions(m)}</select>
-              <button class="btn btn-ghost btn-sm" data-action="cm-remove" data-uid="${m.id}">${c("remove")}</button>
-            </div>` : ""}
-        </div>`).join("")}
+      <div class="card ml-list">${S.members.map(memberRow).join("")}</div>
       ${leave}
     `;
+  }
+
+  function memberRow(m) {
+    return `
+      <div class="ml-row">
+        <span class="tm-avatar">${esc(Array.from(String(m.name || m.email || "?"))[0].toUpperCase())}</span>
+        <div class="ml-who">
+          <span class="ml-name">${esc(m.name)}</span>
+          <span class="tm-sub">${esc(m.email)}</span>
+          <span class="role-pill">${c("role_" + m.role)}</span>
+        </div>
+        ${canEdit(m) ? `
+          <details class="ml-menu">
+            <summary aria-label="${c("memberMenu")}: ${esc(m.name)}">⋮</summary>
+            <div class="ml-pop">
+              <button type="button" data-action="cm-edit-member" data-uid="${esc(m.id)}">${c("editMember")}</button>
+              <button type="button" class="ml-danger" data-action="cm-remove" data-uid="${esc(m.id)}">${c("remove")}</button>
+            </div>
+          </details>` : ""}
+      </div>`;
+  }
+
+  function openMemberEditor(uid) {
+    const m = S.members.find((x) => x.id === uid);
+    if (!m || !canEdit(m)) return;
+    openModal(`
+      <h2 class="modal-title">${c("editMember")}</h2>
+      <p class="hint-text">${esc(m.email)}</p>
+      <div class="form-stack">
+        <input class="input" id="cm-m-name" maxlength="120" value="${esc(m.name)}" aria-label="${c("yourName")}">
+        <select class="input" id="cm-m-role" aria-label="${c("changeRole")}">${roleOptions(m)}</select>
+        <button class="btn btn-primary btn-full" data-action="cm-save-member" data-uid="${esc(m.id)}">${c("save")}</button>
+        <button class="btn btn-ghost btn-full" data-action="cm-open-settings">${c("cancel")}</button>
+      </div>`);
   }
 
   function renderLeaderRequests() {
@@ -547,6 +573,19 @@ const Cloud = (function () {
       case "cm-remove":
         if (confirm(c("confirmRemove"))) run(() => api.removeMember(el.dataset.uid));
         break;
+      case "cm-edit-member": openMemberEditor(el.dataset.uid); break;
+      case "cm-save-member": {
+        const uid = el.dataset.uid, m = S.members.find((x) => x.id === uid);
+        const name = val("cm-m-name"), role = val("cm-m-role");
+        if (!m) return;
+        if (!name) { toast(c("fillName")); return; }
+        run(async () => {
+          if (name !== m.name) await api.setName(uid, name);
+          if (role && role !== m.role) await api.setRole(uid, role);
+          openCommunitySettings();
+        }, c("saved"));
+        break;
+      }
       case "cm-leave":
         if (confirm(c("confirmLeave"))) run(() => api.removeMember(S.user.uid));
         break;
@@ -565,10 +604,9 @@ const Cloud = (function () {
     }
   });
 
-  document.addEventListener("change", function (ev) {
-    const sel = ev.target.closest("[data-cm-role]");
-    if (!sel || !enabled) return;
-    run(() => api.setRole(sel.dataset.cmRole, sel.value), c("saved"));
+  // открыто только одно меню участника; нажатие мимо закрывает его
+  document.addEventListener("click", function (ev) {
+    document.querySelectorAll(".ml-menu[open]").forEach((d) => { if (!d.contains(ev.target)) d.open = false; });
   });
 
   document.addEventListener("DOMContentLoaded", init);
