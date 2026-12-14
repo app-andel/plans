@@ -121,13 +121,35 @@ const Team = (function () {
   }
 
   /* ---- вкладка «Команда» внизу: руководитель видит свою команду, администратор — все отделы ---- */
+  function card(d) {
+    const isOpen = openDept === d.id;
+    const heads = Cloud.S.members.filter((m) => leads(m, d.id)).map((m) => m.name).sort();
+    const sub = [d.extra, heads.length ? tx("leaders") + ": " + heads.map(escapeHtml).join(", ") : tx("noLeader"), `${people(d.id).length} ${tx("people")}`].filter(Boolean).join(" · ");
+    return `<div>
+      <div class="card pf tm-dept-head"><button type="button" class="pf-row" data-action="tm-dept" data-dept="${escapeHtml(d.id)}" aria-expanded="${isOpen}">
+        <span class="dept-icon">${d.icon}</span>
+        <span class="pf-label">${escapeHtml(d.name)}<span class="tm-sub">${sub}</span></span>${Profile.chevron}
+      </button></div>
+      ${isOpen ? `<div class="tm-dept-body">${view(d.id)}</div>` : ""}
+    </div>`;
+  }
+  function groupItems() {
+    return (Data.get().homeGroups || []).filter((g) => canSee(g.id)).map((g) => ({
+      id: g.id, icon: "🏠", name: loc(g, "district") || g.id, extra: [loc(g, "day"), g.time].filter(Boolean).join(", "),
+    }));
+  }
+  // вкладка «Команда» внутри отдела «Домашние церкви»: список церквей, у каждой руководители и участники
+  function groupsView() {
+    const list = groupItems();
+    if (!Cloud.S.member || !list.length) return `<p class="empty-note">${isAdminUser() ? tx("noGroups") : tx("only")}</p>`;
+    return `<div class="tm-dept-body">${list.map(card).join("")}</div>`;
+  }
+
   function tab() {
     if (!Cloud.S.member) return `<p class="empty-note">${tx("only")}</p>`;
     const admin = isAdminUser();
     const deps = Dept.manageable().map(shown).map((d) => ({ id: d.id, icon: d.icon, name: d.name, extra: "" }));
-    const groups = (Data.get().homeGroups || []).filter((g) => canSee(g.id)).map((g) => ({
-      id: g.id, icon: "🏠", name: loc(g, "district") || g.id, extra: [loc(g, "day"), g.time].filter(Boolean).join(", "),
-    }));
+    const groups = groupItems();
     const all = deps.concat(groups);
     const title = `<h2 class="section-title">${admin ? tx("structure") : tx("myTeam")}</h2>`;
     if (!all.length) return title + `<p class="empty-note">${admin ? tx("noDepts") : tx("empty")}</p>`;
@@ -138,18 +160,6 @@ const Team = (function () {
       return `${title}<div class="tm-dept-title"><span class="dept-icon">${d.icon}</span><h3 class="dept-link-title">${escapeHtml(d.name)}</h3></div>${view(d.id)}`;
     }
 
-    const card = (d) => {
-      const isOpen = openDept === d.id;
-      const heads = Cloud.S.members.filter((m) => leads(m, d.id)).map((m) => m.name).sort();
-      const sub = [d.extra, heads.length ? tx("leaders") + ": " + heads.map(escapeHtml).join(", ") : tx("noLeader"), `${people(d.id).length} ${tx("people")}`].filter(Boolean).join(" · ");
-      return `<div>
-        <div class="card pf tm-dept-head"><button type="button" class="pf-row" data-action="tm-dept" data-dept="${escapeHtml(d.id)}" aria-expanded="${isOpen}">
-          <span class="dept-icon">${d.icon}</span>
-          <span class="pf-label">${escapeHtml(d.name)}<span class="tm-sub">${sub}</span></span>${Profile.chevron}
-        </button></div>
-        ${isOpen ? `<div class="tm-dept-body">${view(d.id)}</div>` : ""}
-      </div>`;
-    };
     const section = (label, list, emptyText) => `${label ? `<h3 class="section-subtitle">${label}</h3>` : ""}${list.length ? `<div class="stack">${list.map(card).join("")}</div>` : emptyText ? `<p class="empty-note">${emptyText}</p>` : ""}`;
     // все домашние церкви — одним блоком: раскрыл, увидел список, нажал на нужную — руководители и участники
     const groupsBlock = () => {
@@ -229,5 +239,5 @@ const Team = (function () {
     } catch (e) { console.warn(e); el.disabled = false; toast(e.message); }
   });
 
-  return { view, tab, contact, saveOwn };
+  return { view, tab, groupsView, contact, saveOwn };
 })();

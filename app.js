@@ -67,6 +67,8 @@ const I18N = {
     remindUnanswered: "Напомнить тем, кто не ответил",
     homeGroups: "Домашние церкви",
     homeGroupsCatalog: "Каталог домашних групп",
+    homeGroupsAbout: "Малые группы по районам города для общения и изучения Слова.",
+    tabCatalog: "Каталог",
     district: "Район",
     dayOfWeek: "День недели",
     joinGroup: "Записаться в группу",
@@ -220,6 +222,8 @@ const I18N = {
     remindUnanswered: "Нагадати тим, хто не відповів",
     homeGroups: "Домашні церкви",
     homeGroupsCatalog: "Каталог домашніх груп",
+    homeGroupsAbout: "Малі групи за районами міста для спілкування та вивчення Слова.",
+    tabCatalog: "Каталог",
     district: "Район",
     dayOfWeek: "День тижня",
     joinGroup: "Записатися до групи",
@@ -774,8 +778,13 @@ function formatDateParts(dateStr) {
 // блок с названием, которое задал основатель (только для показа)
 function shown(dep) {
   if (!dep) return dep;
-  if (cloudOn()) return Cloud.dept(dep);
-  return Object.assign({}, dep, { name: loc(dep, "name"), description: loc(dep, "description") });
+  const s = cloudOn() ? Cloud.dept(dep) : Object.assign({}, dep, { name: loc(dep, "name"), description: loc(dep, "description") });
+  // «Домашние церкви» — обычный отдел; если название и описание не меняли, показываем их на языке приложения
+  if (dep.id === "homegroups") {
+    if (s.name === loc(dep, "name")) s.name = t("homeGroups");
+    if (s.description === loc(dep, "description")) s.description = t("homeGroupsAbout");
+  }
+  return s;
 }
 
 function deptById(id) {
@@ -998,16 +1007,8 @@ function renderEventCard(e) {
 function renderDepartmentsList() {
   const d = Data.get();
   return `
-    <div class="card homegroups-link" data-action="open-homegroups">
-      <span class="dept-icon">🏠</span>
-      <div class="dept-link-main">
-        <p class="dept-link-title">${t("homeGroups")}</p>
-        <p class="dept-link-sub">${t("homeGroupsCatalog")}</p>
-      </div>
-      <span class="chev">›</span>
-    </div>
     <div class="stack">
-      ${d.departments.filter((dep) => dep.id !== "homegroups").map(shown).map((dep) => `
+      ${d.departments.map(shown).map((dep) => `
         <div class="card dept-list-card" data-action="open-department" data-dept="${dep.id}">
           <span class="dept-icon">${dep.icon}</span>
           <div class="dept-link-main">
@@ -1025,8 +1026,6 @@ function renderDepartmentsList() {
 function renderHomeGroups() {
   const d = Data.get();
   return `
-    <button class="btn btn-ghost" data-action="back-to-departments">‹ ${t("departmentsTitle")}</button>
-    <h2 class="section-title">${t("homeGroupsCatalog")}</h2>
     <div class="stack">
       ${d.homeGroups.map((g) => `
         <div class="card">
@@ -1063,11 +1062,13 @@ function renderDepartmentDetail(deptId) {
     ${Dept.editButton(dep.id)}
 
     <div class="subtab-switch">
+      ${dep.id === "homegroups" ? `<button class="switch-btn ${sub === "catalog" ? "active" : ""}" data-action="set-dept-subtab" data-sub="catalog">${t("tabCatalog")}</button>` : ""}
       <button class="switch-btn ${sub === "schedule" ? "active" : ""}" data-action="set-dept-subtab" data-sub="schedule">${t("tabSchedule")}</button>
       <button class="switch-btn ${sub === "chat" ? "active" : ""}" data-action="set-dept-subtab" data-sub="chat">${t("tabChat")}</button>
       <button class="switch-btn ${sub === "team" ? "active" : ""}" data-action="set-dept-subtab" data-sub="team">${t("tabTeam")}</button>
     </div>
 
+    ${sub === "catalog" && dep.id === "homegroups" ? renderHomeGroups() : ""}
     ${sub === "schedule" ? renderDeptSchedule(dep) : ""}
     ${sub === "chat" ? renderDeptChat(dep) : ""}
     ${sub === "team" ? renderDeptTeam(dep) : ""}
@@ -1145,7 +1146,7 @@ function renderDeptChat(dep) {
 }
 
 function renderDeptTeam(dep) {
-  if (cloudOn()) return Team.view(dep.id);
+  if (cloudOn()) return dep.id === "homegroups" ? Team.groupsView() : Team.view(dep.id);
   const apps = dep.applications || [];
   const isLeaderHere = Dept.canManage(dep.id);
   return `
@@ -1318,8 +1319,7 @@ function render() {
   if (AppState.tab === "home") main.innerHTML = renderHome();
   else if (AppState.tab === "calendar") main.innerHTML = renderCalendar();
   else if (AppState.tab === "departments") {
-    if (AppState.activeDepartment === "homegroups") main.innerHTML = renderHomeGroups();
-    else if (AppState.activeDepartment) main.innerHTML = renderDepartmentDetail(AppState.activeDepartment);
+    if (AppState.activeDepartment) main.innerHTML = renderDepartmentDetail(AppState.activeDepartment);
     else main.innerHTML = renderDepartmentsList();
   } else if (AppState.tab === "team") main.innerHTML = Team.tab();
   else if (AppState.tab === "profile") main.innerHTML = renderProfile();
@@ -1443,12 +1443,13 @@ document.addEventListener("click", function (ev) {
 
     case "open-department":
       AppState.activeDepartment = target.dataset.dept;
-      AppState.deptSubtab = "schedule";
+      AppState.deptSubtab = target.dataset.dept === "homegroups" ? "catalog" : "schedule";
       render();
       break;
 
     case "open-homegroups":
       AppState.activeDepartment = "homegroups";
+      AppState.deptSubtab = "catalog";
       render();
       break;
 
