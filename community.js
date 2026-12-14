@@ -337,6 +337,11 @@ const Cloud = (function () {
       S.profile = Object.assign({}, S.profile, { name });
       if (S.member) await db.doc(`communities/${S.community.id}/members/${uid}`).update({ name });
     },
+    // личные даты лежат в users/{uid}: по правилам их читает только сам человек
+    async savePersonal(data) {
+      await db.doc("users/" + auth.currentUser.uid).set(data, { merge: true });
+      S.profile = Object.assign({}, S.profile, data);
+    },
     logout() { return auth.signOut(); },
   };
 
@@ -438,26 +443,7 @@ const Cloud = (function () {
         <button class="btn btn-ghost btn-full" data-action="cm-logout">${c("logout")}</button>`;
     }
 
-    const comm = S.community ? esc(S.community.name) : "…";
-    return `
-      ${msg}
-      <p class="hint-text">${c("community")}: ${comm}</p>
-      <button class="btn btn-ghost btn-full" data-action="cm-open-settings">👥 ${c("communitySettings")}</button>
-      ${Admin.button()}
-      ${Admin.designButton()}
-      <button class="btn btn-ghost btn-full" data-action="cm-logout">${c("logout")}</button>
-    `;
-  }
-
-  // краткая строка изменения имени — вставляется прямо в карточку профиля (app.js),
-  // чтобы не было двух одинаковых "карточек" с именем
-  function renderNameEditor() {
-    if (!S.member) return "";
-    return `
-      <div class="row-buttons">
-        <input class="input" id="cm-my-name" value="${esc(S.member.name)}" aria-label="${c("yourName")}" placeholder="${c("yourName")}">
-        <button class="btn btn-ghost btn-sm" data-action="cm-save-name">${c("save")}</button>
-      </div>`;
+    return ""; // участнику всё показывает profile.js
   }
 
   // отдельная "панель" (модалка): община, заявки, приглашения, безопасность, руководители, участники —
@@ -549,6 +535,7 @@ const Cloud = (function () {
 
   return Object.assign({ enabled, S, uiLabel, dept, withLabels, currentUser, usersList, renderSection, openLogin, CID }, {
     saveUnavailable: api.saveUnavailable, logout: api.logout,
-    labelEditor: renderLabelEditor, openCommunitySettings, nameEditor: renderNameEditor,
+    labelEditor: renderLabelEditor, openCommunitySettings,
+    saveName: api.saveName, savePersonal: api.savePersonal, logoutText: () => c("logout"),
   });
 })();

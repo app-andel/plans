@@ -1225,46 +1225,7 @@ function renderProfile() {
     `;
   }
 
-  const depNames = u.departments.map((id) => shown(deptById(id))?.name).filter(Boolean);
-
-  return `
-    <div class="card profile-card">
-      <div class="profile-avatar">${escapeHtml((u.name || "?").charAt(0))}</div>
-      <div>
-        <p class="profile-name">${escapeHtml(tr(u.name))}</p>
-        <p class="profile-phone">${escapeHtml(u.phone)}</p>
-        <span class="role-pill">${t("role" + u.role.charAt(0).toUpperCase() + u.role.slice(1))}</span>
-      </div>
-    </div>
-    ${cloudOn() ? Cloud.nameEditor() : ""}
-
-    ${depNames.length ? `
-      <h3 class="section-subtitle">${t("myDepartments")}</h3>
-      <div class="chips-row">${depNames.map((n) => `<span class="chip">${escapeHtml(n)}</span>`).join("")}</div>
-    ` : ""}
-
-    ${hasAtLeast("volunteer") ? `
-      <h3 class="section-subtitle">${t("myUnavailable")}</h3>
-      <div class="chips-row">
-        ${(u.unavailable || []).map((dt) => `<span class="chip chip-removable">${formatDateHuman(dt)} <button data-action="remove-unavailable" data-date="${dt}">✕</button></span>`).join("")}
-      </div>
-      <div class="row-buttons">
-        <input type="date" id="unavail-date-input" class="input">
-        <button class="btn btn-sm btn-primary" data-action="add-unavailable">${t("addDate")}</button>
-      </div>
-    ` : ""}
-
-    ${cloudOn() ? Gcal.block() : ""}
-    ${cloudOn() ? Badge.block() : ""}
-
-    ${cloudOn() ? Cloud.renderSection() : ""}
-
-    ${cloudOn() ? "" : Photos.backgroundBlock()}
-
-    ${renderLanguageAndSettings()}
-
-    ${cloudOn() ? "" : `<button class="btn btn-ghost btn-full" data-action="logout">${t("logout")}</button>`}
-  `;
+  return `${Profile.render()}${cloudOn() ? "" : Photos.backgroundBlock()}`;
 }
 
 function renderLanguageAndSettings() {
@@ -1714,27 +1675,6 @@ document.addEventListener("click", function (ev) {
       break;
     }
 
-    case "add-unavailable": {
-      const input = document.getElementById("unavail-date-input");
-      if (!input.value) return;
-      const u = currentUser();
-      u.unavailable = u.unavailable || [];
-      if (!u.unavailable.includes(input.value)) u.unavailable.push(input.value);
-      if (cloudOn()) { Cloud.saveUnavailable(u.unavailable); break; }
-      Data.save();
-      render();
-      break;
-    }
-
-    case "remove-unavailable": {
-      const u = currentUser();
-      u.unavailable = (u.unavailable || []).filter((x) => x !== target.dataset.date);
-      if (cloudOn()) { Cloud.saveUnavailable(u.unavailable); break; }
-      Data.save();
-      render();
-      break;
-    }
-
     case "save-gas-url": {
       if (!isAdminUser()) return;
       const val = document.getElementById("gas-url-input").value.trim();
@@ -1788,6 +1728,7 @@ document.addEventListener("DOMContentLoaded", function () {
   document.querySelectorAll(".nav-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       AppState.tab = btn.dataset.tab;
+      Profile.close();
       if (AppState.tab !== "departments") AppState.activeDepartment = null;
       render();
     });

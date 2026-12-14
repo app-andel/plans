@@ -5,13 +5,13 @@
    ========================================================================= */
 const Admin = (function () {
   const L = {
-    ru: { panel: "⚙️ Админ-панель", departments: "Отделы", events: "События", announcements: "Объявления", homeGroups: "Домашние церкви",
+    ru: { panel: "Админ-панель", departments: "Отделы", events: "События", announcements: "Объявления", homeGroups: "Домашние церкви",
       add: "＋ Добавить", edit: "Изменить", del: "Удалить", sure: "Удалить?", back: "‹ Назад", save: "Сохранить", saved: "Сохранено",
       fail: "Не удалось сохранить", fill: "Заполните название", name: "Название", description: "Описание", icon: "Значок",
       title: "Название", date: "Дата", time: "Время", location: "Место", department: "Отдел", visibility: "Кто видит",
       public: "Все", members: "Только члены", text: "Текст", district: "Район", day: "День", leader: "Руководитель", topic: "Тема", address: "Адрес",
       design: "Дизайн" },
-    ua: { panel: "⚙️ Адмін-панель", departments: "Відділи", events: "Події", announcements: "Оголошення", homeGroups: "Домашні церкви",
+    ua: { panel: "Адмін-панель", departments: "Відділи", events: "Події", announcements: "Оголошення", homeGroups: "Домашні церкви",
       add: "＋ Додати", edit: "Змінити", del: "Видалити", sure: "Видалити?", back: "‹ Назад", save: "Зберегти", saved: "Збережено",
       fail: "Не вдалося зберегти", fill: "Заповніть назву", name: "Назва", description: "Опис", icon: "Значок",
       title: "Назва", date: "Дата", time: "Час", location: "Місце", department: "Відділ", visibility: "Хто бачить",
@@ -93,13 +93,13 @@ const Admin = (function () {
 
   /* ---- интерфейс ---- */
   function button() {
-    return isOwner() ? `<button class="btn btn-primary btn-full" data-action="adm-open">${tx("panel")}</button>` : "";
+    return isOwner() ? Profile.row("sliders", tx("panel"), Profile.chevron, 'data-action="adm-open"') : "";
   }
 
-  // отдельная кнопка для администратора/пастора/пресвитера, у которых нет доступа
+  // отдельный пункт для администратора/пастора/пресвитера, у которых нет доступа
   // к отделам/событиям (это только основатель), но есть право менять названия и фон
   function designButton() {
-    return (canDesign() && !isOwner()) ? `<button class="btn btn-ghost btn-full" data-action="adm-open-design">🎨 ${tx("design")}</button>` : "";
+    return (canDesign() && !isOwner()) ? Profile.row("palette", tx("design"), Profile.chevron, 'data-action="adm-open-design"') : "";
   }
 
   function tabsRow(active) {

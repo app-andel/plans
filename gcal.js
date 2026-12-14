@@ -9,11 +9,11 @@ const Gcal = (function () {
   const L = {
     ru: { title: "Google Календарь", on: "Добавлять события в мой календарь", off: "Отключить календарь",
       hint: "Придёт письмо от Google со ссылкой «Добавить календарь», нажмите её один раз. Дальше события появляются сами. Письмо придёт после обновления у администратора.",
-      enabled: "Включено. Ждите письмо от Google.", disabled: "Отключено", send: "📅 Обновить календари участников",
+      enabled: "Включено. Ждите письмо от Google.", disabled: "Отключено", send: "Обновить календари участников",
       done: "Календари обновлены. Событий: {e}, подписчиков: {p}" },
     ua: { title: "Google Календар", on: "Додавати події в мій календар", off: "Вимкнути календар",
       hint: "Прийде лист від Google з посиланням «Додати календар», натисніть його один раз. Далі події зʼявляються самі. Лист прийде після оновлення в адміністратора.",
-      enabled: "Увімкнено. Чекайте лист від Google.", disabled: "Вимкнено", send: "📅 Оновити календарі учасників",
+      enabled: "Увімкнено. Чекайте лист від Google.", disabled: "Вимкнено", send: "Оновити календарі учасників",
       done: "Календарі оновлено. Подій: {e}, підписників: {p}" },
   };
   const tx = (k) => L[lang()][k];
@@ -29,11 +29,13 @@ const Gcal = (function () {
   function block() {
     if (!ready() || !me()) return "";
     const on = !!me().calendarSync;
-    return `
-      <h3 class="section-subtitle">${tx("title")}</h3>
-      <button class="btn ${on ? "btn-ghost" : "btn-primary"} btn-full" data-action="gc-toggle">${tx(on ? "off" : "on")}</button>
-      <p class="hint-text">${tx("hint")}</p>
-      ${isAdmin() ? `<button class="btn btn-ghost btn-full" data-action="gc-send">${tx("send")}</button>` : ""}`;
+    return `<div class="pf-item">
+      ${Profile.row("sync", tx("title"), `<span class="pf-switch ${on ? "is-on" : ""}"></span>`, `data-action="gc-toggle" role="switch" aria-checked="${on}"`)}
+      <p class="pf-note pf-indent">${tx("hint")}</p>
+    </div>`;
+  }
+  function adminRow() {
+    return ready() && isAdmin() ? Profile.row("calendar", tx("send"), "", 'data-action="gc-send"') : "";
   }
 
   const pad = (n) => String(n).padStart(2, "0");
@@ -137,5 +139,5 @@ const Gcal = (function () {
     } catch (e) { console.warn(e); toast("Календарь: " + e.message); }
   });
 
-  return { block, check };
+  return { block, adminRow, check };
 })();

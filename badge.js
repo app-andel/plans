@@ -7,8 +7,8 @@
    ========================================================================= */
 const Badge = (function () {
   const L = {
-    ru: { title: "Значок на иконке", hint: "Показывать на иконке приложения число новых молитвенных нужд и заявок. Число обновляется, когда вы открываете приложение.", allow: "Разрешить значок", denied: "Значок не разрешён в настройках телефона." },
-    ua: { title: "Значок на іконці", hint: "Показувати на іконці застосунку кількість нових молитовних потреб і заявок. Число оновлюється, коли ви відкриваєте застосунок.", allow: "Дозволити значок", denied: "Значок не дозволено в налаштуваннях телефона." },
+    ru: { title: "Значок на иконке", hint: "Показывать на иконке приложения число новых молитвенных нужд и заявок. Число обновляется, когда вы открываете приложение.", allow: "Включить", denied: "Значок не разрешён в настройках телефона." },
+    ua: { title: "Значок на іконці", hint: "Показувати на іконці застосунку кількість нових молитовних потреб і заявок. Число оновлюється, коли ви відкриваєте застосунок.", allow: "Увімкнути", denied: "Значок не дозволено в налаштуваннях телефона." },
   };
   const tx = (k) => L[lang()][k];
   const supported = () => "setAppBadge" in navigator;
@@ -30,12 +30,11 @@ const Badge = (function () {
   function block() {
     if (!supported() || !("Notification" in window) || !Cloud.S.member) return "";
     if (Notification.permission === "granted") return "";
-    return `
-      <h3 class="section-subtitle">${tx("title")}</h3>
-      <div class="card">
-        <p class="hint-text">${Notification.permission === "denied" ? tx("denied") : tx("hint")}</p>
-        ${Notification.permission === "denied" ? "" : `<button class="btn btn-primary btn-full" data-action="badge-on">${tx("allow")}</button>`}
-      </div>`;
+    const denied = Notification.permission === "denied";
+    return `<div class="pf-item">
+      ${Profile.row("bell", tx("title"), denied ? "" : Profile.value(tx("allow")), denied ? "disabled" : 'data-action="badge-on"')}
+      <p class="pf-note pf-indent">${tx(denied ? "denied" : "hint")}</p>
+    </div>`;
   }
 
   document.addEventListener("click", async (ev) => {
