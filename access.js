@@ -347,7 +347,7 @@ const Access = (function () {
         <button class="btn btn-primary btn-full" data-action="ac-ae-add">${tx("allowedAdd")}</button>
         <button class="btn btn-ghost btn-full" data-action="ac-ae-sync">${tx("syncNow")}</button>
       </div>
-      ${allowed.map((a) => `
+      ${allowed.filter((a) => !a.claimedUid).map((a) => `
         <div class="card">
           <p class="task-sub">${esc(a.id)} · ${esc(tx("role_" + a.role))}${a.departments && a.departments[0] ? " · " + esc(deptLabel(a.departments[0])) : ""}</p>
           <p class="task-sub">${a.claimedUid ? tx("allowedClaimed") : tx("allowedPending")}</p>

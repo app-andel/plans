@@ -31,7 +31,7 @@ const Cloud = (function () {
       wait_rejected: "Заявку отклонили. Если это ошибка, свяжитесь с администратором или отправьте заявку снова.",
       createTitle: "Создать общину", namePh: "Название общины", create: "Создать",
       rename: "Переименовать", save: "Сохранить", yourName: "Ваше имя",
-      members: "Участники", editMember: "Редактировать", cancel: "Отмена", memberMenu: "Действия", remove: "Удалить", leave: "Выйти из общины", confirmRemove: "Удалить участника из общины?", confirmLeave: "Выйти из общины?",
+      members: "Участники", editMember: "Редактировать", cancel: "Отмена", search: "Поиск по имени или email", allRoles: "Все роли", colName: "Имя", colRole: "Роль", nobody: "Никого не найдено", remove: "Удалить", leave: "Выйти из общины", confirmRemove: "Удалить участника из общины?", confirmLeave: "Выйти из общины?",
       leaderReqs: "Заявки на руководителя отдела", becomeLeader: "Стать руководителем отдела",
       chooseDept: "Выберите отдел", sendReq: "Подать заявку", reqSent: "Заявка отправлена секретарю и администратору",
       secretary: "Секретарь", administrator: "Администратор", approve: "Подтвердить", reject: "Отклонить",
@@ -54,7 +54,7 @@ const Cloud = (function () {
       wait_rejected: "Заявку відхилили. Якщо це помилка, зв'яжіться з адміністратором або надішліть заявку знову.",
       createTitle: "Створити громаду", namePh: "Назва громади", create: "Створити",
       rename: "Перейменувати", save: "Зберегти", yourName: "Ваше ім'я",
-      members: "Учасники", editMember: "Редагувати", cancel: "Скасувати", memberMenu: "Дії", remove: "Видалити", leave: "Вийти з громади", confirmRemove: "Видалити учасника з громади?", confirmLeave: "Вийти з громади?",
+      members: "Учасники", editMember: "Редагувати", cancel: "Скасувати", search: "Пошук за імʼям або email", allRoles: "Усі ролі", colName: "Імʼя", colRole: "Роль", nobody: "Нікого не знайдено", remove: "Видалити", leave: "Вийти з громади", confirmRemove: "Видалити учасника з громади?", confirmLeave: "Вийти з громади?",
       leaderReqs: "Заявки на керівника відділу", becomeLeader: "Стати керівником відділу",
       chooseDept: "Оберіть відділ", sendReq: "Подати заявку", reqSent: "Заявку надіслано секретарю та адміністратору",
       secretary: "Секретар", administrator: "Адміністратор", approve: "Підтвердити", reject: "Відхилити",
@@ -398,28 +398,49 @@ const Cloud = (function () {
     if (myRole() === "member") return `<p class="hint-text">${c("community")}: ${S.community ? esc(S.community.name) : "…"}</p>${leave}`;
     return `
       <h3 class="section-subtitle">${c("members")} (${S.members.length})</h3>
-      <div class="card ml-list">${S.members.map(memberRow).join("")}</div>
+      ${memberTable()}
       ${leave}
     `;
   }
 
-  function memberRow(m) {
+  // поиск и фильтр запоминаются, чтобы не сбрасываться при обновлении списка
+  let memberQuery = "", memberRole = "";
+  const memberMatches = (name, email, role) =>
+    (!memberRole || role === memberRole) && (name + " " + email).toLowerCase().includes(memberQuery.trim().toLowerCase());
+  const ICON_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>';
+  const ICON_DELETE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
+
+  function memberTable() {
+    const roles = [...new Set(S.members.map((m) => m.role))];
+    if (memberRole && !roles.includes(memberRole)) memberRole = "";
+    const list = S.members.slice().sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "uk"));
+    const none = !list.some((m) => memberMatches(m.name || "", m.email || "", m.role));
     return `
-      <div class="ml-row">
-        <span class="tm-avatar">${esc(Array.from(String(m.name || m.email || "?"))[0].toUpperCase())}</span>
-        <div class="ml-who">
-          <span class="ml-name">${esc(m.name)}</span>
-          <span class="tm-sub">${esc(m.email)}</span>
-          <span class="role-pill">${c("role_" + m.role)}</span>
-        </div>
-        ${canEdit(m) ? `
-          <details class="ml-menu">
-            <summary aria-label="${c("memberMenu")}: ${esc(m.name)}">⋮</summary>
-            <div class="ml-pop">
-              <button type="button" data-action="cm-edit-member" data-uid="${esc(m.id)}">${c("editMember")}</button>
-              <button type="button" class="ml-danger" data-action="cm-remove" data-uid="${esc(m.id)}">${c("remove")}</button>
-            </div>
-          </details>` : ""}
+      <div class="ml-filters">
+        <input class="input" id="cm-m-search" type="search" value="${esc(memberQuery)}" placeholder="${c("search")}" aria-label="${c("search")}">
+        <select class="input" id="cm-m-filter" aria-label="${c("colRole")}">
+          <option value="">${c("allRoles")}</option>
+          ${roles.map((r) => `<option value="${esc(r)}" ${r === memberRole ? "selected" : ""}>${c("role_" + r)}</option>`).join("")}
+        </select>
+      </div>
+      <div class="card ml-list">
+        <div class="ml-head" aria-hidden="true"><span>${c("colName")}</span><span>Email</span><span>${c("colRole")}</span><span></span></div>
+        ${list.map(memberRow).join("")}
+        <p class="hint-text ml-none" ${none ? "" : "hidden"}>${c("nobody")}</p>
+      </div>`;
+  }
+
+  function memberRow(m) {
+    const show = memberMatches(m.name || "", m.email || "", m.role);
+    return `
+      <div class="ml-row" data-name="${esc(m.name)}" data-email="${esc(m.email)}" data-role="${esc(m.role)}" ${show ? "" : "hidden"}>
+        <span class="ml-name">${esc(m.name)}</span>
+        <span class="ml-email">${esc(m.email)}</span>
+        <span class="ml-role"><span class="role-pill">${c("role_" + m.role)}</span></span>
+        <span class="ml-actions">${canEdit(m) ? `
+          <button type="button" data-action="cm-edit-member" data-uid="${esc(m.id)}" aria-label="${c("editMember")}: ${esc(m.name)}">${ICON_EDIT}</button>
+          <button type="button" class="ml-danger" data-action="cm-remove" data-uid="${esc(m.id)}" aria-label="${c("remove")}: ${esc(m.name)}">${ICON_DELETE}</button>` : ""}
+        </span>
       </div>`;
   }
 
@@ -604,10 +625,20 @@ const Cloud = (function () {
     }
   });
 
-  // открыто только одно меню участника; нажатие мимо закрывает его
-  document.addEventListener("click", function (ev) {
-    document.querySelectorAll(".ml-menu[open]").forEach((d) => { if (!d.contains(ev.target)) d.open = false; });
-  });
+  function filterMembers(ev) {
+    const id = ev.target.id;
+    if (id !== "cm-m-search" && id !== "cm-m-filter") return;
+    if (id === "cm-m-search") memberQuery = ev.target.value; else memberRole = ev.target.value;
+    let found = 0;
+    document.querySelectorAll(".ml-row").forEach((row) => {
+      row.hidden = !memberMatches(row.dataset.name, row.dataset.email, row.dataset.role);
+      if (!row.hidden) found++;
+    });
+    const none = document.querySelector(".ml-none");
+    if (none) none.hidden = found > 0;
+  }
+  document.addEventListener("input", filterMembers);
+  document.addEventListener("change", filterMembers);
 
   document.addEventListener("DOMContentLoaded", init);
 
