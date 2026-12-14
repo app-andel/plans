@@ -12,10 +12,10 @@
 const Access = (function () {
   const L = {
     ru: {
-      loginHint: "Входите email и паролем, который вы указали при подаче заявки.", loginTitle: "Вход", email: "Email", password: "Пароль", login: "Войти", forgot: "Забыли пароль?",
-      googleBtn: "Войти через Google", googleHint: "Если вас пригласили по этому email, доступ откроется сразу. Если нет — после входа отправьте заявку.", or: "или",
+      loginHint: "Уже регистрировались по email?", loginTitle: "Вход и регистрация", email: "Email", password: "Пароль", login: "Войти", forgot: "Забыли пароль?",
+      googleBtn: "Войти через Google", emailSignup: "Зарегистрироваться по email", fullName: "Имя и фамилия", showPw: "Показать пароль", needTwo: "Напишите имя и фамилию", googleHint: "Самый простой способ: пароль придумывать не нужно.", or: "или",
       noAccount: "Ещё не в общине?", requestBtn: "Подать заявку на вступление", requestTitle: "Заявка на вступление",
-      requestHint: "Придумайте пароль — он понадобится для входа. Администратор подтвердит заявку и назначит роль, после этого откроется доступ к общине.",
+      requestHint: "После отправки администратор подтвердит заявку, и доступ откроется сам.",
       first: "Имя", last: "Фамилия", send: "Отправить заявку", later: "Позже", close: "Закрыть",
       sent: "Заявка отправлена. Ожидайте, пока администратор подтвердит заявку и назначит роль — тогда откроется доступ.",
       dup: "Заявка с этим email уже отправлена или данные неверны.", fillAll: "Заполните имя, фамилию, email и пароль",
@@ -41,10 +41,10 @@ const Access = (function () {
       locked: "Приложение заблокировано", unlock: "Разблокировать", logout: "Выйти", unlockFail: "Не удалось подтвердить. Попробуйте ещё раз или выйдите и войдите с паролем.",
     },
     ua: {
-      loginHint: "Входьте email і паролем, який ви вказали під час подання заявки.", loginTitle: "Вхід", email: "Email", password: "Пароль", login: "Увійти", forgot: "Забули пароль?",
-      googleBtn: "Увійти через Google", googleHint: "Якщо вас запросили за цим email, доступ відкриється одразу. Якщо ні — після входу надішліть заявку.", or: "або",
+      loginHint: "Вже реєструвалися за email?", loginTitle: "Вхід і реєстрація", email: "Email", password: "Пароль", login: "Увійти", forgot: "Забули пароль?",
+      googleBtn: "Увійти через Google", emailSignup: "Зареєструватися за email", fullName: "Імʼя та прізвище", showPw: "Показати пароль", needTwo: "Напишіть імʼя та прізвище", googleHint: "Найпростіший спосіб: пароль вигадувати не треба.", or: "або",
       noAccount: "Ще не в громаді?", requestBtn: "Подати заявку на вступ", requestTitle: "Заявка на вступ",
-      requestHint: "Придумайте пароль — він знадобиться для входу. Адміністратор підтвердить заявку і призначить роль, після цього відкриється доступ до громади.",
+      requestHint: "Після надсилання адміністратор підтвердить заявку, і доступ відкриється сам.",
       first: "Ім'я", last: "Прізвище", send: "Надіслати заявку", later: "Пізніше", close: "Закрити",
       sent: "Заявку надіслано. Зачекайте, поки адміністратор підтвердить заявку і призначить роль — тоді відкриється доступ.",
       dup: "Заявку з цим email уже надіслано або дані невірні.", fillAll: "Заповніть ім'я, прізвище, email та пароль",
@@ -90,16 +90,14 @@ const Access = (function () {
       <div class="form-stack">
         <button class="btn btn-primary btn-full" data-action="ac-google">${tx("googleBtn")}</button>
         <p class="hint-text">${tx("googleHint")}</p>
+        <button class="btn btn-ghost btn-full" data-action="ac-open-request">${tx("emailSignup")}</button>
       </div>
-      <p class="hint-text">${tx("or")}</p>
-      <p class="hint-text">${tx("loginHint")}</p>
+      <h3 class="section-subtitle">${tx("loginHint")}</h3>
       <div class="form-stack">
         <input class="input" id="ac-email" type="email" autocomplete="username" placeholder="${tx("email")}">
         <input class="input" id="ac-pass" type="password" autocomplete="current-password" placeholder="${tx("password")}">
         <button class="btn btn-ghost btn-full" data-action="ac-login">${tx("login")}</button>
-        <button class="btn btn-ghost btn-full" data-action="ac-forgot">${tx("forgot")}</button>
-        <p class="hint-text">${tx("noAccount")}</p>
-        <button class="btn btn-ghost btn-full" data-action="ac-open-request">${tx("requestBtn")}</button>
+        <button class="btn btn-ghost btn-sm" data-action="ac-forgot">${tx("forgot")}</button>
       </div>`);
   }
 
@@ -107,6 +105,7 @@ const Access = (function () {
   async function loginWithGoogle() {
     if (!cid()) { toast(tx("noCid")); return; }
     const provider = new firebase.auth.GoogleAuthProvider();
+    wantJoin = true;
     try {
       await auth().signInWithPopup(provider);
       closeModal();
@@ -115,6 +114,7 @@ const Access = (function () {
         try { await auth().signInWithRedirect(provider); } catch (e2) { console.warn(e2); toast(tx("fail")); }
         return;
       }
+      wantJoin = false;
       if (e.code !== "auth/popup-closed-by-user") { console.warn(e); toast(tx("fail")); }
     }
   }
@@ -153,33 +153,52 @@ const Access = (function () {
   function openRequest() {
     const already = !!Cloud.S.user;
     const email = already ? Cloud.S.user.email : "";
-    const known = already ? String((Cloud.S.profile && Cloud.S.profile.name) || Cloud.S.user.displayName || "").trim().split(/\s+/) : [];
+    const known = already ? String((Cloud.S.profile && Cloud.S.profile.name) || Cloud.S.user.displayName || "").trim() : "";
     openModal(`
       <h2 class="modal-title">${tx("requestTitle")}</h2>
       <p class="hint-text">${tx("requestHint")}</p>
       <div class="form-stack">
-        <input class="input" id="ac-first" maxlength="60" autocomplete="given-name" placeholder="${tx("first")}" value="${esc(known[0])}">
-        <input class="input" id="ac-last" maxlength="60" autocomplete="family-name" placeholder="${tx("last")}" value="${esc(known.slice(1).join(" "))}">
+        <input class="input" id="ac-name" maxlength="120" autocomplete="name" placeholder="${tx("fullName")}" value="${esc(known)}">
         <input class="input" id="ac-remail" type="email" maxlength="120" autocomplete="email" placeholder="${tx("email")}" value="${esc(email)}" ${already ? "readonly" : ""}>
         ${already ? "" : `
         <input class="input" id="ac-rpass" type="password" autocomplete="new-password" placeholder="${tx("pw1")}">
-        <input class="input" id="ac-rpass2" type="password" autocomplete="new-password" placeholder="${tx("pw2")}">`}
+        <label class="hint-text"><input type="checkbox" onchange="document.getElementById('ac-rpass').type = this.checked ? 'text' : 'password'"> ${tx("showPw")}</label>`}
         <button class="btn btn-primary btn-full" data-action="ac-send-request">${tx("send")}</button>
       </div>`);
+  }
+
+  // «Войти через Google» у нового человека = сразу заявка, без лишних экранов
+  let wantJoin = false;
+  const takeJoin = () => { const w = wantJoin; wantJoin = false; return w; };
+  const splitName = (v) => {
+    const [first = "", ...rest] = String(v || "").replace(/[<>"]/g, "").trim().split(/\s+/);
+    return [first.slice(0, 60), rest.join(" ").slice(0, 60)];
+  };
+  async function autoRequest() {
+    const u = Cloud.S.user;
+    const [first, last] = splitName(u.displayName);
+    AppState.tab = "profile"; render();
+    if (!first || !last) { openRequest(); return; } // в аккаунте нет фамилии — спросим
+    const email = u.email.toLowerCase();
+    try {
+      await db().doc(`communities/${cid()}/joinRequests/${email}`).set({
+        first, last, email, uid: u.uid, status: "pending", created: Date.now(),
+      });
+      toast(tx("sent"));
+    } catch (e) { console.warn(e); toast(tx("fail")); }
   }
 
   async function sendRequest() {
     if (!cid()) { toast(tx("noCid")); return; }
     const already = !!Cloud.S.user;
-    const first = val("ac-first"), last = val("ac-last");
+    const [first, last] = splitName(val("ac-name"));
     const email = (already ? Cloud.S.user.email : val("ac-remail")).toLowerCase();
-    if (!first || !last || !validEmail(email)) { toast(tx("fillAll")); return; }
+    if (!first || !last) { toast(tx("needTwo")); return; }
+    if (!validEmail(email)) { toast(tx("fillAll")); return; }
     let pass = "";
     if (!already) {
       pass = document.getElementById("ac-rpass").value;
-      const pass2 = document.getElementById("ac-rpass2").value;
       if (pass.length < 6) { toast(tx("pwShort")); return; }
-      if (pass !== pass2) { toast(tx("pwDiff")); return; }
     }
     const fName = first.replace(/[<>"]/g, ""), lName = last.replace(/[<>"]/g, "");
     try {
@@ -593,5 +612,5 @@ const Access = (function () {
     }
   });
 
-  return { count: () => reqs.length, openLogin, watch, clear, requests, allowedEmails: allowedEmailsSection, security, refresh, t: tx };
+  return { count: () => reqs.length, takeJoin, autoRequest, openLogin, watch, clear, requests, allowedEmails: allowedEmailsSection, security, refresh, t: tx };
 })();

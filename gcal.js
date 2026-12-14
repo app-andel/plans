@@ -23,8 +23,11 @@ const Gcal = (function () {
   const isAdmin = () => !!me() && ADMINS.includes(me().role);
   const path = () => `communities/${Cloud.S.community.id}`;
 
+  // пока скрипт календаря не настроен, кнопки не показываем (включается в firebase-config.js: calendar: true)
+  const ready = () => Sheet.on() && !!(window.FIREBASE_CONFIG || {}).calendar;
+
   function block() {
-    if (!Sheet.on() || !me()) return "";
+    if (!ready() || !me()) return "";
     const on = !!me().calendarSync;
     return `
       <h3 class="section-subtitle">${tx("title")}</h3>
@@ -112,7 +115,7 @@ const Gcal = (function () {
   function check() {
     let auto = false;
     try { auto = !!localStorage.getItem(AUTO); } catch (e) { /* выключено */ }
-    if (!auto || !Sheet.on() || !isAdmin() || !Cloud.S.community) return;
+    if (!auto || !ready() || !isAdmin() || !Cloud.S.community) return;
     const now = JSON.stringify([
       Dept.events().map((e) => [e.id, e.title, e.date, e.time, e.location, e.description, e.visibility, e.repeat, e.interval, e.weekdays, e.monthMode, e.nth, e.weekday, e.until]),
       Cloud.S.members.filter((m) => m.calendarSync).map((m) => m.id + m.role),

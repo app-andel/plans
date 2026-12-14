@@ -39,6 +39,7 @@ const Cloud = (function () {
       logout: "Выйти", denied: "Недостаточно прав для этого действия.", errorGeneric: "Не удалось выполнить. Попробуйте ещё раз.",
       fillName: "Введите название", saved: "Сохранено", changeRole: "Роль",
       editLabels: "Названия меню", editDept: "Изменить блок", lName: "Название", lDesc: "Описание", lIcon: "Значок", resetHint: "Пустое поле вернёт стандартное название.",
+      communitySettings: "Настройки общины",
     },
     ua: {
       community: "Громада", loading: "Завантаження…",
@@ -60,6 +61,7 @@ const Cloud = (function () {
       logout: "Вийти", denied: "Недостатньо прав для цієї дії.", errorGeneric: "Не вдалося виконати. Спробуйте ще раз.",
       fillName: "Введіть назву", saved: "Збережено", changeRole: "Роль",
       editLabels: "Назви меню", editDept: "Змінити блок", lName: "Назва", lDesc: "Опис", lIcon: "Значок", resetHint: "Порожнє поле поверне стандартну назву.",
+      communitySettings: "Налаштування громади",
     },
   };
   function c(key) {
@@ -78,9 +80,11 @@ const Cloud = (function () {
   function ping() {
     S.ready = true;
     const a = document.activeElement;
-    // не стираем то, что человек сейчас вводит
-    if (a && ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName) && a.closest && a.closest("#main-content")) return;
+    // не стираем то, что человек сейчас вводит (ни на странице, ни в открытой модалке)
+    if (a && ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName) && a.closest && (a.closest("#main-content") || a.closest("#modal-root"))) return;
     if (typeof render === "function") render();
+    const body = document.getElementById("cm-settings-body");
+    if (body) body.innerHTML = renderCommunitySettingsBody();
   }
 
   /* ---------------- Инициализация, вход и доступ ---------------- */
@@ -114,7 +118,7 @@ const Cloud = (function () {
     gateUnsubs.forEach((f) => f());
     gateUnsubs = [];
     dropCommunity();
-    Object.assign(S, { user, profile: null, access: "loading", message: "" });
+    Object.assign(S, { user, authKnown: true, profile: null, access: "loading", message: "" });
     if (user) {
       watchProfile(user);
       watchAccess(user);
@@ -154,6 +158,7 @@ const Cloud = (function () {
       if (member === undefined) return;
       const usable = !!invite && !invite.claimedUid && user.emailVerified;
       if (member) {
+        Access.takeJoin();
         if (!attached) { attached = true; attach(CID); }
         // приглашение одноразовое: гасим, чтобы удалённый участник не вернулся по нему сам
         if (usable && !joinTried) inviteRef.update(claim()).catch((e) => console.warn(e));
@@ -164,6 +169,7 @@ const Cloud = (function () {
       if (usable && !joinTried) { joinTried = true; join(); return; }
       S.access = !request ? "none" : request.status === "rejected" ? "rejected" : "pending";
       ping();
+      if (Access.takeJoin() && S.access === "none") Access.autoRequest();
     }
 
     const claim = () => ({ claimedUid: user.uid, claimedAt: serverTs() });
@@ -448,6 +454,18 @@ const Cloud = (function () {
         <input class="input" id="cm-my-name" value="${esc(S.member.name)}">
         <button class="btn btn-ghost btn-sm" data-action="cm-save-name">${c("save")}</button>
       </div>
+      <button class="btn btn-ghost btn-full" data-action="cm-open-settings">👥 ${c("communitySettings")}</button>
+      ${Admin.button()}
+      ${Admin.designButton()}
+      <button class="btn btn-ghost btn-full" data-action="cm-logout">${c("logout")}</button>
+    `;
+  }
+
+  // отдельная "панель" (модалка): община, заявки, приглашения, безопасность, руководители, участники —
+  // чтобы не загромождать сам профиль
+  function renderCommunitySettingsBody() {
+    if (!S.member) return "";
+    return `
       ${myRole() === "owner" ? `
         <h3 class="section-subtitle">${c("community")}</h3>
         <div class="row-buttons">
@@ -457,12 +475,13 @@ const Cloud = (function () {
       ${Access.requests()}
       ${Access.allowedEmails()}
       ${Access.security()}
-      ${Admin.button()}
-      ${renderLabelEditor()}
       ${renderLeaderRequests()}
       ${renderMembers()}
-      <button class="btn btn-ghost btn-full" data-action="cm-logout">${c("logout")}</button>
     `;
+  }
+
+  function openCommunitySettings() {
+    openModal(`<h2 class="modal-title">${c("communitySettings")}</h2><div id="cm-settings-body">${renderCommunitySettingsBody()}</div>`);
   }
 
   /* ---------------- Обработчики ---------------- */
@@ -516,6 +535,7 @@ const Cloud = (function () {
       case "cm-approve": run(() => api.approveLeader(el.dataset.id)); break;
       case "cm-reject": run(() => api.rejectLeader(el.dataset.id)); break;
       case "cm-logout": run(() => api.logout()); break;
+      case "cm-open-settings": openCommunitySettings(); break;
       default: break;
     }
   });
@@ -530,5 +550,6 @@ const Cloud = (function () {
 
   return Object.assign({ enabled, S, uiLabel, dept, withLabels, currentUser, usersList, renderSection, openLogin, CID }, {
     saveUnavailable: api.saveUnavailable, logout: api.logout,
+    labelEditor: renderLabelEditor, openCommunitySettings,
   });
 })();

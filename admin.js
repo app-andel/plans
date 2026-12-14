@@ -9,12 +9,14 @@ const Admin = (function () {
       add: "＋ Добавить", edit: "Изменить", del: "Удалить", sure: "Удалить?", back: "‹ Назад", save: "Сохранить", saved: "Сохранено",
       fail: "Не удалось сохранить", fill: "Заполните название", name: "Название", description: "Описание", icon: "Значок",
       title: "Название", date: "Дата", time: "Время", location: "Место", department: "Отдел", visibility: "Кто видит",
-      public: "Все", members: "Только члены", text: "Текст", district: "Район", day: "День", leader: "Руководитель", topic: "Тема", address: "Адрес" },
+      public: "Все", members: "Только члены", text: "Текст", district: "Район", day: "День", leader: "Руководитель", topic: "Тема", address: "Адрес",
+      design: "Дизайн" },
     ua: { panel: "⚙️ Адмін-панель", departments: "Відділи", events: "Події", announcements: "Оголошення", homeGroups: "Домашні церкви",
       add: "＋ Додати", edit: "Змінити", del: "Видалити", sure: "Видалити?", back: "‹ Назад", save: "Зберегти", saved: "Збережено",
       fail: "Не вдалося зберегти", fill: "Заповніть назву", name: "Назва", description: "Опис", icon: "Значок",
       title: "Назва", date: "Дата", time: "Час", location: "Місце", department: "Відділ", visibility: "Хто бачить",
-      public: "Усі", members: "Лише члени", text: "Текст", district: "Район", day: "День", leader: "Керівник", topic: "Тема", address: "Адреса" },
+      public: "Усі", members: "Лише члени", text: "Текст", district: "Район", day: "День", leader: "Керівник", topic: "Тема", address: "Адреса",
+      design: "Дизайн" },
   };
   const tx = (k) => (L[Data.get().settings.language] || L.ru)[k];
 
@@ -37,6 +39,8 @@ const Admin = (function () {
   const clean = (v) => String(v == null ? "" : v).replace(/[<>"]/g, "").trim().slice(0, 1000);
   const esc = (v) => escapeHtml(clean(v));
   const isOwner = () => !!(Cloud.S.member && Cloud.S.member.role === "owner");
+  // дизайн (названия меню, фон приложения) — тот же уровень прав, что и у фото/фона в правилах Firestore
+  const canDesign = () => !!(Cloud.S.member && ["owner", "admin", "pastor", "presbyter"].includes(Cloud.S.member.role));
   const shared = (type, item) => {
     const out = { id: clean(item.id) };
     TYPES[type].fields.forEach((f) => {
@@ -92,13 +96,33 @@ const Admin = (function () {
     return isOwner() ? `<button class="btn btn-primary btn-full" data-action="adm-open">${tx("panel")}</button>` : "";
   }
 
+  // отдельная кнопка для администратора/пастора/пресвитера, у которых нет доступа
+  // к отделам/событиям (это только основатель), но есть право менять названия и фон
+  function designButton() {
+    return (canDesign() && !isOwner()) ? `<button class="btn btn-ghost btn-full" data-action="adm-open-design">🎨 ${tx("design")}</button>` : "";
+  }
+
+  function tabsRow(active) {
+    return `<div class="chips-row">
+      ${isOwner() ? Object.keys(TYPES).map((k) => `<button class="btn btn-sm ${k === active ? "btn-primary" : "btn-ghost"}" data-action="adm-tab" data-type="${k}">${tx(k)}</button>`).join("") : ""}
+      ${canDesign() ? `<button class="btn btn-sm ${active === "design" ? "btn-primary" : "btn-ghost"}" data-action="adm-tab" data-type="design">🎨 ${tx("design")}</button>` : ""}
+    </div>`;
+  }
+
   function show(type) {
+    if (type === "design") {
+      openModal(`
+        <h2 class="modal-title">${tx("panel")}</h2>
+        ${tabsRow("design")}
+        ${Cloud.labelEditor()}
+        ${Photos.backgroundBlock()}
+      `);
+      return;
+    }
     const main = TYPES[type].main;
     openModal(`
       <h2 class="modal-title">${tx("panel")}</h2>
-      <div class="chips-row">
-        ${Object.keys(TYPES).map((k) => `<button class="btn btn-sm ${k === type ? "btn-primary" : "btn-ghost"}" data-action="adm-tab" data-type="${k}">${tx(k)}</button>`).join("")}
-      </div>
+      ${tabsRow(type)}
       <button class="btn btn-primary btn-full" data-action="adm-edit" data-type="${type}" data-id="">${tx("add")}</button>
       ${list(type).map((x) => `
         <div class="card">
@@ -162,9 +186,14 @@ const Admin = (function () {
 
   document.addEventListener("click", function (ev) {
     const el = ev.target.closest('[data-action^="adm-"]');
-    if (!el || !isOwner()) return;
+    if (!el) return;
     const { action, type, id } = el.dataset;
+    // Отделы/события/объявления/дом.церкви меняет только основатель (так и в правилах Firestore);
+    // вкладку «Дизайн» могут открыть ещё администратор, пастор и пресвитер
+    const allowed = isOwner() || (canDesign() && (action === "adm-open-design" || (action === "adm-tab" && type === "design")));
+    if (!allowed) return;
     if (action === "adm-open") show("departments");
+    else if (action === "adm-open-design") show("design");
     else if (action === "adm-tab") show(type);
     else if (action === "adm-edit") form(type, id);
     else if (action === "adm-del") {
@@ -207,5 +236,5 @@ const Admin = (function () {
 
   const patchEvent = (id, patch) => write("events", (items) => items.map((x) => (x.id === id ? Object.assign({}, x, patch) : x)));
 
-  return { apply, button, patchEvent, failText: () => tx("fail") };
+  return { apply, button, designButton, patchEvent, failText: () => tx("fail") };
 })();

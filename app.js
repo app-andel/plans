@@ -40,6 +40,7 @@ const I18N = {
     filterAll: "Общие",
     filterMembers: "Для членов",
     quickActions: "Быстрые действия",
+    joinHint: "Вы из нашей общины? Войдите, чтобы видеть всё.", joinBtn: "Присоединиться или войти",
     prayerRequest: "Подать молитвенную нужду",
     wantToServe: "Хочу служить в отделе",
     calendarGeneral: "Общий календарь",
@@ -191,6 +192,7 @@ const I18N = {
     filterAll: "Загальні",
     filterMembers: "Для членів",
     quickActions: "Швидкі дії",
+    joinHint: "Ви з нашої громади? Увійдіть, щоб бачити все.", joinBtn: "Приєднатися або увійти",
     prayerRequest: "Подати молитовну потребу",
     wantToServe: "Хочу служити у відділі",
     calendarGeneral: "Загальний календар",
@@ -860,6 +862,11 @@ function renderHome() {
 
   return `
     ${Photos.cover()}
+    ${cloudOn() && Cloud.S.authKnown && !Cloud.S.user ? `
+    <div class="card">
+      <p class="hint-text">${t("joinHint")}</p>
+      <button class="btn btn-primary btn-full" data-action="open-login">${t("joinBtn")}</button>
+    </div>` : ""}
     ${next ? (() => {
         const parts = formatDateParts(next.date);
         const dep = shown(deptById(next.department));
@@ -1251,7 +1258,7 @@ function renderProfile() {
 
     ${cloudOn() ? Cloud.renderSection() : ""}
 
-    ${Photos.backgroundBlock()}
+    ${cloudOn() ? "" : Photos.backgroundBlock()}
 
     ${renderLanguageAndSettings()}
 

@@ -754,7 +754,7 @@ body.has-bg :is(.card, .modal-sheet) :is(.section-title, .section-subtitle, .emp
 /* ---------- матовое стекло над самой фоновой картинкой ----------
    --bg-blur: насколько размыто фото (0px — резкое, 14px — сильный «матовый» эффект)
    --bg-veil: молочная пелена поверх (0 — нет, 1 — сплошной белый) */
-:root { --bg-blur: 2px; --bg-veil: 0.20; }
+:root { --bg-blur: 8px; --bg-veil: 0.45; }
 #bg-photo {
   inset: -30px; /* запас, чтобы размытые края не было видно */
   filter: blur(var(--bg-blur));
