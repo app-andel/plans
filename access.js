@@ -15,7 +15,7 @@ const Access = (function () {
       loginHint: "Уже регистрировались по email?", loginTitle: "Вход", otherWay: "Другой способ входа", howLogin: "Как вам удобнее входить? Приложение запомнит этот способ на этом телефоне.", byEmail: "По email и паролю", byGoogle: "Через Google", email: "Email", password: "Пароль", login: "Войти", forgot: "Забыли пароль?",
       googleBtn: "Войти через Google", emailSignup: "Зарегистрироваться по email", fullName: "Имя и фамилия", showPw: "Показать пароль", needTwo: "Напишите имя и фамилию", googleHint: "Самый простой способ: пароль придумывать не нужно.", or: "или",
       noAccount: "Ещё не в общине?", requestBtn: "Подать заявку на вступление", requestTitle: "Заявка на вступление",
-      requestHint: "После отправки администратор подтвердит заявку, и доступ откроется сам.",
+      requestHint: "Напишите настоящие имя и фамилию, чтобы администратор вас узнал. После подтверждения доступ откроется сам.",
       first: "Имя", last: "Фамилия", send: "Отправить заявку", later: "Позже", close: "Закрыть",
       sent: "Заявка отправлена. Ожидайте, пока администратор подтвердит заявку и назначит роль — тогда откроется доступ.",
       dup: "Заявка с этим email уже отправлена или данные неверны.", fillAll: "Заполните имя, фамилию, email и пароль",
@@ -44,7 +44,7 @@ const Access = (function () {
       loginHint: "Вже реєструвалися за email?", loginTitle: "Вхід", otherWay: "Інший спосіб входу", howLogin: "Як вам зручніше входити? Застосунок запамʼятає цей спосіб на цьому телефоні.", byEmail: "За email і паролем", byGoogle: "Через Google", email: "Email", password: "Пароль", login: "Увійти", forgot: "Забули пароль?",
       googleBtn: "Увійти через Google", emailSignup: "Зареєструватися за email", fullName: "Імʼя та прізвище", showPw: "Показати пароль", needTwo: "Напишіть імʼя та прізвище", googleHint: "Найпростіший спосіб: пароль вигадувати не треба.", or: "або",
       noAccount: "Ще не в громаді?", requestBtn: "Подати заявку на вступ", requestTitle: "Заявка на вступ",
-      requestHint: "Після надсилання адміністратор підтвердить заявку, і доступ відкриється сам.",
+      requestHint: "Напишіть справжні імʼя та прізвище, щоб адміністратор вас упізнав. Після підтвердження доступ відкриється сам.",
       first: "Ім'я", last: "Прізвище", send: "Надіслати заявку", later: "Пізніше", close: "Закрити",
       sent: "Заявку надіслано. Зачекайте, поки адміністратор підтвердить заявку і призначить роль — тоді відкриється доступ.",
       dup: "Заявку з цим email уже надіслано або дані невірні.", fillAll: "Заповніть ім'я, прізвище, email та пароль",
@@ -197,18 +197,10 @@ const Access = (function () {
     const [first = "", ...rest] = String(v || "").replace(/[<>"]/g, "").trim().split(/\s+/);
     return [first.slice(0, 60), rest.join(" ").slice(0, 60)];
   };
-  async function autoRequest() {
-    const u = Cloud.S.user;
-    const [first, last] = splitName(u.displayName);
+  // Имя из Google только подставляем: там может быть прозвище, поэтому человек проверяет его сам
+  function autoRequest() {
     AppState.tab = "profile"; render();
-    if (!first || !last) { openRequest(); return; } // в аккаунте нет фамилии — спросим
-    const email = u.email.toLowerCase();
-    try {
-      await db().doc(`communities/${cid()}/joinRequests/${email}`).set({
-        first, last, email, uid: u.uid, status: "pending", created: Date.now(),
-      });
-      toast(tx("sent"));
-    } catch (e) { console.warn(e); toast(tx("fail")); }
+    openRequestForm();
   }
 
   async function sendRequest() {
