@@ -12,7 +12,7 @@
 const Access = (function () {
   const L = {
     ru: {
-      loginHint: "Уже регистрировались по email?", loginTitle: "Вход и регистрация", email: "Email", password: "Пароль", login: "Войти", forgot: "Забыли пароль?",
+      loginHint: "Уже регистрировались по email?", loginTitle: "Вход", otherWay: "Другой способ входа", howLogin: "Как вам удобнее входить? Приложение запомнит этот способ на этом телефоне.", byEmail: "По email и паролю", byGoogle: "Через Google", email: "Email", password: "Пароль", login: "Войти", forgot: "Забыли пароль?",
       googleBtn: "Войти через Google", emailSignup: "Зарегистрироваться по email", fullName: "Имя и фамилия", showPw: "Показать пароль", needTwo: "Напишите имя и фамилию", googleHint: "Самый простой способ: пароль придумывать не нужно.", or: "или",
       noAccount: "Ещё не в общине?", requestBtn: "Подать заявку на вступление", requestTitle: "Заявка на вступление",
       requestHint: "После отправки администратор подтвердит заявку, и доступ откроется сам.",
@@ -41,7 +41,7 @@ const Access = (function () {
       locked: "Приложение заблокировано", unlock: "Разблокировать", logout: "Выйти", unlockFail: "Не удалось подтвердить. Попробуйте ещё раз или выйдите и войдите с паролем.",
     },
     ua: {
-      loginHint: "Вже реєструвалися за email?", loginTitle: "Вхід і реєстрація", email: "Email", password: "Пароль", login: "Увійти", forgot: "Забули пароль?",
+      loginHint: "Вже реєструвалися за email?", loginTitle: "Вхід", otherWay: "Інший спосіб входу", howLogin: "Як вам зручніше входити? Застосунок запамʼятає цей спосіб на цьому телефоні.", byEmail: "За email і паролем", byGoogle: "Через Google", email: "Email", password: "Пароль", login: "Увійти", forgot: "Забули пароль?",
       googleBtn: "Увійти через Google", emailSignup: "Зареєструватися за email", fullName: "Імʼя та прізвище", showPw: "Показати пароль", needTwo: "Напишіть імʼя та прізвище", googleHint: "Найпростіший спосіб: пароль вигадувати не треба.", or: "або",
       noAccount: "Ще не в громаді?", requestBtn: "Подати заявку на вступ", requestTitle: "Заявка на вступ",
       requestHint: "Після надсилання адміністратор підтвердить заявку, і доступ відкриється сам.",
@@ -84,20 +84,27 @@ const Access = (function () {
   let allowed = [], allowedUnsub = null;
 
   /* ---------------- Вход ---------------- */
+  // Запоминаем на этом телефоне, каким способом человек вошёл в прошлый раз ("google" | "password").
+  // Это только подсказка для экрана: права доступа от неё не зависят.
+  const METHOD_KEY = "church_login_method";
+  const method = () => localStorage.getItem(METHOD_KEY) || "";
+  const remember = (m) => localStorage.setItem(METHOD_KEY, m);
+  const otherWayBtn = (from) => `<button class="btn btn-ghost btn-sm" data-action="ac-other-way" data-from="${from}">${tx("otherWay")}</button>`;
+
   function openLogin() {
+    const m = method();
+    const google = `<button class="btn btn-primary btn-full" data-action="ac-google">${tx("googleBtn")}</button>`;
+    const byPassword = `
+        <input class="input" id="ac-email" type="email" autocomplete="username" placeholder="${tx("email")}">
+        <input class="input" id="ac-pass" type="password" autocomplete="current-password" placeholder="${tx("password")}">
+        <button class="btn ${m === "password" ? "btn-primary" : "btn-ghost"} btn-full" data-action="ac-login">${tx("login")}</button>
+        <button class="btn btn-ghost btn-sm" data-action="ac-forgot">${tx("forgot")}</button>`;
     openModal(`
       <h2 class="modal-title">${tx("loginTitle")}</h2>
       <div class="form-stack">
-        <button class="btn btn-primary btn-full" data-action="ac-google">${tx("googleBtn")}</button>
-        <p class="hint-text">${tx("googleHint")}</p>
-        <button class="btn btn-ghost btn-full" data-action="ac-open-request">${tx("emailSignup")}</button>
-      </div>
-      <h3 class="section-subtitle">${tx("loginHint")}</h3>
-      <div class="form-stack">
-        <input class="input" id="ac-email" type="email" autocomplete="username" placeholder="${tx("email")}">
-        <input class="input" id="ac-pass" type="password" autocomplete="current-password" placeholder="${tx("password")}">
-        <button class="btn btn-ghost btn-full" data-action="ac-login">${tx("login")}</button>
-        <button class="btn btn-ghost btn-sm" data-action="ac-forgot">${tx("forgot")}</button>
+        ${m === "password" ? "" : google}
+        ${m === "google" ? "" : byPassword}
+        ${m ? otherWayBtn("login") : ""}
       </div>`);
   }
 
@@ -108,6 +115,7 @@ const Access = (function () {
     wantJoin = true;
     try {
       await auth().signInWithPopup(provider);
+      remember("google");
       closeModal();
     } catch (e) {
       if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment", "auth/cancelled-popup-request"].includes(e.code)) {
@@ -123,7 +131,7 @@ const Access = (function () {
   // (выполняем после запуска Firebase в community.js — он стартует на DOMContentLoaded, а этот файл грузится раньше)
   document.addEventListener("DOMContentLoaded", () => {
     if (!Cloud.enabled) return;
-    auth().getRedirectResult().catch((e) => { console.warn(e); toast(tx("fail")); });
+    auth().getRedirectResult().then((r) => { if (r && r.user) remember("google"); }).catch((e) => { console.warn(e); toast(tx("fail")); });
   });
 
   async function login() {
@@ -131,6 +139,7 @@ const Access = (function () {
     if (!validEmail(email) || !pass) { toast(tx("badLogin")); return; }
     try {
       const cred = await auth().signInWithEmailAndPassword(email, pass);
+      remember("password");
       closeModal();
       // вошёл с паролем — значит пароль уже есть, повторно предлагать не нужно
       db().doc("users/" + cred.user.uid).set({ pwSet: true }, { merge: true }).catch(() => {});
@@ -150,7 +159,20 @@ const Access = (function () {
   }
 
   /* ---------------- Заявка на вступление ---------------- */
+  // Новый человек сначала выбирает способ входа, потом подаёт заявку
   function openRequest() {
+    if (Cloud.S.user || method() === "password") { openRequestForm(); return; }
+    openModal(`
+      <h2 class="modal-title">${tx("requestTitle")}</h2>
+      <p class="hint-text">${tx("howLogin")}</p>
+      <div class="form-stack">
+        <button class="btn btn-primary btn-full" data-action="ac-google">${tx("byGoogle")}</button>
+        <p class="hint-text">${tx("googleHint")}</p>
+        ${method() === "google" ? otherWayBtn("request") : `<button class="btn btn-ghost btn-full" data-action="ac-request-email">${tx("byEmail")}</button>`}
+      </div>`);
+  }
+
+  function openRequestForm() {
     const already = !!Cloud.S.user;
     const email = already ? Cloud.S.user.email : "";
     const known = already ? String((Cloud.S.profile && Cloud.S.profile.name) || Cloud.S.user.displayName || "").trim() : "";
@@ -164,6 +186,7 @@ const Access = (function () {
         <input class="input" id="ac-rpass" type="password" autocomplete="new-password" placeholder="${tx("pw1")}">
         <label class="hint-text"><input type="checkbox" onchange="document.getElementById('ac-rpass').type = this.checked ? 'text' : 'password'"> ${tx("showPw")}</label>`}
         <button class="btn btn-primary btn-full" data-action="ac-send-request">${tx("send")}</button>
+        ${!already && method() === "password" ? otherWayBtn("request") : ""}
       </div>`);
   }
 
@@ -208,6 +231,7 @@ const Access = (function () {
       } else {
         const cred = await auth().createUserWithEmailAndPassword(email, pass);
         uid = cred.user.uid;
+        remember("password");
         // имя сохраняем сразу, чтобы оно не потерялось в гонке с созданием профиля при входе
         await db().doc("users/" + uid).set({ email, name: `${fName} ${lName}`.trim(), communityId: null, pwSet: true }, { merge: true });
         if (Cloud.S.profile) Cloud.S.profile = Object.assign({}, Cloud.S.profile, { name: `${fName} ${lName}`.trim(), pwSet: true });
@@ -605,6 +629,8 @@ const Access = (function () {
       else if (a === "ac-login") { el.disabled = true; try { await login(); } finally { el.disabled = false; } }
       else if (a === "ac-forgot") await forgot();
       else if (a === "ac-open-request") openRequest();
+      else if (a === "ac-request-email") openRequestForm();
+      else if (a === "ac-other-way") { localStorage.removeItem(METHOD_KEY); el.dataset.from === "request" ? openRequest() : openLogin(); }
       else if (a === "ac-send-request") { el.disabled = true; try { await sendRequest(); } finally { el.disabled = false; } }
       else if (a === "ac-approve") { el.disabled = true; await approve(el.dataset.id); }
       else if (a === "ac-reject") { if (confirm(tx("sureReject"))) await reject(el.dataset.id); }

@@ -166,7 +166,9 @@ service cloud.firestore {
 
         // Сам о себе — только имя и недоступные даты, роль менять нельзя
         allow update: if signedIn() && uid == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'unavailable', 'calendarSync']);
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'unavailable', 'calendarSync'])
+          && request.resource.data.name is string && request.resource.data.name.size() <= 130
+          && request.resource.data.get('unavailable', []) is list && request.resource.data.get('unavailable', []).size() <= 1000;
 
         // В команды отделов и домашние церкви людей добавляет администратор, руководителей домашних церквей назначает он же (роль не меняется)
         allow update: if isAdminLevel(cid)
