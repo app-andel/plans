@@ -5,15 +5,17 @@
 const Profile = (function () {
   const L = {
     ru: {
-      personal: "Личные данные", name: "Имя и фамилия", birth: "Дата рождения", baptism: "Дата крещения",
-      privacy: "Даты рождения и крещения видите только вы.", save: "Сохранить",
+      personal: "Личные данные", name: "Имя и фамилия", phone: "Телефон с кодом страны", telegram: "Имя в Telegram",
+      birth: "Дата рождения", baptism: "Дата крещения",
+      privacy: "Даты видите только вы. Телефон и Telegram видят также администраторы и руководитель вашего отдела.", save: "Сохранить",
       away: "Когда меня не будет", awayHint: "Нажмите на дни, когда не сможете служить. Сохраняется сразу.",
       none: "Нет дат", depts: "Мои отделы", language: "Язык", prev: "Предыдущий месяц", next: "Следующий месяц",
       manage: "Управление", settings: "Настройки общины", community: "Моя община",
     },
     ua: {
-      personal: "Особисті дані", name: "Імʼя та прізвище", birth: "Дата народження", baptism: "Дата хрещення",
-      privacy: "Дати народження та хрещення бачите лише ви.", save: "Зберегти",
+      personal: "Особисті дані", name: "Імʼя та прізвище", phone: "Телефон з кодом країни", telegram: "Імʼя в Telegram",
+      birth: "Дата народження", baptism: "Дата хрещення",
+      privacy: "Дати бачите лише ви. Телефон і Telegram бачать також адміністратори та керівник вашого відділу.", save: "Зберегти",
       away: "Коли мене не буде", awayHint: "Натисніть на дні, коли не зможете служити. Зберігається одразу.",
       none: "Немає дат", depts: "Мої відділи", language: "Мова", prev: "Попередній місяць", next: "Наступний місяць",
       manage: "Керування", settings: "Налаштування громади", community: "Моя громада",
@@ -35,6 +37,9 @@ const Profile = (function () {
     palette: '<path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.500 0 2-1 1.500-2.200-.6-1.500.3-2.800 2-2.800h2c2 0 3-1.200 3-3.300 0-4.800-3.800-8.700-8.500-8.700Z"/><path d="M7.500 11h.01M10 7.500h.01M14.500 7.500h.01"/>',
     link: '<path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>',
     exit: '<path d="M14 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h8M10 12h10M17 8.500l3.500 3.500-3.500 3.500"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>',
+    key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 8.500-8.500M16 7l3 3"/>',
+    finger: '<path d="M6 8a7 7 0 0 1 12 0M5 16c.700-1.500 1-3 1-4.500a6 6 0 0 1 12 0c0 2.500-.200 4.500-.800 6.500M9 19.500c.800-2 1.200-4.500 1.200-7.500a1.800 1.800 0 0 1 3.600 0c0 3.500-.500 6.300-1.600 8.500"/>',
     chevron: '<path d="m9 5.500 6.500 6.500L9 18.500"/>',
   };
   const icon = (n) => `<span class="pf-icon">${svg(ICONS[n])}</span>`;
@@ -61,11 +66,17 @@ const Profile = (function () {
   };
   function personal(u) {
     const v = Object.assign(stored(u), state.draft);
+    const c = cloudOn() ? Team.contact(u.id) : null;
+    const contactField = (key, type, hint) => `
+      <label class="pf-field"><span>${tx(key)}</span>
+        <input class="input" type="${type}" data-pf-field="${key}" maxlength="40" placeholder="${hint}" ${c && !c.failed ? "" : "disabled"}
+          value="${escapeHtml(key in state.draft ? state.draft[key] : (c && c[key]) || "")}">
+      </label>`;
     const field = (key, type) => `
       <label class="pf-field"><span>${tx(key)}</span>
         <input class="input" type="${type}" data-pf-field="${key}" value="${escapeHtml(v[key])}" ${type === "date" ? `max="${today()}"` : 'maxlength="80"'}>
       </label>`;
-    return `${field("name", "text")}${field("birth", "date")}${field("baptism", "date")}
+    return `${field("name", "text")}${cloudOn() ? contactField("phone", "tel", "+420 …") + contactField("telegram", "text", "@name") : ""}${field("birth", "date")}${field("baptism", "date")}
       <button type="button" class="btn btn-primary btn-full" data-action="pf-save">${tx("save")}</button>
       <p class="pf-note">${tx("privacy")}</p>`;
   }
@@ -111,7 +122,8 @@ const Profile = (function () {
     const cloud = cloudOn();
     const current = lang();
     const role = t("role" + u.role.charAt(0).toUpperCase() + u.role.slice(1));
-    const depNames = u.departments.map((id) => shown(deptById(id))?.name).filter(Boolean);
+    const teams = (cloud && Cloud.S.member && Cloud.S.member.teams) || [];
+    const depNames = [...new Set(u.departments.concat(teams))].map((id) => shown(deptById(id))?.name).filter(Boolean);
     const requests = cloud && typeof Access !== "undefined" ? Access.count() : 0;
     const badge = requests ? `<span class="pf-count">${requests}</span>` : "";
 
@@ -156,7 +168,7 @@ const Profile = (function () {
             <span class="pf-seg">${[["ru", "RU"], ["ua", "UA"]].map(([id, text]) =>
               `<button type="button" class="${current === id ? "active" : ""}" aria-pressed="${current === id}" data-action="set-language" data-lang="${id}">${text}</button>`).join("")}</span>
           </div>
-          ${cloud ? Gcal.block() + Badge.block() : ""}
+          ${cloud ? Access.security() + Gcal.block() + Badge.block() : ""}
           ${cloud && !manager ? communityRow : ""}
         </div>
         ${adminRows || gas ? `<div class="pf-group"><p class="pf-group-title">${tx("manage")}</p>${adminRows}${gas}</div>` : ""}
@@ -178,6 +190,10 @@ const Profile = (function () {
       if (cloudOn()) {
         await Cloud.savePersonal({ birthDate: v.birth, baptismDate: v.baptism });
         if (name !== u.name) await Cloud.saveName(name);
+        if ("phone" in state.draft || "telegram" in state.draft) {
+          const c = Team.contact(u.id) || {};
+          await Team.saveOwn(Object.assign({ phone: c.phone, telegram: c.telegram }, state.draft));
+        }
       } else {
         Object.assign(Data.get().users.find((x) => x.id === u.id), { name, birthDate: v.birth, baptismDate: v.baptism });
         Data.save();
@@ -220,5 +236,5 @@ const Profile = (function () {
     if (key) state.draft[key] = ev.target.value;
   });
 
-  return { render, close, row, value, chevron };
+  return { render, close, row, value, chevron, title: () => tx("community") };
 })();

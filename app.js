@@ -14,6 +14,7 @@ const I18N = {
     tabCalendar: "Календарь",
     tabDepartments: "Отделы",
     tabProfile: "Профиль",
+    tabTeam: "Команда",
     demoLabel: "Демо-режим (роль)",
     roleGuest: "Гость",
     roleMember: "Член церкви",
@@ -166,6 +167,7 @@ const I18N = {
     tabCalendar: "Календар",
     tabDepartments: "Відділи",
     tabProfile: "Профіль",
+    tabTeam: "Команда",
     demoLabel: "Демо-режим (роль)",
     roleGuest: "Гість",
     roleMember: "Член церкви",
@@ -1143,6 +1145,7 @@ function renderDeptChat(dep) {
 }
 
 function renderDeptTeam(dep) {
+  if (cloudOn()) return Team.view(dep.id);
   const apps = dep.applications || [];
   const isLeaderHere = Dept.canManage(dep.id);
   return `
@@ -1295,12 +1298,19 @@ function render() {
   renderHeaderUser();
   Gcal.check();
 
+  // руководитель и администратор: вместо «Профиль» внизу кнопка «Команда» (профиль открывает кружок сверху)
+  const showTeam = cloudOn() && isSignedIn() && (currentUser().role === "leader" || isAdminUser());
+  document.querySelector('.nav-btn[data-tab="team"]').hidden = !showTeam;
+  document.querySelector('.nav-btn[data-tab="profile"]').hidden = showTeam;
+  if (AppState.tab === "team" && !showTeam) AppState.tab = "home";
+
   const nav = document.querySelectorAll(".nav-btn");
   nav.forEach((b) => b.classList.toggle("active", b.dataset.tab === AppState.tab));
   document.getElementById("nav-home-label").textContent = t("tabHome");
   document.getElementById("nav-calendar-label").textContent = t("tabCalendar");
   document.getElementById("nav-departments-label").textContent = t("tabDepartments");
   document.getElementById("nav-profile-label").textContent = t("tabProfile");
+  document.getElementById("nav-team-label").textContent = t("tabTeam");
 
   const main = document.getElementById("main-content");
   if (AppState.tab === "home") main.innerHTML = renderHome();
@@ -1309,7 +1319,8 @@ function render() {
     if (AppState.activeDepartment === "homegroups") main.innerHTML = renderHomeGroups();
     else if (AppState.activeDepartment) main.innerHTML = renderDepartmentDetail(AppState.activeDepartment);
     else main.innerHTML = renderDepartmentsList();
-  } else if (AppState.tab === "profile") main.innerHTML = renderProfile();
+  } else if (AppState.tab === "team") main.innerHTML = Team.tab();
+  else if (AppState.tab === "profile") main.innerHTML = renderProfile();
 
   main.scrollTop = 0;
   Prayers.refresh();

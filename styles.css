@@ -814,3 +814,23 @@ a.btn { display: block; text-align: center; text-decoration: none; }
 .pf-day:disabled { opacity: 0.3; }
 .pf-picked { margin: 10px 0 0; font-size: 13px; font-weight: 600; color: var(--primary-deep); }
 @media (prefers-reduced-motion: reduce) { .pf-chevron, .pf-switch::after { transition: none; } }
+.modal-sheet .card + .card { margin-top: 10px; }
+
+/* ---------- команда отдела (team.js) ---------- */
+.tm-avatar { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 700; font-size: 14px; flex-shrink: 0; }
+.tm-sub { display: block; font-size: 12px; font-weight: 400; color: var(--ink-muted); overflow-wrap: anywhere; }
+.tm-email { margin-top: 0; overflow-wrap: anywhere; }
+.tm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.tm-act { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: var(--r-sm); background: var(--primary-glass); color: var(--primary-deep); font-size: 14px; font-weight: 600; text-decoration: none; }
+.pf .tm-remove { display: block; margin: 14px auto 0; padding: 6px; border: 0; background: none; color: #9d4f4f; font-size: 13px; font-weight: 600; }
+.tm-plus { font-size: 22px; color: var(--primary-deep); }
+.modal-sheet .pf { margin-top: 12px; }
+
+/* ---------- кнопка «Команда» внизу ---------- */
+.nav-btn[hidden] { display: none; }
+.icon-btn { position: relative; }
+.icon-btn .nav-badge { top: -4px; left: auto; right: -4px; }
+.tm-dept-head { margin-bottom: 8px; }
+.tm-dept-head .dept-icon { flex-shrink: 0; }
+.tm-dept-body { margin: 0 0 16px; display: grid; gap: 10px; }
+.tm-dept-title { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; }

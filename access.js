@@ -36,7 +36,7 @@ const Access = (function () {
       setPwTitle: "Придумайте пароль", setPwHint: "Он нужен, чтобы входить по email. Минимум 6 символов.", pw1: "Новый пароль", pw2: "Повторите пароль",
       pwShort: "Пароль — минимум 6 символов", pwDiff: "Пароли не совпадают", pwSaved: "Пароль сохранён", pwNextApp: "Здесь, в браузере, вы уже вошли. Если приложение установлено на главный экран, откройте его и войдите там с email и этим паролем.", pwRecent: "Для смены пароля выйдите и воспользуйтесь «Забыли пароль?».", save: "Сохранить",
       secTitle: "Безопасность", pwSet: "Пароль задан", pwNotSet: "Пароль не задан", pwChange: "Сменить пароль", pwCreate: "Задать пароль",
-      bioTitle: "Отпечаток / Face ID", bioHint: "Приложение будет запрашивать отпечаток или Face ID при открытии на этом устройстве. Пароль остаётся запасным способом входа.",
+      bioTitle: "Отпечаток / Face ID", bioShort: "Запрашивать при открытии приложения на этом телефоне.", pwOnly: "Пароль — ваш единственный способ входа, выключить его нельзя.", pwOffSure: "Выключить вход по паролю? Останется вход через Google.", bioHint: "Приложение будет запрашивать отпечаток или Face ID при открытии на этом устройстве. Пароль остаётся запасным способом входа.",
       bioOn: "Включено на этом устройстве", bioEnable: "Включить", bioDisable: "Выключить", bioEnabled: "Вход по отпечатку / Face ID включён", bioDisabled: "Выключено", bioFail: "Не удалось включить. Проверьте, что на телефоне настроен отпечаток или Face ID.",
       locked: "Приложение заблокировано", unlock: "Разблокировать", logout: "Выйти", unlockFail: "Не удалось подтвердить. Попробуйте ещё раз или выйдите и войдите с паролем.",
     },
@@ -65,7 +65,7 @@ const Access = (function () {
       setPwTitle: "Придумайте пароль", setPwHint: "Він потрібен, щоб входити за email. Мінімум 6 символів.", pw1: "Новий пароль", pw2: "Повторіть пароль",
       pwShort: "Пароль — мінімум 6 символів", pwDiff: "Паролі не збігаються", pwSaved: "Пароль збережено", pwNextApp: "Тут, у браузері, ви вже увійшли. Якщо застосунок встановлено на головний екран, відкрийте його й увійдіть там з email і цим паролем.", pwRecent: "Щоб змінити пароль, вийдіть і скористайтеся «Забули пароль?».", save: "Зберегти",
       secTitle: "Безпека", pwSet: "Пароль задано", pwNotSet: "Пароль не задано", pwChange: "Змінити пароль", pwCreate: "Задати пароль",
-      bioTitle: "Відбиток / Face ID", bioHint: "Застосунок запитуватиме відбиток або Face ID під час відкриття на цьому пристрої. Пароль залишається запасним способом входу.",
+      bioTitle: "Відбиток / Face ID", bioShort: "Запитувати під час відкриття застосунку на цьому телефоні.", pwOnly: "Пароль — ваш єдиний спосіб входу, вимкнути його не можна.", pwOffSure: "Вимкнути вхід за паролем? Залишиться вхід через Google.", bioHint: "Застосунок запитуватиме відбиток або Face ID під час відкриття на цьому пристрої. Пароль залишається запасним способом входу.",
       bioOn: "Увімкнено на цьому пристрої", bioEnable: "Увімкнути", bioDisable: "Вимкнути", bioEnabled: "Вхід за відбитком / Face ID увімкнено", bioDisabled: "Вимкнено", bioFail: "Не вдалося увімкнути. Перевірте, що на телефоні налаштовано відбиток або Face ID.",
       locked: "Застосунок заблоковано", unlock: "Розблокувати", logout: "Вийти", unlockFail: "Не вдалося підтвердити. Спробуйте ще раз або вийдіть і увійдіть із паролем.",
     },
@@ -458,6 +458,7 @@ const Access = (function () {
     try {
       const u = auth().currentUser;
       await u.updatePassword(a);
+      await u.reload();
       await db().doc("users/" + u.uid).set({ pwSet: true }, { merge: true });
       Cloud.S.profile = Object.assign({}, Cloud.S.profile, { pwSet: true });
       closeModal();
@@ -541,36 +542,49 @@ const Access = (function () {
     else if (hiddenAt && Date.now() - hiddenAt > 5 * 60 * 1000 && bioOn()) { unlocked = false; showLock(); }
   });
 
+  const providers = () => ((auth().currentUser || {}).providerData || []).map((p) => p.providerId);
+  const hasPassword = () => providers().includes("password") && !!(Cloud.S.profile && Cloud.S.profile.pwSet);
+
+  // строки для блока профиля (profile.js)
   function security() {
     if (!Cloud.S.member) return "";
-    const pwSet = !!(Cloud.S.profile && Cloud.S.profile.pwSet);
-    const canBio = bioAvail && window.isSecureContext;
-    return `
-      <h3 class="section-subtitle">${tx("secTitle")}</h3>
-      <div class="card">
-        <p class="task-sub">${pwSet ? tx("pwSet") : tx("pwNotSet")}</p>
-        <button class="btn btn-ghost btn-full" data-action="ac-open-pw">${pwSet ? tx("pwChange") : tx("pwCreate")}</button>
+    const toggle = (icon, label, on, action) => Profile.row(icon, label,
+      `<span class="pf-switch ${on ? "is-on" : ""}"></span>`, `data-action="${action}" role="switch" aria-checked="${on}"`);
+    const pw = hasPassword();
+    return `<div class="pf-item">
+        ${toggle("lock", tx("password"), pw, "ac-pw-toggle")}
+        ${pw ? Profile.row("key", tx("pwChange"), Profile.chevron, 'data-action="ac-open-pw"') : ""}
       </div>
-      ${canBio ? `
-      <div class="card">
-        <p class="task-title">${tx("bioTitle")}</p>
-        <p class="hint-text">${bioOn() ? tx("bioOn") : tx("bioHint")}</p>
-        ${bioOn()
-          ? `<button class="btn btn-ghost btn-full" data-action="ac-bio-off">${tx("bioDisable")}</button>`
-          : `<button class="btn btn-primary btn-full" data-action="ac-bio-on">${tx("bioEnable")}</button>`}
+      ${bioAvail && window.isSecureContext ? `<div class="pf-item">
+        ${toggle("finger", tx("bioTitle"), bioOn(), bioOn() ? "ac-bio-off" : "ac-bio-on")}
+        <p class="pf-note pf-indent">${tx("bioShort")}</p>
       </div>` : ""}`;
+  }
+
+  // выключить пароль можно, только если остаётся другой способ входа
+  async function togglePassword() {
+    if (!hasPassword()) { openSetPassword(); return; }
+    if (!providers().includes("google.com")) { toast(tx("pwOnly")); return; }
+    if (!confirm(tx("pwOffSure"))) return;
+    await auth().currentUser.unlink("password");
+    toast(tx("bioDisabled"));
+    render();
   }
 
   // вызывается после каждой отрисовки
   function refresh() {
     if (typeof Cloud === "undefined" || !Cloud.enabled) return;
-    const btn = document.querySelector('.nav-btn[data-tab="profile"]');
-    if (btn) {
+    const navBtn = document.querySelector('.nav-btn[data-tab="profile"]');
+    const topBtn = document.querySelector('.app-header .icon-btn');
+    const target = navBtn && !navBtn.hidden ? navBtn : topBtn;
+    [navBtn, topBtn].forEach((btn) => {
+      if (!btn) return;
       let badge = btn.querySelector(".nav-badge");
+      if (btn !== target) { if (badge) badge.hidden = true; return; }
       if (!badge) { badge = document.createElement("span"); badge.className = "nav-badge"; btn.appendChild(badge); }
       badge.textContent = reqs.length;
       badge.hidden = !reqs.length;
-    }
+    });
     if (window.Badge) Badge.update();
     if (Cloud.S.user && Cloud.S.member && bioOn() && !unlocked) showLock();
     setTimeout(() => {
@@ -598,6 +612,7 @@ const Access = (function () {
       else if (a === "ac-ae-remove") { if (confirm(tx("sureRemove"))) await removeAllowed(el.dataset.id); }
       else if (a === "ac-ae-sync") { el.disabled = true; try { await syncNow(); } finally { el.disabled = false; } }
       else if (a === "ac-open-pw") openSetPassword();
+      else if (a === "ac-pw-toggle") await togglePassword();
       else if (a === "ac-set-pw") { el.disabled = true; try { await setPassword(); } finally { el.disabled = false; } }
       else if (a === "ac-bio-on") await enableBio();
       else if (a === "ac-bio-off") disableBio();

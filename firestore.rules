@@ -123,7 +123,8 @@ service cloud.firestore {
       }
 
       match /members/{uid} {
-        allow read: if isMember(cid);
+        // имена и email других видят все, кроме простых членов общины
+        allow read: if isMember(cid) && myRole(cid) != 'member';
         // свою запись можно запросить всегда: так приложение узнаёт, открыт ли доступ
         allow get: if signedIn() && uid == request.auth.uid;
 
@@ -167,6 +168,11 @@ service cloud.firestore {
         allow update: if signedIn() && uid == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'unavailable', 'calendarSync']);
 
+        // В команды отделов людей добавляет администратор (роль при этом не меняется)
+        allow update: if isAdminLevel(cid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['teams'])
+          && request.resource.data.teams is list && request.resource.data.teams.size() <= 20;
+
         // Смена ролей другими
         allow update: if isManager(cid) && uid != request.auth.uid
           && resource.data.role != 'owner'
@@ -183,6 +189,20 @@ service cloud.firestore {
           && (uid == request.auth.uid
               || isOwner(cid)
               || (isManager(cid) && resource.data.role in ['member', 'volunteer', 'leader']));
+      }
+
+      // Телефон и Telegram: видят сам человек, администраторы и руководитель отдела, где он в команде
+      match /contacts/{uid} {
+        function teamLead() {
+          return myRole(cid) == 'leader' && exists(mdoc(cid, uid))
+            && get(mdoc(cid, uid)).data.get('teams', []).hasAny(get(mdoc(cid, request.auth.uid)).data.departments);
+        }
+        allow get: if isMember(cid) && (uid == request.auth.uid || isAdminLevel(cid) || teamLead());
+        allow create, update: if isMember(cid) && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['phone', 'telegram'])
+          && request.resource.data.phone is string && request.resource.data.phone.size() <= 30
+          && request.resource.data.telegram is string && request.resource.data.telegram.size() <= 40;
+        allow delete: if isMember(cid) && (uid == request.auth.uid || isAdminLevel(cid));
       }
 
       // Токены устройств для push-уведомлений: каждый пишет только свой документ
@@ -251,8 +271,8 @@ service cloud.firestore {
       }
 
       match /leaderRequests/{id} {
-        allow read: if isMember(cid);
-        allow create: if isMember(cid)
+        allow read: if isMember(cid) && (myRole(cid) != 'member' || resource.data.uid == request.auth.uid);
+        allow create: if isMember(cid) && myRole(cid) != 'member'
           && request.resource.data.keys().hasOnly(['uid', 'name', 'deptId', 'deptName', 'secretaryId', 'adminId', 'createdAt'])
           && request.resource.data.secretaryId == null
           && request.resource.data.adminId == null

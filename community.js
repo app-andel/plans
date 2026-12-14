@@ -193,6 +193,7 @@ const Cloud = (function () {
   }
 
   function attach(cid) {
+    unsubs.push(() => stopPeople());
     const uid = auth.currentUser.uid;
     const warn = (e) => console.warn(e);
     watchContent(cid);
@@ -206,15 +207,29 @@ const Cloud = (function () {
       const prev = myRole();
       S.member = s.exists ? Object.assign({ id: s.id }, s.data()) : null;
       cu = null;
-      if (myRole() !== prev) { Prayers.watch(cid, myRole()); Dept.watchEvents(cid, myRole()); Access.watch(cid, myRole()); }
+      if (myRole() !== prev) { Prayers.watch(cid, myRole()); Dept.watchEvents(cid, myRole()); Access.watch(cid, myRole()); watchPeople(cid); }
+      else if (S.member && S.member.role === "member") S.members = [S.member];
       ping();
     }, warn));
-    unsubs.push(db.collection(`communities/${cid}/members`).onSnapshot((s) => {
+  }
+
+  // Списки людей: простому члену общины они не нужны и по правилам недоступны —
+  // у него в списке только он сам. При смене роли подписка открывается или закрывается.
+  let peopleUnsubs = [];
+  function stopPeople() { peopleUnsubs.forEach((off) => off()); peopleUnsubs = []; }
+  function watchPeople(cid) {
+    stopPeople();
+    S.leaderRequests = [];
+    S.members = S.member ? [S.member] : [];
+    cu = null;
+    if (!S.member || S.member.role === "member") return;
+    const warn = (e) => console.warn(e);
+    peopleUnsubs.push(db.collection(`communities/${cid}/members`).onSnapshot((s) => {
       S.members = s.docs.map((d) => Object.assign({ id: d.id }, d.data()));
       cu = null;
       ping();
     }, warn));
-    unsubs.push(db.collection(`communities/${cid}/leaderRequests`).onSnapshot((s) => {
+    peopleUnsubs.push(db.collection(`communities/${cid}/leaderRequests`).onSnapshot((s) => {
       S.leaderRequests = s.docs.map((d) => Object.assign({ id: d.id }, d.data()));
       ping();
     }, warn));
@@ -306,6 +321,7 @@ const Cloud = (function () {
       const m = S.members.find((x) => x.id === uid);
       // сначала убираем email из приглашений, чтобы человек не вернулся сам
       if (uid !== me && m && m.email) await db.doc(`communities/${S.community.id}/allowedEmails/${m.email.toLowerCase()}`).delete();
+      await db.doc(`communities/${S.community.id}/contacts/${uid}`).delete().catch((e) => console.warn(e));
       await db.doc(`communities/${S.community.id}/members/${uid}`).delete();
     },
     requestLeader(deptId, deptName) {
@@ -361,6 +377,8 @@ const Cloud = (function () {
 
   function renderMembers() {
     const me = S.user.uid;
+    const leave = myRole() !== "owner" ? `<button class="btn btn-ghost btn-full" data-action="cm-leave">${c("leave")}</button>` : "";
+    if (myRole() === "member") return `<p class="hint-text">${c("community")}: ${S.community ? esc(S.community.name) : "…"}</p>${leave}`;
     return `
       <h3 class="section-subtitle">${c("members")} (${S.members.length})</h3>
       ${S.members.map((m) => `
@@ -373,7 +391,7 @@ const Cloud = (function () {
               <button class="btn btn-ghost btn-sm" data-action="cm-remove" data-uid="${m.id}">${c("remove")}</button>
             </div>` : ""}
         </div>`).join("")}
-      ${myRole() !== "owner" ? `<button class="btn btn-ghost btn-full" data-action="cm-leave">${c("leave")}</button>` : ""}
+      ${leave}
     `;
   }
 
@@ -381,7 +399,7 @@ const Cloud = (function () {
     const me = S.user.uid, role = myRole();
     const pending = S.leaderRequests.filter((r) => !(r.secretaryId && r.adminId));
     const depts = Data.get().departments || [];
-    const canRequest = ["member", "volunteer"].includes(role);
+    const canRequest = role === "volunteer";
     if (!pending.length && !canRequest) return "";
     return `
       ${pending.length ? `
@@ -459,14 +477,13 @@ const Cloud = (function () {
         </div>` : ""}
       ${Access.requests()}
       ${Access.allowedEmails()}
-      ${Access.security()}
       ${renderLeaderRequests()}
       ${renderMembers()}
     `;
   }
 
   function openCommunitySettings() {
-    openModal(`<h2 class="modal-title">${c("communitySettings")}</h2><div id="cm-settings-body">${renderCommunitySettingsBody()}</div>`);
+    openModal(`<h2 class="modal-title">${myRole() === "member" ? Profile.title() : c("communitySettings")}</h2><div id="cm-settings-body">${renderCommunitySettingsBody()}</div>`);
   }
 
   /* ---------------- Обработчики ---------------- */
