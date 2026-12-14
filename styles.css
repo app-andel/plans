@@ -933,3 +933,11 @@ body.has-bg .panel .empty-note { background: none; padding: 4px 0; -webkit-backd
   background: var(--glass-soft); border: 1.5px dashed var(--primary); box-shadow: none; font-size: 14px;
 }
 .panel-photos .photo-add-plus { font-size: 32px; line-height: 1; }
+
+/* ---------- v9 · производительность ---------- */
+/* размытое фоновое фото рисуется один раз на своём слое, а не при каждом скролле */
+#bg-photo { will-change: transform; transform: translateZ(0); }
+/* панели ниже экрана не считаем, пока до них не доскроллили; блюр легче */
+.panel { --glass-blur: 14px; }
+.panel-prayers, .panel-photos, .panel-quick { content-visibility: auto; contain-intrinsic-size: auto 300px; }
+.panel-photos .photo-tile img { background: var(--glass-soft); }
