@@ -1238,14 +1238,7 @@ function renderProfile() {
 
 function renderLanguageAndSettings() {
   const d = Data.get();
-  const lang = d.settings.language || "ru";
   return `
-    <h3 class="section-subtitle">${t("language")}</h3>
-    <div class="switch-pair">
-      <button class="switch-btn ${lang === "ru" ? "active" : ""}" data-action="set-language" data-lang="ru">RU</button>
-      <button class="switch-btn ${lang === "ua" ? "active" : ""}" data-action="set-language" data-lang="ua">UA</button>
-    </div>
-
     ${isAdminUser() ? `
     <h3 class="section-subtitle">${t("gasUrlLabel")}</h3>
     <input type="url" id="gas-url-input" class="input" placeholder="https://script.google.com/..." value="${escapeHtml(d.settings.gasUrl || "")}">
@@ -1301,6 +1294,15 @@ function render() {
   document.querySelector('[data-action="open-login"].icon-btn').title = isSignedIn() ? t("tabProfile") : t("loginTitleBtn");
   document.getElementById("demo-bar-root").innerHTML = renderDemoBar();
   renderHeaderUser();
+  // язык в шапке — для тех, кто ещё не участник; у участников он есть в профиле
+  const langBtn = document.getElementById("header-lang");
+  if (langBtn) {
+    const ua = d.settings.language === "ua";
+    langBtn.hidden = currentUser().role !== "guest";
+    langBtn.textContent = ua ? "UA" : "RU";
+    langBtn.dataset.lang = ua ? "ru" : "ua";
+    langBtn.title = ua ? "Переключить на русский" : "Переключити на українську";
+  }
   // значок Instagram в шапке; ссылку задаёт основатель в настройках общины
   const insta = cloudOn() ? Cloud.social().instagram : "";
   const instaBtn = document.getElementById("header-instagram");

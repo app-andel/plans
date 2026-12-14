@@ -840,3 +840,7 @@ a.btn { display: block; text-align: center; text-decoration: none; }
 .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 a.icon-btn { text-decoration: none; }
 .icon-btn[hidden] { display: none; }
+
+/* ---------- переключатель языка в шапке ---------- */
+.lang-btn { font: 600 13px/1 Inter, sans-serif; }
+@media (max-width: 400px) { .app-title { font-size: 18px; } }
