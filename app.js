@@ -1770,3 +1770,32 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 });
+
+/* ---------- автолистание фото общины на главной ----------
+   Каждые 4 секунды карусель плавно переходит к следующему фото (по кругу).
+   Пауза на 8 секунд после касания; не листает, если вкладка скрыта
+   или в системе включено «уменьшить движение». */
+(function () {
+  let pausedUntil = 0;
+  const pause = () => { pausedUntil = Date.now() + 8000; };
+  document.addEventListener("pointerdown", (e) => { if (e.target.closest && e.target.closest(".panel-photos .photo-grid")) pause(); }, true);
+  document.addEventListener("wheel", (e) => { if (e.target.closest && e.target.closest(".panel-photos .photo-grid")) pause(); }, { passive: true, capture: true });
+  setInterval(() => {
+    if (document.hidden || Date.now() < pausedUntil) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const grid = document.querySelector(".panel-photos .photo-grid");
+    if (!grid) return;
+    const tiles = grid.querySelectorAll(".photo-tile");
+    if (tiles.length < 2) return;
+    const r = grid.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > window.innerHeight) return; // карусель не на экране
+    const center = grid.scrollLeft + grid.clientWidth / 2;
+    let cur = 0, best = Infinity;
+    tiles.forEach((tl, i) => {
+      const d = Math.abs(tl.offsetLeft + tl.offsetWidth / 2 - center);
+      if (d < best) { best = d; cur = i; }
+    });
+    const next = tiles[(cur + 1) % tiles.length];
+    grid.scrollTo({ left: next.offsetLeft - (grid.clientWidth - next.offsetWidth) / 2, behavior: "smooth" });
+  }, 4000);
+})();
