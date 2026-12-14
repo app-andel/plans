@@ -41,7 +41,7 @@ const I18N = {
     filterAll: "Общие",
     filterMembers: "Для членов",
     quickActions: "Быстрые действия",
-    joinHint: "Вы из нашей общины? Войдите, чтобы видеть всё.", joinBtn: "Присоединиться или войти",
+    joinHint: "Уже в общине — войдите. Впервые здесь — подайте заявку.", joinBtn: "Войти",
     prayerRequest: "Подать молитвенную нужду",
     wantToServe: "Хочу служить в отделе",
     calendarGeneral: "Общий календарь",
@@ -197,7 +197,7 @@ const I18N = {
     filterAll: "Загальні",
     filterMembers: "Для членів",
     quickActions: "Швидкі дії",
-    joinHint: "Ви з нашої громади? Увійдіть, щоб бачити все.", joinBtn: "Приєднатися або увійти",
+    joinHint: "Уже в громаді — увійдіть. Вперше тут — подайте заявку.", joinBtn: "Увійти",
     prayerRequest: "Подати молитовну потребу",
     wantToServe: "Хочу служити у відділі",
     calendarGeneral: "Загальний календар",
@@ -879,6 +879,7 @@ function renderHome() {
     <div class="card">
       <p class="hint-text">${t("joinHint")}</p>
       <button class="btn btn-primary btn-full" data-action="open-login">${t("joinBtn")}</button>
+      <button class="btn btn-ghost btn-full" data-action="ac-open-request">${Access.t("requestBtn")}</button>
     </div>` : ""}
     ${next ? (() => {
         const parts = formatDateParts(next.date);
