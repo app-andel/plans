@@ -4,7 +4,7 @@
    без интернета и могло быть установлено на домашний экран.
    ========================================================================= */
 
-const CACHE_NAME = "church-app-cache-v49";
+const CACHE_NAME = "church-app-cache-v50";
 
 const APP_SHELL = [
   "./",
@@ -13,6 +13,7 @@ const APP_SHELL = [
   "./app.js",
   "./profile.js",
   "./team.js",
+  "./teamhub.js",
   "./community.js",
   "./admin.js",
   "./photos.js",

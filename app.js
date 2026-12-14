@@ -1332,7 +1332,7 @@ function render() {
   else if (AppState.tab === "departments") {
     if (AppState.activeDepartment) main.innerHTML = renderDepartmentDetail(AppState.activeDepartment);
     else main.innerHTML = renderDepartmentsList();
-  } else if (AppState.tab === "team") main.innerHTML = Team.tab();
+  } else if (AppState.tab === "team") main.innerHTML = (typeof TeamHub !== "undefined" ? TeamHub.tab() : Team.tab());
   else if (AppState.tab === "profile") main.innerHTML = renderProfile();
 
   main.scrollTop = 0;

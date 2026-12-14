@@ -332,7 +332,7 @@ const Cloud = (function () {
   const api = {
     renameCommunity(name) { return db.doc("communities/" + S.community.id).update({ name }); },
     setName(uid, name) { return db.doc(`communities/${S.community.id}/members/${uid}`).update({ name }); },
-    setRole(uid, role) { return db.doc(`communities/${S.community.id}/members/${uid}`).update({ role, departments: [] }); },
+    setRole(uid, role, deptId) { return db.doc(`communities/${S.community.id}/members/${uid}`).update({ role, departments: role === "leader" && deptId ? [deptId] : [] }); },
     async removeMember(uid) {
       const me = auth.currentUser.uid;
       const m = S.members.find((x) => x.id === uid);
@@ -382,10 +382,21 @@ const Cloud = (function () {
   function openLogin() { Access.openLogin(); }
 
   function roleOptions(m) {
-    const base = myRole() === "owner" ? ["member", "volunteer", "secretary", "admin", "pastor", "presbyter"] : ["member", "volunteer"];
+    const base = myRole() === "owner" ? ["member", "volunteer", "leader", "secretary", "admin", "pastor", "presbyter"] : ["member", "volunteer"];
     const list = base.includes(m.role) ? base : base.concat(m.role);
     return list.map((r) => `<option value="${r}" ${r === m.role ? "selected" : ""} ${base.includes(r) ? "" : "disabled"}>${c("role_" + r)}</option>`).join("");
   }
+
+  function leaderDeptOptions(m) {
+    const cur = (m.departments || [])[0];
+    return (Data.get().departments || []).filter((d) => d.id !== "homegroups")
+      .map((d) => `<option value="${esc(d.id)}" ${d.id === cur ? "selected" : ""}>${esc(dept(d).name)}</option>`).join("");
+  }
+  document.addEventListener("change", (ev) => {
+    if (ev.target.id !== "cm-m-role") return;
+    const wrap = document.getElementById("cm-m-dept-wrap");
+    if (wrap) wrap.style.display = ev.target.value === "leader" ? "" : "none";
+  });
 
   function canEdit(m) {
     if (m.id === S.user.uid || m.role === "owner") return false;
@@ -453,6 +464,9 @@ const Cloud = (function () {
       <div class="form-stack">
         <input class="input" id="cm-m-name" maxlength="120" value="${esc(m.name)}" aria-label="${c("yourName")}">
         <select class="input" id="cm-m-role" aria-label="${c("changeRole")}">${roleOptions(m)}</select>
+        <div class="form-stack" id="cm-m-dept-wrap" style="${m.role === "leader" ? "" : "display:none"}">
+          <select class="input" id="cm-m-dept" aria-label="${c("chooseDept")}">${leaderDeptOptions(m)}</select>
+        </div>
         <button class="btn btn-primary btn-full" data-action="cm-save-member" data-uid="${esc(m.id)}">${c("save")}</button>
         <button class="btn btn-ghost btn-full" data-action="cm-open-settings">${c("cancel")}</button>
       </div>`);
@@ -602,7 +616,9 @@ const Cloud = (function () {
         if (!name) { toast(c("fillName")); return; }
         run(async () => {
           if (name !== m.name) await api.setName(uid, name);
-          if (role && role !== m.role) await api.setRole(uid, role);
+          const deptId = role === "leader" ? val("cm-m-dept") : "";
+          if (role === "leader" && !deptId) { toast(c("chooseDept")); return; }
+          if (role && (role !== m.role || (role === "leader" && deptId !== (m.departments || [])[0]))) await api.setRole(uid, role, deptId);
           openCommunitySettings();
         }, c("saved"));
         break;

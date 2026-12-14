@@ -82,6 +82,23 @@ service cloud.firestore {
         allow delete: if canDept(deptId);
       }
 
+      // Чат команды отдела: пишут и читают члены команды отдела, руководитель и администраторы
+      function inDeptTeam(deptId) {
+        let m = get(mdoc(cid, request.auth.uid)).data;
+        return deptId in m.get('departments', []) || deptId in m.get('teams', []);
+      }
+      match /deptChats/{deptId}/messages/{id} {
+        allow read: if isMember(cid) && (isAdminLevel(cid) || inDeptTeam(deptId));
+        allow create: if isMember(cid) && (isAdminLevel(cid) || inDeptTeam(deptId))
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'ts'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name is string && request.resource.data.name.size() < 130
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
+          && request.resource.data.ts is number;
+        allow delete: if isMember(cid) && (resource.data.uid == request.auth.uid || isAdminLevel(cid));
+      }
+
       // Молитвенные просьбы: автор выбирает, видит вся община или только служители и руководство
       function inTeam() { return myRole(cid) in ['volunteer', 'leader', 'secretary', 'admin', 'owner', 'pastor', 'presbyter']; }
       match /prayers/{id} {
@@ -194,6 +211,10 @@ service cloud.firestore {
             || (request.resource.data.role in ['admin', 'secretary', 'pastor', 'presbyter'] && isOwner(cid))
             || (request.resource.data.role == 'leader'
                 && leaderApproved(cid, uid, request.resource.data.leaderRequestId))
+            // основатель может назначить руководителя отдела сразу, указав один отдел
+            || (request.resource.data.role == 'leader' && isOwner(cid)
+                && request.resource.data.departments.size() == 1
+                && request.resource.data.departments[0] is string)
           );
 
         allow delete: if resource.data.role != 'owner'
