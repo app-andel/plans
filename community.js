@@ -440,25 +440,24 @@ const Cloud = (function () {
 
     const comm = S.community ? esc(S.community.name) : "…";
     return `
-      <div class="card profile-card">
-        <div class="profile-avatar">${esc((S.community ? S.community.name : "?").charAt(0))}</div>
-        <div>
-          <p class="profile-name">${comm}</p>
-          <p class="profile-phone">${esc(S.user.email)}</p>
-          <span class="role-pill">${c("role_" + myRole())}</span>
-        </div>
-      </div>
       ${msg}
-      <h3 class="section-subtitle">${c("yourName")}</h3>
-      <div class="row-buttons">
-        <input class="input" id="cm-my-name" value="${esc(S.member.name)}">
-        <button class="btn btn-ghost btn-sm" data-action="cm-save-name">${c("save")}</button>
-      </div>
+      <p class="hint-text">${c("community")}: ${comm}</p>
       <button class="btn btn-ghost btn-full" data-action="cm-open-settings">👥 ${c("communitySettings")}</button>
       ${Admin.button()}
       ${Admin.designButton()}
       <button class="btn btn-ghost btn-full" data-action="cm-logout">${c("logout")}</button>
     `;
+  }
+
+  // краткая строка изменения имени — вставляется прямо в карточку профиля (app.js),
+  // чтобы не было двух одинаковых "карточек" с именем
+  function renderNameEditor() {
+    if (!S.member) return "";
+    return `
+      <div class="row-buttons">
+        <input class="input" id="cm-my-name" value="${esc(S.member.name)}" aria-label="${c("yourName")}" placeholder="${c("yourName")}">
+        <button class="btn btn-ghost btn-sm" data-action="cm-save-name">${c("save")}</button>
+      </div>`;
   }
 
   // отдельная "панель" (модалка): община, заявки, приглашения, безопасность, руководители, участники —
@@ -550,6 +549,6 @@ const Cloud = (function () {
 
   return Object.assign({ enabled, S, uiLabel, dept, withLabels, currentUser, usersList, renderSection, openLogin, CID }, {
     saveUnavailable: api.saveUnavailable, logout: api.logout,
-    labelEditor: renderLabelEditor, openCommunitySettings,
+    labelEditor: renderLabelEditor, openCommunitySettings, nameEditor: renderNameEditor,
   });
 })();

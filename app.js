@@ -1236,6 +1236,7 @@ function renderProfile() {
         <span class="role-pill">${t("role" + u.role.charAt(0).toUpperCase() + u.role.slice(1))}</span>
       </div>
     </div>
+    ${cloudOn() ? Cloud.nameEditor() : ""}
 
     ${depNames.length ? `
       <h3 class="section-subtitle">${t("myDepartments")}</h3>
