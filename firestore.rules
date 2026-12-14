@@ -165,7 +165,7 @@ service cloud.firestore {
 
         // Сам о себе — только имя и недоступные даты, роль менять нельзя
         allow update: if signedIn() && uid == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'unavailable']);
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'unavailable', 'calendarSync']);
 
         // Смена ролей другими
         allow update: if isManager(cid) && uid != request.auth.uid

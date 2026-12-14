@@ -133,7 +133,7 @@ const Cal = (function () {
     if (!canRooms()) return "";
     return `
       <div class="card">
-        <p class="hero-next-label">${tx("roomsTitle")}</p>
+        <h3 class="section-title">${tx("roomsTitle")}</h3>
         <h3 class="section-subtitle">🏛 ${ROOMS_NAME}</h3>
         <p class="hint-text">${tx("roomsHint")}</p>
         <a class="btn btn-primary btn-full" href="${roomsUrl()}" target="_blank" rel="noopener noreferrer">${tx("roomsOpen")} ↗</a>

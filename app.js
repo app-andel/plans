@@ -1211,7 +1211,7 @@ function renderProfile() {
       <div class="card empty-state">
         <p>${t("loginHint")}</p>
         <div class="demo-switch-hint">
-          <p class="hero-next-label">${t("demoLabel")}</p>
+          <p class="hint-text">${t("demoLabel")}</p>
         </div>
       </div>
       ${renderLanguageAndSettings()}
@@ -1246,6 +1246,7 @@ function renderProfile() {
       </div>
     ` : ""}
 
+    ${cloudOn() ? Gcal.block() : ""}
     ${cloudOn() ? Badge.block() : ""}
 
     ${cloudOn() ? Cloud.renderSection() : ""}
@@ -1323,6 +1324,7 @@ function render() {
   document.querySelector('[data-action="open-login"].icon-btn').title = isSignedIn() ? t("tabProfile") : t("loginTitleBtn");
   document.getElementById("demo-bar-root").innerHTML = renderDemoBar();
   renderHeaderUser();
+  Gcal.check();
 
   const nav = document.querySelectorAll(".nav-btn");
   nav.forEach((b) => b.classList.toggle("active", b.dataset.tab === AppState.tab));

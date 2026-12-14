@@ -76,5 +76,5 @@ const Sheet = (function () {
     return (await call("translate", { text, to })).translated;
   }
 
-  return { on, mirror, pull, translate };
+  return { on, mirror, pull, translate, call };
 })();

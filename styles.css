@@ -760,3 +760,7 @@ body.has-bg :is(.card, .modal-sheet) :is(.section-title, .section-subtitle, .emp
   filter: blur(var(--bg-blur));
 }
 #bg-photo::after { background: rgba(246, 244, 241, var(--bg-veil)); }
+
+/* ссылка в виде кнопки: на всю ширину и без подчёркивания */
+a.btn { display: block; text-align: center; text-decoration: none; }
+.card > .section-title:first-child { margin-top: 0; }
