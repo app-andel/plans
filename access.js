@@ -575,7 +575,7 @@ const Access = (function () {
   function refresh() {
     if (typeof Cloud === "undefined" || !Cloud.enabled) return;
     const navBtn = document.querySelector('.nav-btn[data-tab="profile"]');
-    const topBtn = document.querySelector('.app-header .icon-btn');
+    const topBtn = document.querySelector('.app-header [data-action="open-login"]');
     const target = navBtn && !navBtn.hidden ? navBtn : topBtn;
     [navBtn, topBtn].forEach((btn) => {
       if (!btn) return;

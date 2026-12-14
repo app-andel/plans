@@ -68,6 +68,7 @@ const I18N = {
     homeGroups: "Домашние церкви",
     homeGroupsCatalog: "Каталог домашних групп",
     homeGroupsAbout: "Малые группы по районам города для общения и изучения Слова.",
+    socialTitle: "Мы в соцсетях",
     tabCatalog: "Каталог",
     district: "Район",
     dayOfWeek: "День недели",
@@ -223,6 +224,7 @@ const I18N = {
     homeGroups: "Домашні церкви",
     homeGroupsCatalog: "Каталог домашніх груп",
     homeGroupsAbout: "Малі групи за районами міста для спілкування та вивчення Слова.",
+    socialTitle: "Ми в соцмережах",
     tabCatalog: "Каталог",
     district: "Район",
     dayOfWeek: "День тижня",
@@ -944,6 +946,7 @@ function renderHome() {
         <button class="btn btn-quick" data-action="open-serve-modal">🤲 ${t("wantToServe")}</button>
       </div>
     </section>
+
   `;
 }
 
@@ -1297,6 +1300,11 @@ function render() {
   document.querySelector('[data-action="open-login"].icon-btn').title = isSignedIn() ? t("tabProfile") : t("loginTitleBtn");
   document.getElementById("demo-bar-root").innerHTML = renderDemoBar();
   renderHeaderUser();
+  // значок Instagram в шапке; ссылку задаёт основатель в настройках общины
+  const insta = cloudOn() ? Cloud.social().instagram : "";
+  const instaBtn = document.getElementById("header-instagram");
+  instaBtn.hidden = !insta;
+  if (insta) instaBtn.href = "https://www.instagram.com/" + encodeURIComponent(insta) + "/";
   Gcal.check();
 
   // руководитель и администратор: вместо «Профиль» внизу кнопка «Команда» (профиль открывает кружок сверху)

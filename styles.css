@@ -754,7 +754,7 @@ body.has-bg :is(.card, .modal-sheet) :is(.section-title, .section-subtitle, .emp
 /* ---------- матовое стекло над самой фоновой картинкой ----------
    --bg-blur: насколько размыто фото (0px — резкое, 14px — сильный «матовый» эффект)
    --bg-veil: молочная пелена поверх (0 — нет, 1 — сплошной белый) */
-:root { --bg-blur: 2px; --bg-veil: 0.35; }
+:root { --bg-blur: 8px; --bg-veil: 0.45; }
 #bg-photo {
   inset: -30px; /* запас, чтобы размытые края не было видно */
   filter: blur(var(--bg-blur));
@@ -835,3 +835,8 @@ a.btn { display: block; text-align: center; text-decoration: none; }
 .tm-dept-body { margin: 0 0 16px; display: grid; gap: 10px; }
 .tm-dept-title { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; }
 .stack + .stack { margin-top: 10px; }
+
+/* ---------- значок Instagram в шапке ---------- */
+.header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+a.icon-btn { text-decoration: none; }
+.icon-btn[hidden] { display: none; }

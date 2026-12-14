@@ -39,6 +39,7 @@ const Cloud = (function () {
       logout: "Выйти", denied: "Недостаточно прав для этого действия.", errorGeneric: "Не удалось выполнить. Попробуйте ещё раз.",
       fillName: "Введите название", saved: "Сохранено", changeRole: "Роль",
       editLabels: "Названия меню", editDept: "Изменить блок", lName: "Название", lDesc: "Описание", lIcon: "Значок", resetHint: "Пустое поле вернёт стандартное название.",
+      badLink: "Не похоже на аккаунт Instagram", socialTitle: "Соцсети", instagramLabel: "Instagram: ссылка или @имя", socialHint: "Значок Instagram появится вверху, рядом с кружком профиля, у всех участников. Пустое поле уберёт его.",
       communitySettings: "Настройки общины",
     },
     ua: {
@@ -61,6 +62,7 @@ const Cloud = (function () {
       logout: "Вийти", denied: "Недостатньо прав для цієї дії.", errorGeneric: "Не вдалося виконати. Спробуйте ще раз.",
       fillName: "Введіть назву", saved: "Збережено", changeRole: "Роль",
       editLabels: "Назви меню", editDept: "Змінити блок", lName: "Назва", lDesc: "Опис", lIcon: "Значок", resetHint: "Порожнє поле поверне стандартну назву.",
+      badLink: "Не схоже на акаунт Instagram", socialTitle: "Соцмережі", instagramLabel: "Instagram: посилання або @ім’я", socialHint: "Значок Instagram з’явиться вгорі, поруч із кружком профілю, у всіх учасників. Порожнє поле прибере його.",
       communitySettings: "Налаштування громади",
     },
   };
@@ -298,9 +300,23 @@ const Cloud = (function () {
     return Object.assign(out, Dept.info(d.id), { id: d.id });
   }
 
+  // Instagram: принимаем @имя, имя или ссылку, хранится только имя аккаунта (буквы, цифры, точка, подчёркивание)
+  function instagramHandle(v) {
+    const m = String(v || "").trim().replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, "").replace(/^@/, "").split(/[/?#\s]/)[0];
+    return /^[A-Za-z0-9._]{1,30}$/.test(m) ? m : "";
+  }
+  const social = () => ({ instagram: instagramHandle(((S.community && S.community.social) || {}).instagram) });
+
   function renderLabelEditor() {
     if (!isOwner()) return "";
     return `
+      <h3 class="section-subtitle">${c("socialTitle")}</h3>
+      <p class="hint-text">${c("socialHint")}</p>
+      <div class="form-stack">
+        <input class="input" id="cm-social-instagram" maxlength="100" value="${esc(social().instagram)}" placeholder="${esc(c("instagramLabel"))}">
+        <button class="btn btn-primary btn-full" data-action="cm-save-social">${c("save")}</button>
+      </div>`
+    + `
       <h3 class="section-subtitle">${c("editLabels")}</h3>
       <p class="hint-text">${c("resetHint")}</p>
       <div class="form-stack">
@@ -509,6 +525,13 @@ const Cloud = (function () {
         run(async () => { await saveLabels("labels.ui." + lang(), value); render(); }, c("saved"));
         break;
       }
+      case "cm-save-social": {
+        const raw = val("cm-social-instagram");
+        const handle = instagramHandle(raw);
+        if (raw && !handle) { toast(c("badLink")); return; }
+        run(async () => { await saveLabels("social.instagram", handle); render(); }, c("saved"));
+        break;
+      }
       case "cm-rename": {
         const name = val("cm-comm-name");
         if (!name) { toast(c("fillName")); return; }
@@ -550,7 +573,7 @@ const Cloud = (function () {
 
   document.addEventListener("DOMContentLoaded", init);
 
-  return Object.assign({ enabled, S, uiLabel, dept, withLabels, currentUser, usersList, renderSection, openLogin, CID }, {
+  return Object.assign({ enabled, S, uiLabel, social, dept, withLabels, currentUser, usersList, renderSection, openLogin, CID }, {
     saveUnavailable: api.saveUnavailable, logout: api.logout,
     labelEditor: renderLabelEditor, openCommunitySettings,
     saveName: api.saveName, savePersonal: api.savePersonal, logoutText: () => c("logout"),
