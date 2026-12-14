@@ -1054,8 +1054,22 @@ function renderDepartmentDetail(deptId) {
   const u = currentUser();
   const isLeaderHere = Dept.canManage(deptId);
 
+  const ua = Data.get().settings.language === "ua";
+  const editBtn = String(Dept.editButton(dep.id) || "").trim();
+  const photosHtml = Photos.block(dep.id, t("deptPhotos"));
+  const canAddPhoto = /photo-add/.test(photosHtml);
+  const musicOrder = dep.id === "music" && isLeaderHere ? (dep.serviceOrders || []).slice(-1)[0] : null;
+  const menuItems = [
+    editBtn ? `<div class="dm-edit">${editBtn}</div>` : "",
+    canAddPhoto ? `<button class="dm-item" data-dm="photo">📷 ${ua ? "Додати фото" : "Добавить фото"}</button>` : "",
+    musicOrder ? `<button class="dm-item" data-action="add-order-step" data-dept="${dep.id}" data-order="${musicOrder.id}">🕒 ${t("addStep")}</button>
+      <button class="dm-item" data-action="add-song" data-dept="${dep.id}" data-order="${musicOrder.id}">🎼 ${ua ? "Редагувати сет-ліст" : "Редактировать сет-лист"}</button>` : "",
+  ].join("");
+
   return `
     <div class="card dept-card">
+      ${menuItems ? `<button class="dept-menu-btn" data-dm="toggle" aria-label="${ua ? "Налаштування" : "Настройки"}"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+      <div class="dept-menu" hidden>${menuItems}</div>` : ""}
       <button class="dept-back" data-action="back-to-departments">‹ ${t("departmentsTitle")}</button>
       <div class="dept-header">
         <span class="dept-icon dept-icon-lg">${dep.icon}</span>
@@ -1064,7 +1078,6 @@ function renderDepartmentDetail(deptId) {
           <p class="dept-header-sub">${escapeHtml(dep.description)}</p>
         </div>
       </div>
-      <div class="dept-card-actions">${Dept.editButton(dep.id)}</div>
       <div class="subtab-switch">
         ${dep.id === "homegroups" ? `<button class="switch-btn ${sub === "catalog" ? "active" : ""}" data-action="set-dept-subtab" data-sub="catalog">${t("tabCatalog")}</button>` : ""}
         <button class="switch-btn ${sub === "schedule" ? "active" : ""}" data-action="set-dept-subtab" data-sub="schedule">${t("tabSchedule")}</button>
@@ -1080,7 +1093,7 @@ function renderDepartmentDetail(deptId) {
 
     ${dep.id === "music" ? renderMusicExtras(dep) : ""}
 
-    <div class="card panel">${Photos.block(dep.id, t("deptPhotos"))}</div>
+    <div class="dept-photos">${photosHtml}</div>
 
     ${!isLeaderHere && !u.departments.includes(dep.id) ? `
       <button class="btn btn-ghost btn-full" data-action="request-join-dept" data-dept="${dep.id}">${t("requestJoinDept")}</button>` : ""}
@@ -1195,7 +1208,6 @@ function renderMusicExtras(dep) {
       <ol class="order-steps">
         ${order.steps.map((s) => `<li><b>${s.time}</b> — ${escapeHtml(tr(s.title))}</li>`).join("")}
       </ol>
-      ${isLeaderHere ? `<button class="btn btn-ghost btn-sm" data-action="add-order-step" data-dept="${dep.id}" data-order="${order.id}">${t("addStep")}</button>` : ""}
     </div>
     <h3 class="section-subtitle">${t("setlist")}</h3>
     <div class="stack">
@@ -1205,7 +1217,6 @@ function renderMusicExtras(dep) {
           <p class="task-sub">${t("key")}: ${escapeHtml(song.key)} · ${t("bpm")}: ${escapeHtml(song.bpm)}${song.link ? ` · <a href="${escapeHtml(song.link)}" target="_blank" rel="noopener">${t("link")}</a>` : ""}</p>
         </div>
       `).join("")}
-      ${isLeaderHere ? `<button class="btn btn-ghost btn-sm" data-action="add-song" data-dept="${dep.id}" data-order="${order.id}">${t("addSong")}</button>` : ""}
     </div>
   `;
 }
@@ -1772,35 +1783,73 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 });
 
-/* ---------- автолистание фото общины на главной ----------
-   Каждые 4 секунды карусель плавно переходит к следующему фото (по кругу).
-   Пауза на 8 секунд после касания; не листает, если вкладка скрыта
-   или в системе включено «уменьшить движение». */
+/* ---------- фото общины на главной: одно окно, фото плавно сменяют друг друга ----------
+   Каждые ~4.5 с следующее фото проявляется поверх предыдущего. Свайп влево/вправо
+   листает вручную (после касания авто-смена ждёт 8 с). Внизу — точки-индикаторы.
+   Не меняет фото, если вкладка скрыта, окно за экраном или включено «уменьшить движение». */
 (function () {
-  let pausedUntil = 0;
-  const pause = () => { pausedUntil = Date.now() + 8000; };
-  document.addEventListener("pointerdown", (e) => { if (e.target.closest && e.target.closest(".panel-photos .photo-grid")) pause(); }, true);
-  document.addEventListener("wheel", (e) => { if (e.target.closest && e.target.closest(".panel-photos .photo-grid")) pause(); }, { passive: true, capture: true });
-  setInterval(() => {
-    if (document.hidden || Date.now() < pausedUntil) return;
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const grid = document.querySelector(".panel-photos .photo-grid");
-    if (!grid) return;
-    const tiles = grid.querySelectorAll(".photo-tile");
-    if (tiles.length < 2) return;
-    const r = grid.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > window.innerHeight) return; // карусель не на экране
-    const center = grid.scrollLeft + grid.clientWidth / 2;
-    let cur = 0, best = Infinity;
-    tiles.forEach((tl, i) => {
-      const d = Math.abs(tl.offsetLeft + tl.offsetWidth / 2 - center);
-      if (d < best) { best = d; cur = i; }
-    });
-    const next = tiles[(cur + 1) % tiles.length];
-    grid.scrollTo({ left: next.offsetLeft - (grid.clientWidth - next.offsetWidth) / 2, behavior: "smooth" });
-  }, 4000);
-})();
+  const SEL = ".panel-photos .photo-grid";
+  const EVERY = 4500;
+  let cur = 0, last = Date.now(), pausedUntil = 0, swipedAt = 0;
 
+  function tilesOf(grid) { return Array.from(grid.querySelectorAll(".photo-tile")); }
+
+  function sync(grid) {
+    const tiles = tilesOf(grid);
+    if (!tiles.length) return null;
+    cur = ((cur % tiles.length) + tiles.length) % tiles.length;
+    tiles.forEach((tl, i) => tl.classList.toggle("is-active", i === cur));
+    let dots = grid.querySelector(".ss-dots");
+    if (tiles.length > 1) {
+      if (!dots || dots.children.length !== tiles.length) {
+        if (dots) dots.remove();
+        dots = document.createElement("div");
+        dots.className = "ss-dots";
+        tiles.forEach(() => dots.appendChild(document.createElement("i")));
+        grid.appendChild(dots);
+      }
+      Array.from(dots.children).forEach((d, i) => d.classList.toggle("on", i === cur));
+    } else if (dots) dots.remove();
+    return tiles;
+  }
+
+  function go(grid, dir) {
+    const tiles = tilesOf(grid);
+    if (tiles.length < 2) return;
+    cur = (cur + dir + tiles.length) % tiles.length;
+    last = Date.now();
+    sync(grid);
+  }
+
+  setInterval(() => {
+    const grid = document.querySelector(SEL);
+    if (!grid) return;
+    const tiles = sync(grid);
+    if (!tiles || tiles.length < 2) return;
+    if (document.hidden || Date.now() < pausedUntil || Date.now() - last < EVERY) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const r = grid.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > window.innerHeight) return;
+    go(grid, 1);
+  }, 500);
+
+  let x0 = null;
+  document.addEventListener("pointerdown", (e) => {
+    const g = e.target.closest && e.target.closest(SEL);
+    x0 = g ? e.clientX : null;
+    if (g) pausedUntil = Date.now() + 8000;
+  }, true);
+  document.addEventListener("pointerup", (e) => {
+    const g = e.target.closest && e.target.closest(SEL);
+    if (x0 == null || !g) { x0 = null; return; }
+    const dx = e.clientX - x0; x0 = null;
+    if (Math.abs(dx) > 40) { go(g, dx < 0 ? 1 : -1); swipedAt = Date.now(); }
+  }, true);
+  // после свайпа не открываем фото на весь экран
+  document.addEventListener("click", (e) => {
+    if (Date.now() - swipedAt < 350 && e.target.closest && e.target.closest(SEL)) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+})();
 
 /* «Додати людину» — внутрь карточки команды (одна карточка вместо двух блоков) */
 function tidyTeamView() {
@@ -1811,3 +1860,17 @@ function tidyTeamView() {
   if (btn && card && !card.contains(btn)) { btn.classList.add("th-inline-add"); card.prepend(btn); }
 }
 new MutationObserver(() => tidyTeamView()).observe(document.getElementById("main-content"), { childList: true });
+
+
+/* меню «⋮» в шапке отдела */
+document.addEventListener("click", (e) => {
+  const menu = document.querySelector(".dept-menu");
+  if (!menu) return;
+  const b = e.target.closest && e.target.closest("[data-dm]");
+  if (b && b.dataset.dm === "toggle") { menu.hidden = !menu.hidden; return; }
+  if (b && b.dataset.dm === "photo") {
+    const el = document.querySelector(".dept-photos .photo-add");
+    if (el) el.click();
+  }
+  if (!menu.hidden) menu.hidden = true;
+});

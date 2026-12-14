@@ -1055,3 +1055,74 @@ body.has-bg #main-content > p {
 .dept-card .subtab-switch { margin: 10px 0 0; }
 .dept-teamwrap .card { position: relative; }
 .th-inline-add { position: absolute; top: 12px; right: 14px; width: auto !important; min-height: 0; padding: 8px 14px; font-size: 13px; border-radius: 999px; z-index: 1; }
+
+/* =========================================================================
+   v15 · Фото общины: одно окно на всю ширину, фото плавно сменяют друг друга
+   ========================================================================= */
+.panel-photos { margin: 14px -18px 0; padding: 0; }
+.panel-photos .photo-grid {
+  display: block; position: relative; overflow: hidden; padding: 0; margin: 0;
+  aspect-ratio: 4 / 3; border-radius: 0; touch-action: pan-y;
+  scroll-snap-type: none; background: rgba(18, 20, 34, 0.35);
+}
+.panel-photos .photo-grid:not(:has(.photo-tile)) { aspect-ratio: auto; min-height: 150px; display: grid; place-items: center; }
+.panel-photos .photo-tile {
+  position: absolute; inset: 0; width: 100%; height: 100%; flex: none; aspect-ratio: auto;
+  border: 0; border-radius: 0; box-shadow: none; margin: 0;
+  opacity: 0; transition: opacity 1s ease; pointer-events: none;
+}
+.panel-photos .photo-tile.is-active { opacity: 1; pointer-events: auto; z-index: 1; }
+.panel-photos .photo-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.panel-photos .photo-tile.is-active img { animation: ss-zoom 8s ease-out forwards; }
+@keyframes ss-zoom { from { transform: scale(1); } to { transform: scale(1.06); } }
+.panel-photos .photo-tile::after { /* мягкая тень снизу под точки и подпись */
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 38%; pointer-events: none;
+  background: linear-gradient(to top, rgba(10, 12, 28, 0.55), rgba(10, 12, 28, 0));
+}
+.panel-photos .photo-caption { z-index: 2; }
+.panel-photos .photo-add {
+  position: absolute; right: 12px; top: 12px; z-index: 3; width: auto; height: auto; flex: none; aspect-ratio: auto;
+  display: inline-flex; flex-direction: row; align-items: center; gap: 6px; padding: 8px 14px;
+  border: 0; border-radius: 999px; font-size: 13px;
+  background: rgba(255, 255, 255, 0.82); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: 0 4px 14px rgba(20, 24, 48, 0.25);
+}
+.panel-photos .photo-grid:not(:has(.photo-tile)) .photo-add { position: static; }
+.panel-photos .photo-add-plus { font-size: 18px; line-height: 1; }
+.ss-dots { position: absolute; left: 0; right: 0; bottom: 12px; z-index: 2; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+.ss-dots i { width: 6px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.55); transition: width 0.3s, background 0.3s; }
+.ss-dots i.on { width: 18px; background: #fff; }
+@media (prefers-reduced-motion: reduce) { .panel-photos .photo-tile { transition: none; } .panel-photos .photo-tile.is-active img { animation: none; } }
+
+/* =========================================================================
+   v16 · Отдел: меню «⋮» в шапке, фото без карточки и подписи, тонкая рамка
+   ========================================================================= */
+.dept-card { position: relative; }
+.dept-menu-btn {
+  position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; z-index: 5;
+  display: grid; place-items: center; border: 0; border-radius: 50%; cursor: pointer;
+  background: var(--primary-glass); color: var(--primary);
+}
+.dept-menu {
+  position: absolute; top: 52px; right: 8px; z-index: 6; min-width: 230px; padding: 6px;
+  display: flex; flex-direction: column; gap: 2px; border-radius: 18px;
+  background: rgba(255, 255, 255, 0.96); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  box-shadow: 0 14px 34px rgba(20, 24, 48, 0.3); border: 1px solid var(--line);
+}
+.dept-menu[hidden] { display: none; }
+.dept-menu .dm-item, .dept-menu .dm-edit .btn {
+  display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; justify-content: flex-start;
+  padding: 12px 14px; border: 0; border-radius: 12px; background: none; box-shadow: none; min-height: 0;
+  font: 600 15px/1.2 inherit; color: var(--ink); cursor: pointer;
+}
+.dept-menu .dm-item:active, .dept-menu .dm-edit .btn:active { background: var(--primary-glass); }
+
+.dept-photos { margin: 8px 0 0; }
+.dept-photos .section-title, body.has-bg .dept-photos .section-title { display: none; }
+.dept-photos .photo-add { display: none !important; }
+.dept-photos .photo-grid { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; overflow: visible; }
+.dept-photos .photo-tile {
+  flex: 1 1 calc(50% - 5px); min-width: 0; aspect-ratio: 4 / 3; overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.4); border-radius: 18px; box-shadow: none;
+}
+.dept-photos .photo-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
