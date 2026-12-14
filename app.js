@@ -1055,31 +1055,32 @@ function renderDepartmentDetail(deptId) {
   const isLeaderHere = Dept.canManage(deptId);
 
   return `
-    <button class="btn btn-ghost" data-action="back-to-departments">‹ ${t("departmentsTitle")}</button>
-    <div class="dept-header">
-      <span class="dept-icon dept-icon-lg">${dep.icon}</span>
-      <div>
-        <h2 class="dept-header-title">${escapeHtml(dep.name)}</h2>
-        <p class="dept-header-sub">${escapeHtml(dep.description)}</p>
+    <div class="card dept-card">
+      <button class="dept-back" data-action="back-to-departments">‹ ${t("departmentsTitle")}</button>
+      <div class="dept-header">
+        <span class="dept-icon dept-icon-lg">${dep.icon}</span>
+        <div>
+          <h2 class="dept-header-title">${escapeHtml(dep.name)}</h2>
+          <p class="dept-header-sub">${escapeHtml(dep.description)}</p>
+        </div>
       </div>
-    </div>
-    ${Dept.editButton(dep.id)}
-
-    <div class="subtab-switch">
-      ${dep.id === "homegroups" ? `<button class="switch-btn ${sub === "catalog" ? "active" : ""}" data-action="set-dept-subtab" data-sub="catalog">${t("tabCatalog")}</button>` : ""}
-      <button class="switch-btn ${sub === "schedule" ? "active" : ""}" data-action="set-dept-subtab" data-sub="schedule">${t("tabSchedule")}</button>
-      <button class="switch-btn ${sub === "chat" ? "active" : ""}" data-action="set-dept-subtab" data-sub="chat">${t("tabChat")}</button>
-      <button class="switch-btn ${sub === "team" ? "active" : ""}" data-action="set-dept-subtab" data-sub="team">${t("tabTeam")}</button>
+      <div class="dept-card-actions">${Dept.editButton(dep.id)}</div>
+      <div class="subtab-switch">
+        ${dep.id === "homegroups" ? `<button class="switch-btn ${sub === "catalog" ? "active" : ""}" data-action="set-dept-subtab" data-sub="catalog">${t("tabCatalog")}</button>` : ""}
+        <button class="switch-btn ${sub === "schedule" ? "active" : ""}" data-action="set-dept-subtab" data-sub="schedule">${t("tabSchedule")}</button>
+        <button class="switch-btn ${sub === "chat" ? "active" : ""}" data-action="set-dept-subtab" data-sub="chat">${t("tabChat")}</button>
+        <button class="switch-btn ${sub === "team" ? "active" : ""}" data-action="set-dept-subtab" data-sub="team">${t("tabTeam")}</button>
+      </div>
     </div>
 
     ${sub === "catalog" && dep.id === "homegroups" ? renderHomeGroups() : ""}
     ${sub === "schedule" ? renderDeptSchedule(dep) : ""}
     ${sub === "chat" ? renderDeptChat(dep) : ""}
-    ${sub === "team" ? renderDeptTeam(dep) : ""}
+    ${sub === "team" ? `<div class="dept-teamwrap">${renderDeptTeam(dep)}</div>` : ""}
 
     ${dep.id === "music" ? renderMusicExtras(dep) : ""}
 
-    ${Photos.block(dep.id, t("deptPhotos"))}
+    <div class="card panel">${Photos.block(dep.id, t("deptPhotos"))}</div>
 
     ${!isLeaderHere && !u.departments.includes(dep.id) ? `
       <button class="btn btn-ghost btn-full" data-action="request-join-dept" data-dept="${dep.id}">${t("requestJoinDept")}</button>` : ""}
@@ -1799,3 +1800,14 @@ document.addEventListener("DOMContentLoaded", function () {
     grid.scrollTo({ left: next.offsetLeft - (grid.clientWidth - next.offsetWidth) / 2, behavior: "smooth" });
   }, 4000);
 })();
+
+
+/* «Додати людину» — внутрь карточки команды (одна карточка вместо двух блоков) */
+function tidyTeamView() {
+  const w = document.querySelector(".dept-teamwrap");
+  if (!w) return;
+  const btn = w.querySelector(":scope > button.btn-primary");
+  const card = w.querySelector(":scope > .card");
+  if (btn && card && !card.contains(btn)) { btn.classList.add("th-inline-add"); card.prepend(btn); }
+}
+new MutationObserver(() => tidyTeamView()).observe(document.getElementById("main-content"), { childList: true });
