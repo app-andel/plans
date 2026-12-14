@@ -923,24 +923,24 @@ function renderHome() {
         </div>
       </section>` : ""}
 
-    <section>
+    <section class="card panel panel-ann">
       <h2 class="section-title">${t("announcementsFeed")}</h2>
-      <div class="stack">
+      <div class="panel-list">
         ${feed.length ? feed.slice(0, 6).map((a) => `
-          <div class="card announcement-card">
+          <article class="panel-item announcement-card">
             <p class="ann-title">${escapeHtml(loc(a, "title"))}</p>
             <p class="ann-text">${escapeHtml(loc(a, "text"))}</p>
             <p class="ann-meta">${formatDateHuman(a.date)}${a.visibility === "members" ? " · " + t("filterMembers") : ""}</p>
-          </div>
+          </article>
         `).join("") : `<p class="empty-note">${t("noAnnouncements")}</p>`}
       </div>
     </section>
 
-    ${Prayers.block()}
+    <div class="card panel panel-prayers">${Prayers.block()}</div>
 
-    ${Photos.block("gallery", t("photosTitle"))}
+    <div class="card panel panel-photos">${Photos.block("gallery", t("photosTitle"))}</div>
 
-    <section>
+    <section class="card panel panel-quick">
       <h2 class="section-title">${t("quickActions")}</h2>
       <div class="quick-actions">
         <button class="btn btn-quick" data-action="open-prayer-modal">🙏 ${t("prayerRequest")}</button>

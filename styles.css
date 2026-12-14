@@ -867,3 +867,69 @@ a.icon-btn { text-decoration: none; }
   .ml-row > span { grid-column: auto; grid-row: auto; margin: 0; }
   .ml-actions { justify-content: flex-end; }
 }
+
+
+/* =========================================================================
+   v8 · Главная: единые панели (заголовок + содержимое в одном стекле)
+   и фотокарусель. Все правила действуют только внутри .panel.
+   ========================================================================= */
+.panel { padding: 18px 16px 16px; margin-top: 18px; border-radius: var(--r-lg); position: relative; overflow: hidden; }
+.panel::before { /* тонкая акцентная нить сверху */
+  content: ""; position: absolute; left: 16px; right: 16px; top: 0; height: 2px;
+  background: linear-gradient(90deg, var(--accent), rgba(201, 150, 112, 0));
+  border-radius: 0 0 2px 2px;
+}
+.panel > section, .panel > div { margin: 0; }
+
+/* заголовок — часть панели, без отдельной плашки */
+.panel .section-title,
+body.has-bg .panel .section-title {
+  margin: 0 0 12px; padding: 0; border: 0; border-radius: 0; width: auto; max-width: 100%;
+  background: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  font-size: 20px; letter-spacing: 0.1px; color: var(--ink);
+  display: flex; align-items: center; gap: 10px;
+}
+.panel .section-title::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex-shrink: 0;
+  box-shadow: 0 0 0 4px var(--accent-glass);
+}
+
+/* внутренние карточки становятся строками списка с тонкими разделителями */
+.panel .card, .panel .announcement-card, .panel .panel-item {
+  background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
+  border: 0; border-left: 0; border-radius: 0; padding: 14px 0;
+}
+.panel .card + .card, .panel .panel-item + .panel-item, .panel .announcement-card + .announcement-card,
+.panel .stack > * + * { border-top: 1px solid var(--line); }
+.panel .stack { gap: 0; }
+.panel .panel-item:first-child, .panel .stack > :first-child { padding-top: 2px; }
+.panel .panel-item:last-child, .panel .stack > :last-child { padding-bottom: 2px; }
+.panel .ann-title { font-size: 15.5px; }
+.panel .empty-note,
+body.has-bg .panel .empty-note { background: none; padding: 4px 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* быстрые действия — аккуратные кнопки внутри панели */
+.panel-quick .btn-quick {
+  background: var(--primary-glass); border: 0; box-shadow: none; border-radius: var(--r-md);
+}
+
+/* ---------- фотокарусель ---------- */
+.panel-photos .photo-grid {
+  display: flex; gap: 12px; overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+  margin: 0 -16px; padding: 2px 16px 10px; scroll-padding: 0 16px; scrollbar-width: none;
+}
+.panel-photos .photo-grid::-webkit-scrollbar { display: none; }
+.panel-photos .photo-tile, .panel-photos .photo-add {
+  flex: 0 0 84%; width: 84%; aspect-ratio: 4 / 3.1; scroll-snap-align: center;
+  border-radius: var(--r-lg); border: 0;
+  box-shadow: 0 14px 30px rgba(60, 64, 88, 0.20), 0 3px 8px rgba(60, 64, 88, 0.10);
+}
+.panel-photos .photo-tile:only-child { flex-basis: 100%; width: 100%; }
+.panel-photos .photo-tile img { transition: transform 0.5s ease; }
+.panel-photos .photo-tile:active img { transform: scale(1.03); }
+.panel-photos .photo-caption { padding: 34px 16px 14px; font-size: 13.5px; font-weight: 500; }
+.panel-photos .photo-add {
+  background: var(--glass-soft); border: 1.5px dashed var(--primary); box-shadow: none; font-size: 14px;
+}
+.panel-photos .photo-add-plus { font-size: 32px; line-height: 1; }
