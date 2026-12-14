@@ -13,7 +13,7 @@ const Team = (function () {
       only: "Список команды видят руководитель отдела и администраторы.", call: "Позвонить", mail: "Письмо", noPhone: "Телефон и Telegram пока не указаны.",
       loading: "Загружаю контакты…", failed: "Не удалось загрузить контакты.", away: "Не сможет:",
       structure: "Структура отделов", myTeam: "Моя команда", leaders: "Руководитель", noLeader: "руководителя нет", people: "чел.", noDepts: "Отделов пока нет.",
-      homeChurches: "Домашние церкви", depts: "Отделы", noGroups: "Домашних церквей пока нет. Они добавляются в админ-панели.",
+      churches: "церквей", homeChurches: "Домашние церкви", depts: "Отделы", noGroups: "Домашних церквей пока нет. Они добавляются в админ-панели.",
       addLead: "Добавить руководителя", addLeadTitle: "Кого назначить руководителем", makeLead: "Назначить руководителем", dropLead: "Снять с руководства", noOne: "Никого нет.",
     },
     ua: {
@@ -22,13 +22,13 @@ const Team = (function () {
       only: "Список команди бачать керівник відділу та адміністратори.", call: "Подзвонити", mail: "Лист", noPhone: "Телефон і Telegram ще не вказані.",
       loading: "Завантажую контакти…", failed: "Не вдалося завантажити контакти.", away: "Не зможе:",
       structure: "Структура відділів", myTeam: "Моя команда", leaders: "Керівник", noLeader: "керівника немає", people: "осіб", noDepts: "Відділів поки немає.",
-      homeChurches: "Домашні церкви", depts: "Відділи", noGroups: "Домашніх церков поки немає. Вони додаються в адмін-панелі.",
+      churches: "церков", homeChurches: "Домашні церкви", depts: "Відділи", noGroups: "Домашніх церков поки немає. Вони додаються в адмін-панелі.",
       addLead: "Додати керівника", addLeadTitle: "Кого призначити керівником", makeLead: "Призначити керівником", dropLead: "Зняти з керівництва", noOne: "Нікого немає.",
     },
   };
   const tx = (k) => L[lang()][k];
   const path = () => `communities/${Cloud.S.community.id}`;
-  let cache = {}, cacheOwner = "", open = "", openDept = "";
+  let cache = {}, cacheOwner = "", open = "", openDept = "", openGroups = false;
 
   // контакты человека: undefined — ещё грузятся, {failed} — нет доступа или сети
   function contact(uid) {
@@ -151,10 +151,20 @@ const Team = (function () {
       </div>`;
     };
     const section = (label, list, emptyText) => `${label ? `<h3 class="section-subtitle">${label}</h3>` : ""}${list.length ? `<div class="stack">${list.map(card).join("")}</div>` : emptyText ? `<p class="empty-note">${emptyText}</p>` : ""}`;
-    const labeled = admin || (deps.length && groups.length);
+    // все домашние церкви — одним блоком: раскрыл, увидел список, нажал на нужную — руководители и участники
+    const groupsBlock = () => {
+      if (!groups.length) return admin ? `<h3 class="section-subtitle">${tx("homeChurches")}</h3><p class="empty-note">${tx("noGroups")}</p>` : "";
+      return `<div class="stack"><div>
+        <div class="card pf tm-dept-head"><button type="button" class="pf-row" data-action="tm-groups" aria-expanded="${openGroups}">
+          <span class="dept-icon">🏠</span>
+          <span class="pf-label">${tx("homeChurches")}<span class="tm-sub">${groups.length} ${tx("churches")}</span></span>${Profile.chevron}
+        </button></div>
+        ${openGroups ? `<div class="tm-dept-body">${groups.map(card).join("")}</div>` : ""}
+      </div></div>`;
+    };
     return title
-      + section(labeled ? tx("depts") : "", deps, admin ? tx("noDepts") : "")
-      + section(labeled ? tx("homeChurches") : "", groups, admin ? tx("noGroups") : "");
+      + section(admin || deps.length ? tx("depts") : "", deps, admin ? tx("noDepts") : "")
+      + groupsBlock();
   }
 
   /* ---- добавить и убрать (администратор) ---- */
@@ -183,7 +193,11 @@ const Team = (function () {
     if (!el) return;
     const { action, uid, dept } = el.dataset;
     try {
-      if (action === "tm-dept") {
+      if (action === "tm-groups") {
+        openGroups = !openGroups;
+        open = "";
+        render();
+      } else if (action === "tm-dept") {
         openDept = openDept === dept ? "" : dept;
         open = "";
         render();

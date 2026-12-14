@@ -834,3 +834,4 @@ a.btn { display: block; text-align: center; text-decoration: none; }
 .tm-dept-head .dept-icon { flex-shrink: 0; }
 .tm-dept-body { margin: 0 0 16px; display: grid; gap: 10px; }
 .tm-dept-title { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; }
+.stack + .stack { margin-top: 10px; }
