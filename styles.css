@@ -721,3 +721,42 @@ body.has-bg {
   margin-bottom: 10px;
   border: 1px solid var(--glass-border);
 }
+
+/* ---------- читаемость поверх фонового фото ----------
+   Действует только когда фон выбран: плотнее «матовое стекло», темнее серые подписи,
+   а заголовки и тексты, лежащие прямо на фото, получают свою подложку. */
+body.has-bg {
+  --glass: rgba(255, 255, 255, 0.76);
+  --glass-strong: rgba(255, 255, 255, 0.86);
+  --glass-soft: rgba(255, 255, 255, 0.68);
+  --ink: #2A2E45;
+  --ink-muted: #4E536C;
+  --plate: rgba(255, 255, 255, 0.78);
+}
+body.has-bg :is(.section-title, .section-subtitle, .empty-note, .hint-text, .cal-head, .cal-grid) {
+  background: var(--plate);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+}
+body.has-bg :is(.section-title, .section-subtitle) { width: fit-content; max-width: 100%; }
+body.has-bg .section-title { padding: 6px 14px 6px 12px; border-radius: 6px var(--r-sm) var(--r-sm) 6px; }
+body.has-bg .section-subtitle { padding: 5px 11px; border-radius: var(--r-sm); }
+body.has-bg :is(.empty-note, .hint-text) { padding: 8px 12px; border-radius: var(--r-sm); }
+body.has-bg :is(.cal-head, .cal-grid) { padding: 6px; border-radius: var(--r-sm); }
+body.has-bg .cal-grid.cal-names { margin-bottom: 4px; }
+/* внутри карточек подложка уже есть — вторая не нужна */
+body.has-bg :is(.card, .modal-sheet) :is(.section-title, .section-subtitle, .empty-note, .hint-text, .cal-head, .cal-grid) {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ---------- матовое стекло над самой фоновой картинкой ----------
+   --bg-blur: насколько размыто фото (0px — резкое, 14px — сильный «матовый» эффект)
+   --bg-veil: молочная пелена поверх (0 — нет, 1 — сплошной белый) */
+:root { --bg-blur: 8px; --bg-veil: 0.45; }
+#bg-photo {
+  inset: -30px; /* запас, чтобы размытые края не было видно */
+  filter: blur(var(--bg-blur));
+}
+#bg-photo::after { background: rgba(246, 244, 241, var(--bg-veil)); }
