@@ -860,13 +860,11 @@ function renderHome() {
 
   return `
     ${Photos.cover()}
-    <section class="card hero-card">
-      <p class="hero-greeting">${greetingByHour()}${u.name ? ", " + escapeHtml(tr(u.name).split(" ")[0]) : ""}</p>
-      <h1 class="hero-role">${t("role" + u.role.charAt(0).toUpperCase() + u.role.slice(1))}</h1>
-      ${next ? (() => {
+    ${next ? (() => {
         const parts = formatDateParts(next.date);
         const dep = shown(deptById(next.department));
         return `
+    <section class="card hero-card">
         <div class="hero-next">
           <div class="hero-ticket-date">
             <span class="hero-ticket-day">${parts.day}</span>
@@ -877,9 +875,9 @@ function renderHome() {
             <p class="hero-next-value">${escapeHtml(loc(next, "title"))}</p>
             <p class="hero-next-meta">📍 ${escapeHtml(loc(next, "location"))}${dep ? " · " + dep.icon : ""}</p>
           </div>
-        </div>`;
-      })() : ""}
-    </section>
+        </div>
+    </section>`;
+    })() : ""}
 
     ${assignments.length ? `
       <section>
@@ -1308,6 +1306,15 @@ function renderDemoBar() {
 /* ---------------------------------------------------------------------
    11. ГЛАВНЫЙ render()
    --------------------------------------------------------------------- */
+function renderHeaderUser() {
+  const el = document.getElementById("app-user");
+  if (!el) return;
+  const u = currentUser();
+  if (u.role === "guest") { el.textContent = ""; return; }
+  const name = u.name ? ", " + tr(u.name).split(" ")[0] : "";
+  el.textContent = greetingByHour() + name + " · " + t("role" + u.role.charAt(0).toUpperCase() + u.role.slice(1));
+}
+
 function render() {
   const d = Data.get();
   document.documentElement.lang = d.settings.language === "ua" ? "uk" : "ru";
@@ -1315,6 +1322,7 @@ function render() {
   document.title = t("appName");
   document.querySelector('[data-action="open-login"].icon-btn').title = isSignedIn() ? t("tabProfile") : t("loginTitleBtn");
   document.getElementById("demo-bar-root").innerHTML = renderDemoBar();
+  renderHeaderUser();
 
   const nav = document.querySelectorAll(".nav-btn");
   nav.forEach((b) => b.classList.toggle("active", b.dataset.tab === AppState.tab));

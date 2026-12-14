@@ -124,6 +124,10 @@ a { color: var(--primary-deep); }
   letter-spacing: -0.01em;
 }
 
+.app-heading { min-width: 0; margin-right: 12px; }
+.app-user { margin: 2px 0 0; font-size: 12px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-user:empty { display: none; }
+
 .icon-btn {
   background: var(--primary-glass);
   border: 1px solid var(--glass-border);
@@ -227,21 +231,17 @@ a { color: var(--primary-deep); }
   color: #fff;
   border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: var(--r-lg);
-  padding: 20px 20px 0;
+  padding: 0;
   box-shadow: 0 16px 36px rgba(81, 92, 140, 0.22);
   overflow: hidden;
 }
 
-.hero-greeting { margin: 0; font-size: 13px; color: rgba(255, 255, 255, 0.78); }
-.hero-role { margin: 4px 0 18px; font-family: var(--font-display); font-size: 24px; font-weight: 600; }
 
 .hero-next {
   display: flex;
   align-items: stretch;
   gap: 0;
   background: rgba(255, 255, 255, 0.12);
-  border-radius: var(--r-md) var(--r-md) 0 0;
-  margin: 0 -20px;
   overflow: hidden;
 }
 
@@ -754,7 +754,7 @@ body.has-bg :is(.card, .modal-sheet) :is(.section-title, .section-subtitle, .emp
 /* ---------- матовое стекло над самой фоновой картинкой ----------
    --bg-blur: насколько размыто фото (0px — резкое, 14px — сильный «матовый» эффект)
    --bg-veil: молочная пелена поверх (0 — нет, 1 — сплошной белый) */
-:root { --bg-blur: 2px; --bg-veil: 0.30; }
+:root { --bg-blur: 8px; --bg-veil: 0.45; }
 #bg-photo {
   inset: -30px; /* запас, чтобы размытые края не было видно */
   filter: blur(var(--bg-blur));
