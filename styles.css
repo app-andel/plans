@@ -1126,3 +1126,6 @@ body.has-bg #main-content > p {
   border: 2px solid rgba(255, 255, 255, 0.4); border-radius: 18px; box-shadow: none;
 }
 .dept-photos .photo-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* v17 · полоса отделов: scroll-snap мешал точному положению */
+.th-chips { scroll-snap-type: none; }

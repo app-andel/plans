@@ -242,5 +242,31 @@ const TeamHub = (function () {
     }
   });
 
+  /* ---------------- полоса отделов: не прыгает в начало при выборе ----------------
+     Запоминаем позицию прокрутки и после каждой перерисовки возвращаем её;
+     если выбранный отдел вышел за край, подвигаем полосу ровно настолько, чтобы он был виден.
+     При первом открытии вкладки выбранный отдел ставим по центру. */
+  let chipsLeft = 0, hadStrip = false;
+  document.addEventListener("scroll", (e) => {
+    if (e.target.classList && e.target.classList.contains("th-chips")) chipsLeft = e.target.scrollLeft;
+  }, true);
+  const main = document.getElementById("main-content");
+  if (main) new MutationObserver(() => {
+    const strip = main.querySelector(".th-chips");
+    if (!strip) { hadStrip = false; return; }
+    const active = strip.querySelector(".th-chip.active");
+    if (!hadStrip) {
+      hadStrip = true;
+      if (active) chipsLeft = active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2;
+    }
+    strip.scrollLeft = chipsLeft;
+    if (active) {
+      const l = active.offsetLeft, r = l + active.offsetWidth, pad = 14;
+      if (l - pad < strip.scrollLeft) strip.scrollLeft = l - pad;
+      else if (r + pad > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = r + pad - strip.clientWidth;
+    }
+    chipsLeft = strip.scrollLeft;
+  }).observe(main, { childList: true });
+
   return { tab };
 })();
