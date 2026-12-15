@@ -910,6 +910,8 @@ function renderHome() {
     </section>`;
     })() : ""}
 
+    ${typeof HomeCards !== "undefined" ? HomeCards.render() : ""}
+
     ${assignments.length ? `
       <section>
         <h2 class="section-title">${t("myUpcoming")}</h2>

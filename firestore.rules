@@ -45,6 +45,17 @@ service cloud.firestore {
           && type in ['departments', 'events', 'announcements', 'homeGroups'];
       }
 
+      // Картки на головному екрані: читають усі члени общини, пишуть адміністратор / пастор / пресвітер / засновник
+      match /homeCards/{id} {
+        allow read: if isMember(cid);
+        allow create, update: if isAdminLevel(cid)
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0 && request.resource.data.title.size() < 130
+          && request.resource.data.color in ['violet', 'blue', 'green', 'orange', 'red', 'dark']
+          && request.resource.data.visibility in ['public', 'members', 'leaders'];
+        allow delete: if isAdminLevel(cid);
+      }
+
       // Руководитель управляет только своим отделом; основатель и администратор — всеми
       function leadsDept(deptId) {
         return isMember(cid) && myRole(cid) == 'leader'
