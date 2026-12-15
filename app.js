@@ -495,50 +495,26 @@ document.addEventListener("change", (ev) => {
 function isAdminUser() {
   return ["admin", "owner", "pastor", "presbyter"].includes(currentUser().role);
 }
-// объявления на главной: ручной порядок (поле order), без него — по дате; новые без order идут сверху
+// объявления на главной: ручной порядок хранится отдельно (HomeCards.annKeys), без него — по дате; новые идут сверху
+function annKeyOf(a) { return typeof HomeCards !== "undefined" ? HomeCards.annKey(a) : String(a.id || a.title); }
 function sortAnnouncements(list) {
-  const manual = list.some((a) => typeof a.order === "number");
-  return list.slice().sort((a, b) => {
-    if (manual) {
-      const o = (typeof a.order === "number" ? a.order : -1) - (typeof b.order === "number" ? b.order : -1);
-      if (o) return o;
-    }
-    return new Date(b.date) - new Date(a.date);
-  });
+  const keys = typeof HomeCards !== "undefined" ? HomeCards.annKeys() : null;
+  const byDate = (a, b) => new Date(b.date) - new Date(a.date);
+  if (!keys || !keys.length) return list.slice().sort(byDate);
+  const pos = (a) => keys.indexOf(annKeyOf(a));
+  return list.slice().sort((a, b) => (pos(a) - pos(b)) || byDate(a, b));
 }
 function canOrderAnnouncements() {
-  return cloudOn() ? canEditEvents() : isAdminUser();
+  return isAdminUser() && typeof HomeCards !== "undefined";
 }
-async function saveAnnouncementOrder(ids) {
-  try {
-    if (cloudOn()) {
-      const ref = firebase.firestore().doc("communities/" + Cloud.CID + "/content/announcements");
-      const snap = await ref.get();
-      const items = (snap.exists && snap.data().items) || [];
-      items.forEach((it) => {
-        if (!ids) delete it.order;
-        else { const n = ids.indexOf(it.id); if (n >= 0) it.order = n; }
-      });
-      await ref.update({ items });
-    } else {
-      Data.get().announcements.forEach((a) => {
-        if (!ids) delete a.order;
-        else { const n = ids.indexOf(a.id); if (n >= 0) a.order = n; }
-      });
-      Data.save();
-      render();
-    }
-  } catch (e) { console.warn(e); toast("⚠ " + (e && e.message ? e.message : e)); }
-}
-function moveAnnouncement(id, dir) {
+function moveAnnouncement(key, dir) {
   if (!canOrderAnnouncements()) return;
-  const d = Data.get();
-  const visible = d.announcements.filter((a) => a.visibility === "public" || hasAtLeast("member"));
-  const ids = sortAnnouncements(visible).map((a) => a.id);
-  const i = ids.indexOf(id), j = i + dir;
-  if (i < 0 || j < 0 || j >= ids.length) return;
-  [ids[i], ids[j]] = [ids[j], ids[i]];
-  saveAnnouncementOrder(ids);
+  const visible = Data.get().announcements.filter((a) => a.visibility === "public" || hasAtLeast("member"));
+  const keys = sortAnnouncements(visible).map(annKeyOf);
+  const i = keys.indexOf(key), j = i + dir;
+  if (i < 0 || j < 0 || j >= keys.length) return;
+  [keys[i], keys[j]] = [keys[j], keys[i]];
+  HomeCards.setAnnKeys(keys);
 }
 
 function canEditEvents() {
@@ -990,8 +966,8 @@ function renderHome() {
         ${feedSorted.length ? feedSorted.slice(0, 6).map((a, i, arr) => `
           <article class="panel-item announcement-card${canOrderAnn ? " ann-admin" : ""}">
             ${canOrderAnn ? `<div class="ann-ctrl">
-              <button class="ann-btn" data-action="ann-up" data-id="${escapeHtml(a.id)}" aria-label="↑"${i === 0 ? " disabled" : ""}>▲</button>
-              <button class="ann-btn" data-action="ann-down" data-id="${escapeHtml(a.id)}" aria-label="↓"${i === feedSorted.length - 1 ? " disabled" : ""}>▼</button>
+              <button class="ann-btn" data-action="ann-up" data-key="${escapeHtml(annKeyOf(a))}" aria-label="↑"${i === 0 ? " disabled" : ""}>▲</button>
+              <button class="ann-btn" data-action="ann-down" data-key="${escapeHtml(annKeyOf(a))}" aria-label="↓"${i === feedSorted.length - 1 ? " disabled" : ""}>▼</button>
             </div>` : ""}
             <p class="ann-title">${escapeHtml(loc(a, "title"))}</p>
             <p class="ann-text">${escapeHtml(loc(a, "text"))}</p>
@@ -999,7 +975,7 @@ function renderHome() {
           </article>
         `).join("") : `<p class="empty-note">${t("noAnnouncements")}</p>`}
       </div>
-      ${canOrderAnn && feed.some((a) => typeof a.order === "number") ? `<button class="btn btn-ghost btn-sm ann-reset" data-action="ann-reset">${lang() === "ua" ? "↺ Сортувати за датою" : "↺ Сортировать по дате"}</button>` : ""}
+      ${canOrderAnn && (HomeCards.annKeys() || []).length ? `<button class="btn btn-ghost btn-sm ann-reset" data-action="ann-reset">${lang() === "ua" ? "↺ Оголошення за датою" : "↺ Объявления по дате"}</button>` : ""}
     </section>
 
     <div class="card panel panel-prayers">${Prayers.block()}</div>
@@ -1586,9 +1562,9 @@ document.addEventListener("click", function (ev) {
       break;
     }
 
-    case "ann-up": moveAnnouncement(target.dataset.id, -1); break;
-    case "ann-down": moveAnnouncement(target.dataset.id, 1); break;
-    case "ann-reset": if (canOrderAnnouncements()) saveAnnouncementOrder(null); break;
+    case "ann-up": moveAnnouncement(target.dataset.key, -1); break;
+    case "ann-down": moveAnnouncement(target.dataset.key, 1); break;
+    case "ann-reset": if (canOrderAnnouncements()) HomeCards.setAnnKeys(null); break;
 
     case "open-edit-event": {
       if (!canEditEvents()) return;

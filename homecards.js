@@ -36,7 +36,8 @@ const HomeCards = (function () {
   };
   const tx = (k) => T[(Data.get().settings.language === "ua") ? "ua" : "ru"][k];
 
-  let remote = [], started = false, draft = null;
+  let remote = [], started = false, draft = null, annKeysCache = null;
+  const ANN_DOC = "annorder_list";
 
   const pad = (n) => String(n).padStart(2, "0");
   const iso = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
@@ -111,7 +112,9 @@ const HomeCards = (function () {
     if (started || !Cloud.S.member || typeof firebase === "undefined") return;
     started = true;
     firebase.firestore().collection("communities/" + Cloud.CID + "/homeCards").onSnapshot((s) => {
-      remote = s.docs.map((x) => Object.assign({ id: x.id }, x.data()));
+      const ord = s.docs.find((x) => x.id === ANN_DOC);
+      annKeysCache = ord && Array.isArray(ord.data().keys) ? ord.data().keys : null;
+      remote = s.docs.filter((x) => x.id !== ANN_DOC).map((x) => Object.assign({ id: x.id }, x.data()));
       if (AppState.tab === "home") render();
     }, (e) => console.warn("homeCards", e));
   }
@@ -226,6 +229,28 @@ const HomeCards = (function () {
       }
       closeModal(); toast(tx("saved")); render();
     } catch (err) { console.warn(err); toast("⚠ " + (err && err.message ? err.message : err)); }
+  }
+
+  /* ---- порядок оголошень на головній (зберігається окремо від самих оголошень) ---- */
+  const annKey = (a) => (a.id ? "id:" + a.id : "t:" + (a.title || "") + "|" + (a.date || ""));
+  function annKeys() {
+    if (useCloud()) { startCloud(); return annKeysCache; }
+    return Data.get().annOrder || null;
+  }
+  async function setAnnKeys(keys) {
+    try {
+      if (useCloud()) {
+        const ref = firebase.firestore().doc("communities/" + Cloud.CID + "/homeCards/" + ANN_DOC);
+        annKeysCache = keys && keys.length ? keys : null;
+        render();
+        if (keys && keys.length) await ref.set({ kind: "annOrder", title: "order", color: "violet", visibility: "public", keys });
+        else await ref.delete();
+      } else {
+        const d = Data.get();
+        if (keys && keys.length) d.annOrder = keys; else delete d.annOrder;
+        Data.save(); render();
+      }
+    } catch (e) { console.warn(e); toast("⚠ " + (e && e.message ? e.message : e)); }
   }
 
   function isManual() { return all().some((c) => typeof c.order === "number"); }
@@ -449,5 +474,5 @@ const HomeCards = (function () {
     }
   });
 
-  return { render: renderBlock, isPinned, pinButton };
+  return { render: renderBlock, isPinned, pinButton, annKey, annKeys, setAnnKeys };
 })();
