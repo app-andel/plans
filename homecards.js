@@ -36,7 +36,7 @@ const HomeCards = (function () {
   };
   const tx = (k) => T[(Data.get().settings.language === "ua") ? "ua" : "ru"][k];
 
-  let remote = [], started = false, draft = null, annKeysCache = null;
+  let remote = [], started = false, draft = null, annKeysCache = null, annUntilCache = {};
   const ANN_DOC = "annorder_list";
 
   const pad = (n) => String(n).padStart(2, "0");
@@ -113,7 +113,9 @@ const HomeCards = (function () {
     started = true;
     firebase.firestore().collection("communities/" + Cloud.CID + "/homeCards").onSnapshot((s) => {
       const ord = s.docs.find((x) => x.id === ANN_DOC);
-      annKeysCache = ord && Array.isArray(ord.data().keys) ? ord.data().keys : null;
+      annKeysCache = ord && Array.isArray(ord.data().keys) && ord.data().keys.length ? ord.data().keys : null;
+      annUntilCache = {};
+      if (ord && Array.isArray(ord.data().until)) ord.data().until.forEach((u) => { if (u && u.k && /^\d{4}-\d{2}-\d{2}$/.test(u.d || "")) annUntilCache[u.k] = u.d; });
       remote = s.docs.filter((x) => x.id !== ANN_DOC).map((x) => Object.assign({ id: x.id }, x.data()));
       if (AppState.tab === "home") render();
     }, (e) => console.warn("homeCards", e));
@@ -237,20 +239,33 @@ const HomeCards = (function () {
     if (useCloud()) { startCloud(); return annKeysCache; }
     return Data.get().annOrder || null;
   }
-  async function setAnnKeys(keys) {
+  function annUntilMap() {
+    if (useCloud()) { startCloud(); return annUntilCache; }
+    return Data.get().annUntil || {};
+  }
+  // порядок і «актуально до» лежать в одній службовій записі
+  async function saveAnn(keys, until) {
+    const list = Object.keys(until || {}).map((k) => ({ k, d: until[k] }));
     try {
       if (useCloud()) {
-        const ref = firebase.firestore().doc("communities/" + Cloud.CID + "/homeCards/" + ANN_DOC);
         annKeysCache = keys && keys.length ? keys : null;
+        annUntilCache = Object.assign({}, until || {});
         render();
-        if (keys && keys.length) await ref.set({ kind: "annOrder", title: "order", color: "violet", visibility: "public", keys });
-        else await ref.delete();
+        await firebase.firestore().doc("communities/" + Cloud.CID + "/homeCards/" + ANN_DOC)
+          .set({ kind: "annOrder", title: "order", color: "violet", visibility: "public", keys: keys || [], until: list });
       } else {
         const d = Data.get();
         if (keys && keys.length) d.annOrder = keys; else delete d.annOrder;
+        d.annUntil = Object.assign({}, until || {});
         Data.save(); render();
       }
     } catch (e) { console.warn(e); toast("⚠ " + (e && e.message ? e.message : e)); }
+  }
+  const setAnnKeys = (keys) => saveAnn(keys, annUntilMap());
+  function setAnnUntil(key, date) {
+    const u = Object.assign({}, annUntilMap());
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date || "")) u[key] = date; else delete u[key];
+    return saveAnn(annKeys(), u);
   }
 
   function isManual() { return all().some((c) => typeof c.order === "number"); }
@@ -474,5 +489,5 @@ const HomeCards = (function () {
     }
   });
 
-  return { render: renderBlock, isPinned, pinButton, annKey, annKeys, setAnnKeys };
+  return { render: renderBlock, isPinned, pinButton, annKey, annKeys, setAnnKeys, annUntilMap, setAnnUntil };
 })();

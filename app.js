@@ -504,6 +504,26 @@ function sortAnnouncements(list) {
   const pos = (a) => keys.indexOf(annKeyOf(a));
   return list.slice().sort((a, b) => (pos(a) - pos(b)) || byDate(a, b));
 }
+function annUntilOf(a) {
+  return (typeof HomeCards !== "undefined" && HomeCards.annUntilMap()[annKeyOf(a)]) || "";
+}
+function annExpired(a) {
+  const u = annUntilOf(a);
+  return !!u && u < new Date().toLocaleDateString("sv-SE");
+}
+function openAnnDate(key) {
+  const a = Data.get().announcements.find((x) => annKeyOf(x) === key);
+  if (!a || !canOrderAnnouncements()) return;
+  const ua = lang() === "ua";
+  openModal(`
+    <h2 class="modal-title">${escapeHtml(loc(a, "title"))}</h2>
+    <p class="modal-sub">${ua ? "Актуально до: після цієї дати оголошення зникне з головної. Без дати — показується завжди, без підпису." : "Актуально до: после этой даты объявление уйдёт с главной. Без даты — показывается всегда, без подписи."}</p>
+    <div class="form-stack">
+      <label>${ua ? "Актуально до" : "Актуально до"}<input type="date" class="input" id="ann-until" value="${escapeHtml(annUntilOf(a))}"></label>
+      <button class="btn btn-primary btn-full" data-action="ann-until-save" data-key="${escapeHtml(key)}">${t("save")}</button>
+      <button class="btn btn-ghost btn-full" data-action="ann-until-clear" data-key="${escapeHtml(key)}">${ua ? "Без дати" : "Без даты"}</button>
+    </div>`);
+}
 function canOrderAnnouncements() {
   return isAdminUser() && typeof HomeCards !== "undefined";
 }
@@ -904,7 +924,8 @@ function renderHome() {
   const assignments = u.role !== "guest" ? myAssignments() : [];
 
   const feed = d.announcements
-    .filter((a) => a.visibility === "public" || hasAtLeast("member"));
+    .filter((a) => a.visibility === "public" || hasAtLeast("member"))
+    .filter((a) => canOrderAnnouncements() || !annExpired(a)); // после даты «актуально до» объявление уходит с главной
   const feedSorted = sortAnnouncements(feed);
   const canOrderAnn = canOrderAnnouncements();
 
@@ -964,14 +985,17 @@ function renderHome() {
       <h2 class="section-title">${t("announcementsFeed")}</h2>
       <div class="panel-list">
         ${feedSorted.length ? feedSorted.slice(0, 6).map((a, i, arr) => `
-          <article class="panel-item announcement-card${canOrderAnn ? " ann-admin" : ""}">
+          <article class="panel-item announcement-card${canOrderAnn ? " ann-admin" : ""}${canOrderAnn && annExpired(a) ? " ann-past" : ""}">
             ${canOrderAnn ? `<div class="ann-ctrl">
               <button class="ann-btn" data-action="ann-up" data-key="${escapeHtml(annKeyOf(a))}" aria-label="↑"${i === 0 ? " disabled" : ""}>▲</button>
               <button class="ann-btn" data-action="ann-down" data-key="${escapeHtml(annKeyOf(a))}" aria-label="↓"${i === feedSorted.length - 1 ? " disabled" : ""}>▼</button>
             </div>` : ""}
             <p class="ann-title">${escapeHtml(loc(a, "title"))}</p>
             <p class="ann-text">${escapeHtml(loc(a, "text"))}</p>
-            <p class="ann-meta">${formatDateHuman(a.date)}${a.visibility === "members" ? " · " + t("filterMembers") : ""}</p>
+            ${annUntilOf(a) || a.visibility === "members" || canOrderAnn ? `<p class="ann-meta">${[
+              annUntilOf(a) ? "Актуально до " + formatDateHuman(annUntilOf(a)) + (annExpired(a) ? " (" + (lang() === "ua" ? "минуло" : "прошло") + ")" : "") : "",
+              a.visibility === "members" ? t("filterMembers") : "",
+            ].filter(Boolean).join(" · ")}${canOrderAnn ? ` <button class="ann-date-btn" data-action="ann-date" data-key="${escapeHtml(annKeyOf(a))}" aria-label="date">📅${annUntilOf(a) ? "" : " " + (lang() === "ua" ? "дата" : "дата")}</button>` : ""}</p>` : ""}
           </article>
         `).join("") : `<p class="empty-note">${t("noAnnouncements")}</p>`}
       </div>
@@ -1562,6 +1586,18 @@ document.addEventListener("click", function (ev) {
       break;
     }
 
+    case "ann-date": openAnnDate(target.dataset.key); break;
+    case "ann-until-save": {
+      if (!canOrderAnnouncements()) return;
+      HomeCards.setAnnUntil(target.dataset.key, document.getElementById("ann-until").value);
+      closeModal();
+      break;
+    }
+    case "ann-until-clear":
+      if (!canOrderAnnouncements()) return;
+      HomeCards.setAnnUntil(target.dataset.key, "");
+      closeModal();
+      break;
     case "ann-up": moveAnnouncement(target.dataset.key, -1); break;
     case "ann-down": moveAnnouncement(target.dataset.key, 1); break;
     case "ann-reset": if (canOrderAnnouncements()) HomeCards.setAnnKeys(null); break;

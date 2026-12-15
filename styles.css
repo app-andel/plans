@@ -1259,3 +1259,10 @@ body.has-bg #main-content > p {
 .hc-d-link { display: block; text-align: center; text-decoration: none; margin-bottom: 8px; }
 .hc-file { display: block; width: 100%; font-size: 13px; margin: 4px 0; }
 textarea.input#hc-details { min-height: 70px; resize: vertical; }
+
+/* v29 · «актуально до» в оголошеннях */
+.announcement-card.ann-past { opacity: 0.55; }
+.ann-date-btn {
+  margin-left: 6px; padding: 2px 8px; border-radius: 8px; border: 1px solid var(--line, rgba(0,0,0,0.15));
+  background: rgba(255, 255, 255, 0.6); color: var(--primary-deep); font-size: 12px; cursor: pointer; vertical-align: middle;
+}
