@@ -15,18 +15,30 @@ const Cal = (function () {
   const ROOMS_ROLES = ["leader", "admin", "owner", "pastor", "presbyter"];
 
   const L = {
-    ru: { month: "Месяц", list: "Список", rooms: "Помещения", today: "Сегодня", allDepts: "Все отделы", dayEmpty: "На этот день ничего не запланировано.",
+    ru: { month: "Месяц", list: "Расписание", rooms: "Помещения", today: "Сегодня", allDepts: "Все отделы", dayEmpty: "На этот день ничего не запланировано.",
       pick: "Выберите день", roomsHint: "Свободные даты и время для резервации. Таблица откроется на отдельной странице.", roomsOpen: "Посмотреть свободные даты",
-      roomsTitle: "Резервация помещения", repeat: "🔁 повторяется" },
-    ua: { month: "Місяць", list: "Список", rooms: "Приміщення", today: "Сьогодні", allDepts: "Усі відділи", dayEmpty: "На цей день нічого не заплановано.",
+      roomsTitle: "Резервация помещения", repeat: "🔁 повторяется",
+      general: "Общие", loadMore: "Показать ещё 60 дней", nothing: "В ближайшее время ничего не запланировано." },
+    ua: { month: "Місяць", list: "Розклад", rooms: "Приміщення", today: "Сьогодні", allDepts: "Усі відділи", dayEmpty: "На цей день нічого не заплановано.",
       pick: "Оберіть день", roomsHint: "Вільні дати та час для резервації. Таблиця відкриється на окремій сторінці.", roomsOpen: "Переглянути вільні дати",
-      roomsTitle: "Резервація приміщення", repeat: "🔁 повторюється" },
+      roomsTitle: "Резервація приміщення", repeat: "🔁 повторюється",
+      general: "Загальні", loadMore: "Показати ще 60 днів", nothing: "Найближчим часом нічого не заплановано." },
   };
   const tx = (k) => L[lang()][k];
   const locale = () => (lang() === "ua" ? "uk-UA" : "ru-RU");
 
   const now = new Date();
-  const S = { view: "month", year: now.getFullYear(), month: now.getMonth(), day: null, dept: "" };
+  const S = { view: "month", year: now.getFullYear(), month: now.getMonth(), day: null, dept: "", open: "", horizon: 60 };
+
+  // цвет мероприятия — по отделу (как календари в Google Календаре)
+  const PALETTE = ["#7884b9", "#3e7ebe", "#4a9272", "#c4804f", "#ba4c5a", "#8e6bb0", "#2f8f9d", "#9b7a2f"];
+  const DEFAULT_COLOR = "#8c6341";
+  const MAX_CHIPS = 3;
+  function colorOf(e) {
+    const i = (Data.get().departments || []).findIndex((d) => d.id === e.department);
+    return i < 0 ? DEFAULT_COLOR : PALETTE[i % PALETTE.length];
+  }
+  const deptName = (e) => { const d = shown(deptById(e.department)); return d ? d.name.split(" (")[0] : tx("general"); };
 
   const canRooms = () => ROOMS_ROLES.includes(currentUser().role);
   const pad = (n) => String(n).padStart(2, "0");
@@ -66,15 +78,62 @@ const Cal = (function () {
     return `<div class="calendar-switch">${b("month", tx("month"))}${b("list", tx("list"))}${canRooms() ? b("rooms", "🏛 " + tx("rooms")) : ""}</div>`;
   }
 
-  /* ---- список (как раньше: ближайшие даты) ---- */
+  /* ---- расписание: даты слева, цветные карточки справа (как «Расписание» в Google Календаре) ---- */
+  function upcoming() {
+    const from = todayKey();
+    const end = new Date(); end.setDate(end.getDate() + S.horizon);
+    const to = key(end.getFullYear(), end.getMonth(), end.getDate());
+    const map = {};
+    visible().forEach((e) => {
+      const ds = Repeat.isRepeating(e)
+        ? Repeat.dates(e, from, 200).filter((d) => d <= to)
+        : (e.date >= from && e.date <= to ? [e.date] : []);
+      ds.forEach((d) => { (map[d] = map[d] || []).push(e); });
+    });
+    return Object.keys(map).sort().map((d) => [d, map[d].sort((a, b) => (a.time || "").localeCompare(b.time || ""))]);
+  }
+
+  function card(e, date) {
+    const id = e.id + "|" + date;
+    const open = S.open === id;
+    const place = loc(e, "location");
+    const dep = shown(deptById(e.department));
+    const hasDesc = e.description || e.description_ru || e.description_ua;
+    return `
+      <div class="sch-card ${open ? "open" : ""}" style="--cc:${colorOf(e)}">
+        <button class="sch-head" data-action="cal-card" data-id="${escapeHtml(id)}">
+          <span class="sch-time">${escapeHtml(e.time || "")}</span>
+          <span class="sch-title">${escapeHtml(loc(e, "title"))}</span>
+          <span class="sch-meta">${place ? "📍 " + escapeHtml(place) : ""}${dep ? (place ? " · " : "") + dep.icon + " " + escapeHtml(deptName(e)) : ""}${Repeat.isRepeating(e) ? " · 🔁" : ""}</span>
+        </button>
+        ${open ? `<div class="sch-body">
+          ${hasDesc ? `<p class="event-desc">${escapeHtml(loc(e, "description"))}</p>` : ""}
+          ${Dept.meetLine(e)}
+          ${Dept.eventButtons(e)}
+        </div>` : ""}
+      </div>`;
+  }
+
   function listView() {
-    const events = visible().sort((a, b) => Repeat.current(a).localeCompare(Repeat.current(b)));
+    const today = todayKey();
+    let lastMonth = "";
+    const body = upcoming().map(([date, list]) => {
+      const dt = new Date(date + "T00:00:00");
+      const mk = date.slice(0, 7);
+      const head = mk !== lastMonth
+        ? `<h3 class="sch-month">${escapeHtml(dt.toLocaleDateString(locale(), { month: "long", year: "numeric" }))}</h3>` : "";
+      lastMonth = mk;
+      return `${head}
+        <div class="sch-day ${date === today ? "sch-today" : ""}">
+          <div class="sch-date"><b>${dt.getDate()}</b><span>${escapeHtml(dt.toLocaleDateString(locale(), { weekday: "short" }))}</span></div>
+          <div class="sch-list">${list.map((e) => card(e, date)).join("")}</div>
+        </div>`;
+    }).join("");
     return `
       ${deptFilter()}
       ${Dept.createButton()}
-      <div class="stack">
-        ${events.length ? events.map(renderEventCard).join("") : `<p class="empty-note">${t("noEvents")}</p>`}
-      </div>`;
+      ${body || `<p class="empty-note">${tx("nothing")}</p>`}
+      ${S.horizon < 365 ? `<button class="btn btn-ghost btn-full" data-action="cal-more">${tx("loadMore")}</button>` : ""}`;
   }
 
   /* ---- месяц ---- */
@@ -82,7 +141,7 @@ const Cal = (function () {
     const dep = shown(deptById(e.department));
     const badge = e.visibility === "members" ? " · 👥 " + t("calendarMembers") : e.visibility === "leaders" ? " · 🔑 " + t("calendarLeaders") : "";
     return `
-      <div class="card cal-row">
+      <div class="card cal-row" style="--cc:${colorOf(e)}">
         <span class="event-time">${escapeHtml(e.time || "")}${badge}</span>
         <h3 class="event-title">${escapeHtml(loc(e, "title"))}</h3>
         <p class="event-meta">📍 ${escapeHtml(loc(e, "location"))}${dep ? " · " + dep.icon + " " + escapeHtml(dep.name.split(" (")[0]) : ""}</p>
@@ -105,22 +164,32 @@ const Cal = (function () {
     let cells = "";
     for (let i = 0; i < offset; i++) cells += `<span class="cal-cell cal-empty"></span>`;
     for (let d = 1; d <= days; d++) {
-      const k = key(y, m, d), n = (map[k] || []).length;
+      const k = key(y, m, d), evs = map[k] || [];
+      const chips = evs.slice(0, MAX_CHIPS).map((e) => `<span class="cal-chip" style="--cc:${colorOf(e)}">${escapeHtml(loc(e, "title"))}</span>`).join("");
+      const more = evs.length > MAX_CHIPS ? `<span class="cal-more">+${evs.length - MAX_CHIPS}</span>` : "";
       cells += `<button class="cal-cell ${k === today ? "cal-today" : ""} ${k === S.day ? "cal-selected" : ""}" data-action="cal-day" data-date="${k}">
-        <span>${d}</span>${n ? `<span class="cal-dots">${"<i></i>".repeat(Math.min(n, 3))}</span>` : ""}</button>`;
+        <span class="cal-num">${d}</span>${evs.length ? `<span class="cal-chips">${chips}${more}</span>` : ""}</button>`;
     }
 
     const list = S.day ? map[S.day] || [] : [];
+    const used = {};
+    Object.values(map).forEach((arr) => arr.forEach((e) => { used[e.department || ""] = e; }));
+    const legend = Object.keys(used).length
+      ? `<div class="cal-legend">${Object.values(used).map((e) => `<span class="cal-leg"><i style="background:${colorOf(e)}"></i>${escapeHtml(deptName(e))}</span>`).join("")}</div>` : "";
     return `
       ${deptFilter()}
       <div class="card cal-month">
         <div class="cal-head">
-          <button class="icon-btn" data-action="cal-prev" aria-label="‹">‹</button>
           <button class="cal-title" data-action="cal-today">${escapeHtml(title)}</button>
-          <button class="icon-btn" data-action="cal-next" aria-label="›">›</button>
+          <span class="cal-nav">
+            <button class="cal-todaybtn" data-action="cal-today">${tx("today")}</button>
+            <button class="icon-btn" data-action="cal-prev" aria-label="‹">‹</button>
+            <button class="icon-btn" data-action="cal-next" aria-label="›">›</button>
+          </span>
         </div>
         <div class="cal-grid cal-names">${names.map((n) => `<span>${escapeHtml(n)}</span>`).join("")}</div>
         <div class="cal-grid">${cells}</div>
+        ${legend}
       </div>
       ${S.day ? `
         <h3 class="section-subtitle">${formatDateHuman(S.day)}</h3>
@@ -160,6 +229,8 @@ const Cal = (function () {
     else if (a === "cal-next") shift(1);
     else if (a === "cal-today") { const n = new Date(); S.year = n.getFullYear(); S.month = n.getMonth(); S.day = todayKey(); }
     else if (a === "cal-day") S.day = S.day === el.dataset.date ? null : el.dataset.date;
+    else if (a === "cal-card") S.open = S.open === el.dataset.id ? "" : el.dataset.id;
+    else if (a === "cal-more") S.horizon += 60;
     else return;
     render_();
   });
@@ -169,6 +240,19 @@ const Cal = (function () {
     render_();
   });
   const render_ = () => window.render();
+
+  // свайп по месяцу влево/вправо — следующий/предыдущий месяц
+  let sx = null, sy = 0;
+  document.addEventListener("touchstart", (ev) => {
+    if (ev.touches.length !== 1 || !ev.target.closest(".cal-month")) { sx = null; return; }
+    sx = ev.touches[0].clientX; sy = ev.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener("touchend", (ev) => {
+    if (sx === null) return;
+    const t = ev.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    sx = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { shift(dx < 0 ? 1 : -1); render_(); }
+  }, { passive: true });
 
   return { render };
 })();

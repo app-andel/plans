@@ -681,6 +681,45 @@ a { color: var(--primary-deep); }
 .cal-selected .cal-dots i { background: #fff; }
 .cal-row { padding: 14px; }
 
+/* ---------- календарь в стиле Google: цветные карточки-«чипы» ---------- */
+.cal-month { padding: 8px; }
+.cal-month .cal-grid { gap: 2px; }
+.cal-month .cal-cell { aspect-ratio: auto; min-height: 72px; min-width: 0; align-items: stretch; justify-content: flex-start;
+  gap: 3px; padding: 4px 1px 3px; border-radius: 8px; font-size: 12px; text-align: center; }
+.cal-month .cal-cell.cal-empty { min-height: 0; }
+.cal-num { align-self: center; display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px;
+  border-radius: 999px; font-size: 12px; font-weight: 600; }
+.cal-month .cal-today { box-shadow: none; }
+.cal-today .cal-num { background: var(--accent-deep); color: #fff; }
+.cal-month .cal-selected { background: var(--accent-glass); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.cal-chips { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cal-chip { display: block; padding: 1px 3px; border-radius: 3px; background: var(--cc); color: #fff; font-size: 9px;
+  line-height: 1.35; font-weight: 600; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-more { font-size: 9.5px; font-weight: 700; color: var(--ink-muted); text-align: left; padding-left: 3px; }
+.cal-nav { display: flex; align-items: center; gap: 6px; }
+.cal-todaybtn { border: 1px solid var(--glass-border); background: transparent; color: var(--accent-deep); border-radius: 999px;
+  padding: 4px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 10px; font-size: 11.5px; color: var(--ink-muted); }
+.cal-leg { display: inline-flex; align-items: center; gap: 5px; }
+.cal-leg i { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+.cal-row { border-left: 4px solid var(--cc, var(--accent)); }
+
+/* расписание: дата слева, цветные карточки справа */
+.sch-month { margin: 16px 2px 4px; font-family: "Fraunces", serif; font-size: 16px; font-weight: 600; text-transform: capitalize; color: var(--ink); }
+.sch-day { display: flex; gap: 12px; padding: 6px 0; }
+.sch-date { width: 40px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 2px; }
+.sch-date b { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 999px;
+  font-size: 19px; font-weight: 600; color: var(--ink); }
+.sch-date span { font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--ink-muted); }
+.sch-today .sch-date b { background: var(--accent-deep); color: #fff; }
+.sch-list { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.sch-card { border-radius: 12px; background: var(--cc); color: #fff; overflow: hidden; }
+.sch-head { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 10px 12px; cursor: pointer; }
+.sch-time { font-size: 12px; font-weight: 600; opacity: .92; }
+.sch-title { font-size: 15px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.sch-meta { font-size: 12px; opacity: .94; overflow-wrap: anywhere; }
+.sch-body { background: rgba(255, 255, 255, .94); color: var(--ink); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+
 /* ---------- блокировка приложения (отпечаток / Face ID) ---------- */
 .ac-lock { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 24px;
   background: var(--bg-base); }
@@ -754,7 +793,7 @@ body.has-bg :is(.card, .modal-sheet) :is(.section-title, .section-subtitle, .emp
 /* ---------- матовое стекло над самой фоновой картинкой ----------
    --bg-blur: насколько размыто фото (0px — резкое, 14px — сильный «матовый» эффект)
    --bg-veil: молочная пелена поверх (0 — нет, 1 — сплошной белый) */
-:root { --bg-blur: 2px; --bg-veil: 0.45; }
+:root { --bg-blur: 8px; --bg-veil: 0.45; }
 #bg-photo {
   inset: -30px; /* запас, чтобы размытые края не было видно */
   filter: blur(var(--bg-blur));
