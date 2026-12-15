@@ -82,6 +82,35 @@ service cloud.firestore {
         allow delete: if canDept(deptId);
       }
 
+      // Проекты для пожертвований: читают все члены, менять — основатель и «Фінансовий відділ» (id finance)
+      function isFinance() {
+        let m = get(mdoc(cid, request.auth.uid)).data;
+        return 'finance' in m.get('departments', []) || 'finance' in m.get('teams', []);
+      }
+      match /projects/{pid} {
+        allow read: if isMember(cid);
+        allow create, update: if isMember(cid) && (isOwner(cid) || isFinance())
+          && request.resource.data.keys().hasOnly(['title', 'desc', 'account', 'image', 'order', 'ts'])
+          && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 80
+          && request.resource.data.desc is string && request.resource.data.desc.size() <= 400
+          && request.resource.data.account is string && request.resource.data.account.size() <= 120
+          && request.resource.data.image is string && request.resource.data.image.size() <= 850000
+          && request.resource.data.order is number && request.resource.data.ts is number;
+        allow delete: if isMember(cid) && (isOwner(cid) || isFinance());
+      }
+
+      // Побажання для вдосконалення: пишет любой член (можно анонимно — тогда без uid и имени), читают и удаляют администраторы
+      match /feedback/{id} {
+        allow create: if isMember(cid)
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'ts', 'anonymous'])
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
+          && request.resource.data.ts is number
+          && ((request.resource.data.anonymous == true && !('uid' in request.resource.data) && !('name' in request.resource.data))
+              || (request.resource.data.anonymous == false && request.resource.data.uid == request.auth.uid
+                  && request.resource.data.name is string && request.resource.data.name.size() < 130));
+        allow read, delete: if isAdminLevel(cid);
+      }
+
       // Чат команды отдела: пишут и читают члены команды отдела, руководитель и администраторы
       function inDeptTeam(deptId) {
         let m = get(mdoc(cid, request.auth.uid)).data;

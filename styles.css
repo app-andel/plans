@@ -1156,3 +1156,39 @@ body.has-bg #main-content > p {
 
 /* v19 · обложка вплотную к верхней панели (убрана полоска фона над фото) */
 .photo-cover:not(.photo-add) { margin-top: -20px; }
+
+/* =========================================================================
+   v20 · Главная: отдельные кнопки (без заголовка и общей карточки);
+   «Підтримати проєкти» и «Побажання» — окна
+   ========================================================================= */
+.home-actions { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+.home-actions .btn-quick {
+  display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; margin: 0;
+  padding: 16px 18px; border-radius: 20px; border: 1px solid var(--line); text-align: left;
+  background: var(--glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  box-shadow: 0 8px 22px rgba(20, 24, 48, 0.14); color: var(--ink); font: 600 16px/1.25 inherit;
+}
+.home-actions .btn-quick::after { content: "›"; margin-left: auto; font-size: 24px; line-height: 1; opacity: 0.45; }
+
+.sp-intro { margin: 2px 0 14px; color: var(--ink-muted, #6b6f85); font-size: 14.5px; line-height: 1.4; }
+.sp-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
+.sp-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--glass-soft, #f2f3f8); text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.sp-row-main { flex: 1; min-width: 0; }
+.sp-row-title { font-weight: 700; font-size: 16px; }
+.sp-row-desc { margin-top: 3px; font-size: 13.5px; color: var(--ink-muted, #6b6f85); line-height: 1.35; }
+.sp-chev { font-size: 24px; opacity: 0.45; }
+.sp-back { display: inline-block; padding: 2px 0 10px; border: 0; background: none; cursor: pointer; font: 600 14px/1 inherit; color: var(--primary); }
+.sp-qr { display: grid; place-items: center; margin: 4px auto 6px; padding: 14px; max-width: 320px; border-radius: 22px; background: #fff; box-shadow: 0 8px 24px rgba(20, 24, 48, 0.14); }
+.sp-qr img { width: 100%; height: auto; display: block; }
+.sp-qr-edit:empty { display: none; }
+.sp-scan { margin: 6px 0 12px; text-align: center; font-size: 13px; color: var(--ink-muted, #6b6f85); }
+.sp-acc { display: flex; align-items: center; gap: 10px; justify-content: space-between; padding: 12px 14px; margin: 8px 0; border-radius: 14px; background: var(--glass-soft, #f2f3f8); }
+.sp-acc-num { font-weight: 600; word-break: break-all; font-size: 15px; }
+.sp-form .sp-label { margin: 10px 0 4px; font-size: 13px; font-weight: 600; color: var(--ink-muted, #6b6f85); }
+.sp-danger { color: #b5483f; }
+.sp-check { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 14.5px; }
+.sp-sub { margin: 18px 0 8px; font-size: 15px; }
+.sp-wish { padding: 12px 0; border-top: 1px solid var(--line); }
+.sp-wish-head { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.sp-wish-head span { flex: 1; color: var(--ink-muted, #6b6f85); }
+.sp-wish-text { margin-top: 6px; white-space: pre-wrap; word-break: break-word; font-size: 15px; line-height: 1.4; }

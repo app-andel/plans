@@ -335,6 +335,8 @@ function t(key) {
    берутся из полей *_ru / *_ua, которые заполняются в формах.
    --------------------------------------------------------------------- */
 const PAIRS = [
+  ['Финансовый отдел', 'Фінансовий відділ'],
+  ['Учёт пожертвований, поддержка проектов церкви, финансовая отчётность.', 'Облік пожертв, підтримка проєктів церкви, фінансова звітність.'],
   ['Домашние церкви (Малые группы)', 'Домашні церкви (Малі групи)'],
   ['Малые группы по районам города для общения и изучения Слова.', 'Малі групи по районах міста для спілкування та вивчення Слова.'],
   ['Музыкальный отдел (Прославление и звук)', 'Музичний відділ (Прославлення та звук)'],
@@ -676,7 +678,15 @@ const Data = (function () {
   }
 
   function get() {
-    return load();
+    const c = load();
+    if (c.departments && !c.departments.some((d) => d.id === "finance")) {
+      c.departments.push({
+        id: "finance", name: "Финансовый отдел", icon: "💰",
+        description: "Учёт пожертвований, поддержка проектов церкви, финансовая отчётность.",
+        leaderId: "", members: [], schedule: [], announcements: [], applications: [],
+      });
+    }
+    return c;
   }
 
   function save() {
@@ -940,13 +950,10 @@ function renderHome() {
 
     <div class="card panel panel-photos">${Photos.block("gallery", t("photosTitle"))}</div>
 
-    <section class="card panel panel-quick">
-      <h2 class="section-title">${t("quickActions")}</h2>
-      <div class="quick-actions">
-        <button class="btn btn-quick" data-action="open-prayer-modal">🙏 ${t("prayerRequest")}</button>
-        <button class="btn btn-quick" data-action="open-serve-modal">🤲 ${t("wantToServe")}</button>
-      </div>
-    </section>
+    <div class="home-actions">
+      <button class="btn btn-quick" data-action="open-prayer-modal">🙏 ${t("prayerRequest")}</button>
+      ${typeof Support !== "undefined" ? Support.homeButtons() : ""}
+    </div>
 
   `;
 }
