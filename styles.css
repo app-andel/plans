@@ -1153,3 +1153,6 @@ body.has-bg #main-content > p {
 }
 .hero-card { position: relative; z-index: 2; }
 @media (prefers-reduced-motion: reduce) { .photo-cover:not(.photo-add) img { animation: none; } }
+
+/* v19 · обложка вплотную к верхней панели (убрана полоска фона над фото) */
+.photo-cover:not(.photo-add) { margin-top: -20px; }
