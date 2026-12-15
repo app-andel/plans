@@ -82,21 +82,37 @@ service cloud.firestore {
         allow delete: if canDept(deptId);
       }
 
-      // Проекты для пожертвований: читают все члены, менять — основатель и «Фінансовий відділ» (id finance)
+      // Проекты для пожертвований: читают все члены.
+      //  • казначей («Фінансовий відділ», id finance) и основатель — создают/меняют всё, включая счёт и QR-картинку;
+      //  • руководитель отдела — создаёт проекты и правит/удаляет свои, но счёт (account) и QR (image) трогать не может.
       function isFinance() {
         let m = get(mdoc(cid, request.auth.uid)).data;
         return 'finance' in m.get('departments', []) || 'finance' in m.get('teams', []);
       }
+      function isTreasurer() { return isOwner(cid) || isFinance(); }
+      function projectValid() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['title', 'desc', 'account', 'image', 'order', 'ts', 'by'])
+          && d.title is string && d.title.size() > 0 && d.title.size() <= 80
+          && d.desc is string && d.desc.size() <= 400
+          && d.account is string && d.account.size() <= 120
+          && d.image is string && d.image.size() <= 850000
+          && d.order is number && d.ts is number
+          && d.by is string && d.by.size() <= 128;
+      }
       match /projects/{pid} {
         allow read: if isMember(cid);
-        allow create, update: if isMember(cid) && (isOwner(cid) || isFinance())
-          && request.resource.data.keys().hasOnly(['title', 'desc', 'account', 'image', 'order', 'ts'])
-          && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 80
-          && request.resource.data.desc is string && request.resource.data.desc.size() <= 400
-          && request.resource.data.account is string && request.resource.data.account.size() <= 120
-          && request.resource.data.image is string && request.resource.data.image.size() <= 850000
-          && request.resource.data.order is number && request.resource.data.ts is number;
-        allow delete: if isMember(cid) && (isOwner(cid) || isFinance());
+        allow create: if isMember(cid) && projectValid() && request.resource.data.by == request.auth.uid
+          && (isTreasurer()
+              || (myRole(cid) == 'leader' && request.resource.data.account == '' && request.resource.data.image == ''));
+        allow update: if isMember(cid) && projectValid()
+          && (isTreasurer()
+              || (myRole(cid) == 'leader' && resource.data.get('by', '') == request.auth.uid
+                  && request.resource.data.by == resource.data.get('by', '')
+                  && request.resource.data.account == resource.data.account
+                  && request.resource.data.image == resource.data.image));
+        allow delete: if isMember(cid)
+          && (isTreasurer() || (myRole(cid) == 'leader' && resource.data.get('by', '') == request.auth.uid));
       }
 
       // Побажання для вдосконалення: пишет любой член (можно анонимно — тогда без uid и имени), читают и удаляют администраторы

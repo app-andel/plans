@@ -754,7 +754,7 @@ body.has-bg :is(.card, .modal-sheet) :is(.section-title, .section-subtitle, .emp
 /* ---------- матовое стекло над самой фоновой картинкой ----------
    --bg-blur: насколько размыто фото (0px — резкое, 14px — сильный «матовый» эффект)
    --bg-veil: молочная пелена поверх (0 — нет, 1 — сплошной белый) */
-:root { --bg-blur: 2px; --bg-veil: 0.30; }
+:root { --bg-blur: 8px; --bg-veil: 0.45; }
 #bg-photo {
   inset: -30px; /* запас, чтобы размытые края не было видно */
   filter: blur(var(--bg-blur));
@@ -1192,3 +1192,7 @@ body.has-bg #main-content > p {
 .sp-wish-head { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .sp-wish-head span { flex: 1; color: var(--ink-muted, #6b6f85); }
 .sp-wish-text { margin-top: 6px; white-space: pre-wrap; word-break: break-word; font-size: 15px; line-height: 1.4; }
+
+/* v21 · проекты: бейдж «без QR» для казначея и подсказка руководителю */
+.sp-badge { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(201, 150, 112, 0.22); color: #9a5f33; font-size: 11px; font-weight: 700; vertical-align: middle; }
+.sp-note { margin: 12px 0 4px; padding: 10px 12px; border-radius: 12px; background: var(--glass-soft, #f2f3f8); color: var(--ink-muted, #6b6f85); font-size: 13.5px; line-height: 1.4; }

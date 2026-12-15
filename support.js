@@ -13,6 +13,7 @@ const Support = (function () {
       add: "Добавить проект", edit: "Редактировать", del: "Удалить", save: "Сохранить", cancel: "Отмена", back: "Проекты",
       title: "Название", desc: "Описание", account: "Номер счёта (необязательно)", qr: "QR-код (картинка)",
       upload: "Загрузить QR-код", replace: "Заменить картинку", clear: "Убрать картинку",
+      payByTreasurer: "QR-код и номер счёта добавляет казначей.", noQrBadge: "без QR",
       noQr: "QR-код скоро появится.", copy: "Скопировать", copied: "Скопировано", saved: "Сохранено",
       delAsk: "Удалить проект?", err: "Не удалось. Проверьте права или связь.", needTitle: "Введите название.",
       imgErr: "Не удалось обработать картинку. Попробуйте другую.", scan: "Наведите камеру банка на QR-код",
@@ -28,6 +29,7 @@ const Support = (function () {
       add: "Додати проєкт", edit: "Редагувати", del: "Видалити", save: "Зберегти", cancel: "Скасувати", back: "Проєкти",
       title: "Назва", desc: "Опис", account: "Номер рахунку (необов'язково)", qr: "QR-код (картинка)",
       upload: "Завантажити QR-код", replace: "Замінити картинку", clear: "Прибрати картинку",
+      payByTreasurer: "QR-код і номер рахунку додає казначей.", noQrBadge: "без QR",
       noQr: "QR-код скоро з'явиться.", copy: "Скопіювати", copied: "Скопійовано", saved: "Збережено",
       delAsk: "Видалити проєкт?", err: "Не вдалося. Перевірте права або зв'язок.", needTitle: "Введіть назву.",
       imgErr: "Не вдалося обробити картинку. Спробуйте іншу.", scan: "Наведіть камеру банку на QR-код",
@@ -49,8 +51,10 @@ const Support = (function () {
   const myUid = () => Cloud.S.user && Cloud.S.user.uid;
   const LS_P = "church_support_projects", LS_F = "church_feedback";
 
-  /* право менять проекты: основатель и «Фінансовий відділ» */
-  function canManage() {
+  /* Права:
+     • казначей (член «Фінансового відділу») и основатель — всё: проекты, номер счёта, QR-код;
+     • руководитель отдела — создаёт проекты и правит свои (название, описание), но без счёта и QR. */
+  function canPay() {
     if (cloud()) {
       const m = me();
       return m.role === "owner" || (m.departments || []).includes("finance") || (m.teams || []).includes("finance");
@@ -58,6 +62,10 @@ const Support = (function () {
     const u = currentUser();
     return isAdminUser() || (u.departments || []).includes("finance");
   }
+  const isLeader = () => (cloud() ? me().role === "leader" : currentUser().role === "leader");
+  const myId = () => (cloud() ? myUid() : "local");
+  const canCreate = () => canPay() || isLeader();
+  const canEdit = (p) => canPay() || (isLeader() && p && p.by === myId());
 
   /* ---------------- хранилище ---------------- */
   const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch (e) { return []; } };
@@ -75,7 +83,7 @@ const Support = (function () {
         let items = s.docs.map((d) => Object.assign({ id: d.id }, d.data()));
         if (!items.length) {
           items = defaults();
-          if (canManage()) { // казначей открыл впервые — сохраняем два стартовых проекта
+          if (canPay()) { // казначей открыл впервые — сохраняем два стартовых проекта
             await Promise.all(items.map((p) => saveProject(p)));
           }
         }
@@ -86,7 +94,7 @@ const Support = (function () {
     return sortP(items.length ? items : defaults());
   }
   async function saveProject(p) {
-    const data = { title: p.title, desc: p.desc || "", account: p.account || "", image: p.image || "", order: p.order || 0, ts: p.ts || Date.now() };
+    const data = { title: p.title, desc: p.desc || "", account: p.account || "", image: p.image || "", order: p.order || 0, ts: p.ts || Date.now(), by: p.by || myId() };
     if (cloud() && cid()) { await db().doc(`communities/${cid()}/projects/${p.id}`).set(data); return; }
     const list = lsGet(LS_P).filter((x) => x.id !== p.id);
     list.push(Object.assign({ id: p.id }, data));
@@ -151,7 +159,7 @@ const Support = (function () {
     const rows = cache.map((p) => `
       <button class="sp-row" data-sp="open" data-id="${esc(p.id)}">
         <div class="sp-row-main">
-          <div class="sp-row-title">${esc(p.title)}</div>
+          <div class="sp-row-title">${esc(p.title)}${canPay() && !p.image ? ` <span class="sp-badge">${t("noQrBadge")}</span>` : ""}</div>
           ${p.desc ? `<div class="sp-row-desc">${esc(p.desc)}</div>` : ""}
         </div>
         <span class="sp-chev">›</span>
@@ -160,7 +168,7 @@ const Support = (function () {
       <h2 class="modal-title">${t("support")}</h2>
       <p class="sp-intro">${t("intro")}</p>
       <div class="sp-list">${rows || `<p class="empty-note">${t("none")}</p>`}</div>
-      ${canManage() ? `<button class="btn btn-primary btn-full" data-sp="add">＋ ${t("add")}</button>` : ""}`);
+      ${canCreate() ? `<button class="btn btn-primary btn-full" data-sp="add">＋ ${t("add")}</button>` : ""}`);
   }
 
   function openProject(id) {
@@ -173,13 +181,13 @@ const Support = (function () {
       ${p.desc ? `<p class="sp-intro">${esc(p.desc)}</p>` : ""}
       ${img ? `<div class="sp-qr"><img src="${img}" alt="QR"></div><p class="sp-scan">${t("scan")}</p>` : `<p class="empty-note">${t("noQr")}</p>`}
       ${p.account ? `<div class="sp-acc"><div class="sp-acc-num">${esc(p.account)}</div><button class="btn btn-ghost btn-sm" data-sp="copy" data-text="${esc(p.account)}">${t("copy")}</button></div>` : ""}
-      ${canManage() ? `<button class="btn btn-ghost btn-full" data-sp="edit" data-id="${esc(p.id)}">✏️ ${t("edit")}</button>` : ""}`);
+      ${canEdit(p) ? `<button class="btn btn-ghost btn-full" data-sp="edit" data-id="${esc(p.id)}">✏️ ${t("edit")}</button>` : ""}`);
   }
 
   let draft = null;
   function openEdit(id) {
     const p = id ? byId(id) : null;
-    draft = { id: p ? p.id : "p" + Date.now().toString(36), isNew: !p, image: p ? safeImg(p.image) : "", order: p ? p.order : cache.length + 1, ts: p ? p.ts : Date.now() };
+    draft = { id: p ? p.id : "p" + Date.now().toString(36), isNew: !p, by: p ? p.by : myId(), account: p ? p.account || "" : "", image: p ? safeImg(p.image) : "", order: p ? p.order : cache.length + 1, ts: p ? p.ts : Date.now() };
     openModal(`
       <button class="sp-back" data-sp="${p ? "open" : "projects"}" data-id="${esc(draft.id)}">‹ ${t("back")}</button>
       <h2 class="modal-title">${p ? t("edit") : t("add")}</h2>
@@ -188,6 +196,7 @@ const Support = (function () {
         <input class="input" id="sp-title" maxlength="80" value="${esc(p ? p.title : "")}">
         <label class="sp-label">${t("desc")}</label>
         <textarea class="input" id="sp-desc" rows="3" maxlength="400">${esc(p ? p.desc : "")}</textarea>
+        ${canPay() ? `
         <label class="sp-label">${t("account")}</label>
         <input class="input" id="sp-account" maxlength="120" value="${esc(p ? p.account : "")}">
         <label class="sp-label">${t("qr")}</label>
@@ -195,8 +204,9 @@ const Support = (function () {
         <input type="file" id="sp-file" accept="image/*" hidden>
         <button class="btn btn-ghost btn-full" data-sp="pick">📷 ${draft.image ? t("replace") : t("upload")}</button>
         <button class="btn btn-ghost btn-full" data-sp="clear-img" id="sp-clear" ${draft.image ? "" : "hidden"}>${t("clear")}</button>
+` : `<p class="sp-note">${t("payByTreasurer")}</p>`}
         <button class="btn btn-primary btn-full" data-sp="save">${t("save")}</button>
-        ${p ? `<button class="btn btn-ghost btn-full sp-danger" data-sp="del" data-id="${esc(p.id)}">🗑 ${t("del")}</button>` : ""}
+        ${p && canEdit(p) ? `<button class="btn btn-ghost btn-full sp-danger" data-sp="del" data-id="${esc(p.id)}">🗑 ${t("del")}</button>` : ""}
       </div>`);
   }
 
@@ -205,7 +215,8 @@ const Support = (function () {
     if (!title) { toast(t("needTitle")); return; }
     const p = {
       id: draft.id, title, desc: document.getElementById("sp-desc").value.trim(),
-      account: document.getElementById("sp-account").value.trim(), image: draft.image, order: draft.order, ts: draft.ts,
+      account: canPay() ? document.getElementById("sp-account").value.trim() : draft.account,
+      image: draft.image, order: draft.order, ts: draft.ts, by: draft.by,
     };
     try { await saveProject(p); toast(t("saved")); openProjects(); }
     catch (e) { console.warn(e); toast(t("err")); }
