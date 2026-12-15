@@ -15,6 +15,7 @@ const HomeCards = (function () {
       color: "Цвет", save: "Сохранить", del: "Удалить", confirmDel: "Удалить карточку?",
       needTitle: "Введите название", saved: "Сохранено", past: "прошла",
       showBefore: "Показывать на главной", always: "Всегда", d1: "За 1 день до даты", d2: "За 2 дня до даты", d3: "За 3 дня до даты", w1: "За неделю до даты", w2: "За 2 недели до даты",
+      more: "Подробнее ›", details: "Подробности (текст)", link: "Ссылка (сайт, реклама)", linkLabel: "Текст кнопки со ссылкой", poster: "Афиша / фото", removePhoto: "Убрать фото", tooBig: "Не удалось загрузить фото", openLink: "Открыть ссылку", join: "Принять участие",
       pinBtn: "📌 На главную", pinnedBtn: "📌 На главной · изменить", pinTitle: "Мероприятие на главной", unpin: "Снять с главной",
       pinHint: "Видимость берётся из мероприятия: если оно для руководителей — карточку увидят только руководители.",
       appears: "появится", sortDate: "↺ Сортировать по дате", up: "Выше", down: "Ниже", noDateHint: "Без даты — карточка просто закреплена на главной",
@@ -27,6 +28,7 @@ const HomeCards = (function () {
       color: "Колір", save: "Зберегти", del: "Видалити", confirmDel: "Видалити картку?",
       needTitle: "Введіть назву", saved: "Збережено", past: "минула",
       showBefore: "Показувати на головній", always: "Завжди", d1: "За 1 день до дати", d2: "За 2 дні до дати", d3: "За 3 дні до дати", w1: "За тиждень до дати", w2: "За 2 тижні до дати",
+      more: "Детальніше ›", details: "Деталі (текст)", link: "Посилання (сайт, реклама)", linkLabel: "Текст кнопки з посиланням", poster: "Афіша / фото", removePhoto: "Прибрати фото", tooBig: "Не вдалося завантажити фото", openLink: "Відкрити посилання", join: "Взяти участь",
       pinBtn: "📌 На головну", pinnedBtn: "📌 На головній · змінити", pinTitle: "Захід на головній", unpin: "Зняти з головної",
       pinHint: "Видимість береться із заходу: якщо він для керівників — картку побачать лише керівники.",
       appears: "зʼявиться", sortDate: "↺ Сортувати за датою", up: "Вище", down: "Нижче", noDateHint: "Без дати — картка просто закріплена на головній",
@@ -42,6 +44,58 @@ const HomeCards = (function () {
 
   const events = () => (typeof Dept !== "undefined" && Dept.events ? Dept.events() : []);
   const pinId = (eventId) => "ev_" + String(eventId).replace(/[^A-Za-z0-9_-]/g, "_");
+
+  // безпечне посилання: тільки http(s)
+  function safeUrl(u) {
+    u = String(u || "").trim();
+    if (!u) return "";
+    if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+    try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch (e) { return ""; }
+  }
+  const okImage = (v) => (/^data:image\/(jpeg|png|webp);base64,/.test(v || "") ? v : "");
+
+  // стискає фото до ~1000px, щоб воно вмістилось у документ Firestore (ліміт 1 МБ)
+  function readImage(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        const k = Math.min(1, 1000 / Math.max(img.width, img.height));
+        const cv = document.createElement("canvas");
+        cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(url);
+        let q = 0.82, out = cv.toDataURL("image/jpeg", q);
+        while (out.length > 600000 && q > 0.35) { q -= 0.1; out = cv.toDataURL("image/jpeg", q); }
+        if (out.length > 700000) reject(new Error("big")); else resolve(out);
+      };
+      img.onerror = () => reject(new Error("bad"));
+      img.src = url;
+    });
+  }
+
+  function extraFields() {
+    return `
+      <label class="hc-label">${tx("details")}</label>
+      <textarea class="input" id="hc-details" maxlength="2000" rows="3">${escapeHtml(draft.details || "")}</textarea>
+      <label class="hc-label">${tx("link")}</label>
+      <input class="input" id="hc-link" type="url" inputmode="url" placeholder="https://" value="${escapeHtml(draft.link || "")}">
+      <label class="hc-label">${tx("linkLabel")}</label>
+      <input class="input" id="hc-linklabel" maxlength="60" value="${escapeHtml(draft.linkLabel || "")}">
+      <label class="hc-label">${tx("poster")}</label>
+      <input type="file" id="hc-file" accept="image/*" class="hc-file">
+      <img id="hc-img-prev" class="hc-poster-prev" alt=""${okImage(draft.image) ? ` src="${okImage(draft.image)}"` : " hidden"}>
+      <button type="button" class="btn btn-ghost btn-sm" id="hc-img-rm" data-hc="rmimg"${okImage(draft.image) ? "" : " hidden"}>${tx("removePhoto")}</button>`;
+  }
+  function readExtras() {
+    return { details: clean(val("hc-details"), 2000), link: safeUrl(val("hc-link")), linkLabel: clean(val("hc-linklabel"), 60), image: okImage(draft.image) };
+  }
+  function syncPreview() {
+    const im = document.getElementById("hc-img-prev"), rm = document.getElementById("hc-img-rm");
+    if (!im) return;
+    const has = !!okImage(draft.image);
+    if (has) im.src = draft.image; else im.removeAttribute("src");
+    im.hidden = !has; if (rm) rm.hidden = !has;
+  }
 
   function useCloud() { return cloudOn() && !!Cloud.CID; }
   function canManage() { return hasAtLeast("admin"); }
@@ -96,7 +150,7 @@ const HomeCards = (function () {
         if (!e) return null; // захід видалено
         return Object.assign({}, c, {
           title: loc(e, "title"), place: loc(e, "location"), time: e.time || "",
-          date: Repeat.current(e, now), weekly: false, visibility: e.visibility || "public",
+          date: Repeat.current(e, now), weekly: false, visibility: e.visibility || "public", desc: loc(e, "description"),
         });
       })
       .filter(Boolean)
@@ -145,6 +199,7 @@ const HomeCards = (function () {
       <select class="input" id="hc-before">${[[0, "always"], [1, "d1"], [2, "d2"], [3, "d3"], [7, "w1"], [14, "w2"]].map((o) => `<option value="${o[0]}"${Number(draft.showBefore) === o[0] ? " selected" : ""}>${tx(o[1])}</option>`).join("")}</select>
       <label class="hc-label">${tx("color")}</label>
       <div class="hc-swatches" id="hc-swatches">${swatches}</div>
+      ${extraFields()}
       <p class="modal-sub hc-hint">${tx("pinHint")}</p>
       <button class="btn btn-primary btn-full" data-hc="savepin">${tx("save")}</button>
       ${cur ? `<button class="btn btn-ghost btn-full hc-del" data-hc="delete" data-id="${escapeHtml(draft.id)}">${tx("unpin")}</button>` : ""}
@@ -161,6 +216,7 @@ const HomeCards = (function () {
       showBefore: [0, 1, 2, 3, 7, 14].includes(Number(val("hc-before"))) ? Number(val("hc-before")) : 0,
     };
     if (typeof draft.order === "number") obj.order = draft.order;
+    Object.assign(obj, readExtras());
     try {
       if (useCloud()) await firebase.firestore().doc("communities/" + Cloud.CID + "/homeCards/" + draft.id).set(obj);
       else {
@@ -177,6 +233,35 @@ const HomeCards = (function () {
   // посилання, яке відкриває місце в Google Картах (на телефоні — у додатку Карти)
   const mapUrl = (q) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
 
+  const hasMore = (c) => !!(c.eventId || c.details || safeUrl(c.link) || okImage(c.image));
+
+  function openDetails(c) {
+    const ev = c.eventId ? events().find((x) => x.id === c.eventId) : null;
+    const when = [c._date ? formatDateHuman(c._date) : "", c.time].filter(Boolean).join(" · ");
+    const text = c.details || c.desc || "";
+    const link = safeUrl(c.link), img = okImage(c.image);
+    const canJoinIt = ev && ev.join !== "no" && typeof canJoin === "function" && canJoin(ev);
+    openModal(`
+      <h3 class="modal-title">${escapeHtml(c.title)}</h3>
+      ${c.label ? `<p class="modal-sub">${escapeHtml(c.label)}</p>` : ""}
+      ${img ? `<img class="hc-poster" src="${img}" alt="">` : ""}
+      ${when ? `<p class="hc-d-row">🗓 ${escapeHtml(when)}</p>` : ""}
+      ${c.place ? `<p class="hc-d-row">📍 <a class="map-link" href="${mapUrl(c.place)}" target="_blank" rel="noopener">${escapeHtml(c.place)}</a></p>` : ""}
+      ${text ? `<p class="hc-d-text">${escapeHtml(text)}</p>` : ""}
+      ${link ? `<a class="btn btn-primary btn-full hc-d-link" href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(c.linkLabel || tx("openLink"))}</a>` : ""}
+      ${canJoinIt ? `<button class="btn btn-ghost btn-full" data-action="open-participate" data-event="${escapeHtml(ev.id)}">${tx("join")}</button>` : ""}
+    `);
+  }
+
+  function openEventInfo(eventId) {
+    const e = events().find((x) => x.id === eventId);
+    if (!e) return;
+    openDetails({
+      eventId: e.id, title: loc(e, "title"), label: typeof t === "function" ? t("nextService") : "",
+      place: loc(e, "location"), time: e.time || "", _date: Repeat.current(e, new Date()), desc: loc(e, "description"),
+    });
+  }
+
   function cardHtml(c, i, n) {
     const color = COLORS.includes(c.color) ? c.color : "violet";
     const head = [c.label ? escapeHtml(c.label) : "", c.time ? escapeHtml(c.time) : ""].filter(Boolean).join(" · ");
@@ -188,7 +273,7 @@ const HomeCards = (function () {
       left = `<span class="hero-ticket-day hc-pin">📌</span>`;
     }
     return `
-      <section class="card hero-card hc-card hc-${color}${c._past || c._later ? " hc-past" : ""}${canManage() ? " hc-admin" : ""}">
+      <section class="card hero-card hc-card hc-${color}${c._past || c._later ? " hc-past" : ""}${canManage() ? " hc-admin" : ""}${hasMore(c) ? " hc-tap" : ""}"${hasMore(c) ? ` data-hc="open" data-id="${escapeHtml(c.id)}"` : ""}>
         <div class="hero-next">
           <div class="hero-ticket-date">${left}</div>
           <div class="hero-ticket-info">
@@ -196,6 +281,7 @@ const HomeCards = (function () {
             <p class="hero-next-value">${escapeHtml(c.title)}</p>
             ${c.place ? `<p class="hero-next-meta">📍 <a class="map-link" href="${mapUrl(c.place)}" target="_blank" rel="noopener">${escapeHtml(c.place)}</a></p>` : ""}
             ${c._past ? `<p class="hero-next-meta">${tx("past")}</p>` : ""}
+            ${hasMore(c) ? `<p class="hc-more">${tx("more")}</p>` : ""}
             ${c._later ? `<p class="hero-next-meta">⏳ ${tx("appears")} ${formatDateParts(c._later).day} ${formatDateParts(c._later).month}</p>` : ""}
           </div>
         </div>
@@ -221,7 +307,7 @@ const HomeCards = (function () {
   /* ---------------- Редактор ---------------- */
   function openEditor(id) {
     const found = id ? all().find((c) => c.id === id) : null;
-    draft = Object.assign({ id: "", showBefore: 0, label: "", title: "", date: "", time: "", place: "", weekly: false, visibility: "public", color: "violet" }, found || {});
+    draft = Object.assign({ id: "", showBefore: 0, details: "", link: "", linkLabel: "", image: "", label: "", title: "", date: "", time: "", place: "", weekly: false, visibility: "public", color: "violet" }, found || {});
     const swatches = COLORS.map((col) =>
       `<button type="button" class="hc-swatch hc-sw-${col}${draft.color === col ? " on" : ""}" data-hc="color" data-color="${col}" aria-label="${col}"></button>`).join("");
     const vis = (v, label) => `<option value="${v}"${draft.visibility === v ? " selected" : ""}>${label}</option>`;
@@ -240,6 +326,7 @@ const HomeCards = (function () {
       <select class="input" id="hc-before">${[[0, "always"], [1, "d1"], [2, "d2"], [3, "d3"], [7, "w1"], [14, "w2"]].map((o) => `<option value="${o[0]}"${Number(draft.showBefore) === o[0] ? " selected" : ""}>${tx(o[1])}</option>`).join("")}</select>
       <label class="hc-label">${tx("place")}</label>
       <input class="input" id="hc-place" maxlength="120" value="${escapeHtml(draft.place)}">
+      ${extraFields()}
       <label class="hc-check"><input type="checkbox" id="hc-weekly"${draft.weekly ? " checked" : ""}> ${tx("weekly")}</label>
       <label class="hc-label">${tx("visibility")}</label>
       <select class="input" id="hc-vis">${vis("public", tx("vPublic"))}${vis("members", tx("vMembers"))}${vis("leaders", tx("vLeaders"))}</select>
@@ -267,6 +354,7 @@ const HomeCards = (function () {
       showBefore: [0, 1, 2, 3, 7, 14].includes(Number(val("hc-before"))) ? Number(val("hc-before")) : 0,
     };
     if (typeof draft.order === "number") obj.order = draft.order; // не губимо ручний порядок при редагуванні
+    Object.assign(obj, readExtras());
     try {
       if (useCloud()) {
         const col = firebase.firestore().collection("communities/" + Cloud.CID + "/homeCards");
@@ -325,9 +413,17 @@ const HomeCards = (function () {
     } catch (e) { console.warn(e); toast("⚠ " + (e && e.message ? e.message : e)); }
   }
 
+  document.addEventListener("change", async function (ev) {
+    if (!ev.target || ev.target.id !== "hc-file" || !ev.target.files || !ev.target.files[0]) return;
+    try { draft.image = await readImage(ev.target.files[0]); syncPreview(); }
+    catch (e) { console.warn(e); toast(tx("tooBig")); }
+    ev.target.value = "";
+  });
+
   document.addEventListener("click", function (ev) {
     const el = ev.target.closest && ev.target.closest("[data-hc]");
     if (!el) return;
+    if ((el.dataset.hc === "open" || el.dataset.hc === "openev") && ev.target.closest("a")) return; // посилання на карту працює окремо
     switch (el.dataset.hc) {
       case "add": openEditor(""); break;
       case "edit": {
@@ -336,6 +432,9 @@ const HomeCards = (function () {
         break;
       }
       case "pin": openPin(el.dataset.event); break;
+      case "open": { const c = visibleCards().find((x) => x.id === el.dataset.id); if (c) openDetails(c); break; }
+      case "openev": openEventInfo(el.dataset.event); break;
+      case "rmimg": draft.image = ""; syncPreview(); break;
       case "savepin": savePin(); break;
       case "save": save(); break;
       case "delete": remove(el.dataset.id); break;
