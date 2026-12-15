@@ -511,15 +511,76 @@ function annExpired(a) {
   const u = annUntilOf(a);
   return !!u && u < new Date().toLocaleDateString("sv-SE");
 }
+// событие в календаре церкви для даты «актуально до» (id «ann_…», чтобы не путать с обычными мероприятиями)
+function annEventId(key) {
+  let x = 0;
+  for (const ch of String(key)) x = (x * 31 + ch.charCodeAt(0)) >>> 0;
+  return "ann_" + x.toString(36);
+}
+async function syncAnnEvent(a, date, on, time) {
+  const id = annEventId(annKeyOf(a));
+  const build = () => {
+    const e = { id, date, time: time || "09:00", location: "", department: null, participants: [], join: "no",
+      visibility: a.visibility === "members" ? "members" : "public" };
+    ["title", "title_ru", "title_ua"].forEach((f) => { if (a[f]) e[f] = "⏰ " + a[f]; });
+    ["text", "text_ru", "text_ua"].forEach((f) => { if (a[f]) e[f.replace("text", "description")] = a[f]; });
+    if (!e.title) e.title = "⏰ " + (loc(a, "title") || "");
+    return e;
+  };
+  if (cloudOn()) {
+    const db = firebase.firestore();
+    const ref = db.doc("communities/" + Cloud.CID + "/content/events");
+    await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      let items = ((snap.exists && snap.data().items) || []).filter((e) => e.id !== id);
+      if (on && date) items.push(build());
+      tx.set(ref, { items }, { merge: true });
+    });
+  } else {
+    const d = Data.get();
+    d.events = d.events.filter((e) => e.id !== id);
+    if (on && date) d.events.push(build());
+    Data.save();
+    render();
+  }
+}
+// файл-напоминание (.ics): откроется в календаре телефона, напомнит за день и в день даты
+function downloadAnnReminder(a, date, time) {
+  const esc = (s) => String(s || "").replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+  const t0 = time || "09:00";
+  const start = new Date(date + "T" + t0 + ":00");
+  const end = new Date(start.getTime() + 30 * 60000);
+  const fmt = (dt) => dt.getFullYear() + String(dt.getMonth() + 1).padStart(2, "0") + String(dt.getDate()).padStart(2, "0") + "T" + String(dt.getHours()).padStart(2, "0") + String(dt.getMinutes()).padStart(2, "0") + "00";
+  const title = "⏰ " + (loc(a, "title") || "");
+  const body = loc(a, "text") || "";
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//church-app//UA", "BEGIN:VEVENT",
+    "UID:" + annEventId(annKeyOf(a)) + "@church-app", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
+    "DTSTART:" + fmt(start), "DTEND:" + fmt(end), "SUMMARY:" + esc(title), "DESCRIPTION:" + esc(body),
+    "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", "DESCRIPTION:" + esc(title), "END:VALARM",
+    "BEGIN:VALARM", "TRIGGER:PT0S", "ACTION:DISPLAY", "DESCRIPTION:" + esc(title), "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR"];
+  const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url; link.download = "reminder.ics";
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
 function openAnnDate(key) {
-  const a = Data.get().announcements.find((x) => annKeyOf(x) === key);
+  const d = Data.get();
+  const a = d.announcements.find((x) => annKeyOf(x) === key);
   if (!a || !canOrderAnnouncements()) return;
   const ua = lang() === "ua";
+  const evId = annEventId(key);
+  const hasEvent = (d.events || []).some((e) => e.id === evId);
   openModal(`
     <h2 class="modal-title">${escapeHtml(loc(a, "title"))}</h2>
     <p class="modal-sub">${ua ? "Актуально до: після цієї дати оголошення зникне з головної. Без дати — показується завжди, без підпису." : "Актуально до: после этой даты объявление уйдёт с главной. Без даты — показывается всегда, без подписи."}</p>
     <div class="form-stack">
-      <label>${ua ? "Актуально до" : "Актуально до"}<input type="date" class="input" id="ann-until" value="${escapeHtml(annUntilOf(a))}"></label>
+      <label>Актуально до<input type="date" class="input" id="ann-until" value="${escapeHtml(annUntilOf(a))}"></label>
+      <label>${ua ? "Час нагадування" : "Время напоминания"}<input type="time" class="input" id="ann-time" value="09:00"></label>
+      ${canEditEvents() ? `<label class="checkbox-row"><input type="checkbox" id="ann-cal"${hasEvent ? " checked" : ""}> 📅 ${ua ? "Створити подію в календарі церкви" : "Создать событие в календаре церкви"}</label>` : ""}
+      <button class="btn btn-ghost btn-full" data-action="ann-ics" data-key="${escapeHtml(key)}">⏰ ${ua ? "Нагадування в телефон (за день і в день)" : "Напоминание в телефон (за день и в день)"}</button>
       <button class="btn btn-primary btn-full" data-action="ann-until-save" data-key="${escapeHtml(key)}">${t("save")}</button>
       <button class="btn btn-ghost btn-full" data-action="ann-until-clear" data-key="${escapeHtml(key)}">${ua ? "Без дати" : "Без даты"}</button>
     </div>`);
@@ -897,7 +958,7 @@ function greetingByHour() {
 function nextUpcomingEvent() {
   const d = Data.get();
   const now = new Date();
-  const visible = Dept.events().filter((e) => canSeeVisibility(e.visibility));
+  const visible = Dept.events().filter((e) => canSeeVisibility(e.visibility) && !String(e.id).startsWith("ann_")); // события-напоминания из объявлений не «ближайшее богослужение»
   const upcoming = visible
     .map((e) => Object.assign({}, e, { date: Repeat.current(e, now) }))
     .filter((e) => new Date(e.date + "T" + (e.time || "00:00")) >= now)
@@ -1589,15 +1650,36 @@ document.addEventListener("click", function (ev) {
     case "ann-date": openAnnDate(target.dataset.key); break;
     case "ann-until-save": {
       if (!canOrderAnnouncements()) return;
-      HomeCards.setAnnUntil(target.dataset.key, document.getElementById("ann-until").value);
+      const key = target.dataset.key;
+      const date = document.getElementById("ann-until").value;
+      const time = document.getElementById("ann-time").value || "09:00";
+      const cb = document.getElementById("ann-cal");
+      const ann = d.announcements.find((x) => annKeyOf(x) === key);
+      HomeCards.setAnnUntil(key, date);
       closeModal();
+      if (ann && cb) {
+        syncAnnEvent(ann, date, cb.checked && !!date, time)
+          .then(() => toast(t("savedOk")))
+          .catch((err) => { console.warn(err); toast("⚠ " + (err && err.message ? err.message : err)); });
+      }
       break;
     }
-    case "ann-until-clear":
+    case "ann-until-clear": {
       if (!canOrderAnnouncements()) return;
+      const ann = d.announcements.find((x) => annKeyOf(x) === target.dataset.key);
       HomeCards.setAnnUntil(target.dataset.key, "");
       closeModal();
+      if (ann && canEditEvents()) syncAnnEvent(ann, "", false).catch((err) => console.warn(err));
       break;
+    }
+    case "ann-ics": {
+      const ann = d.announcements.find((x) => annKeyOf(x) === target.dataset.key);
+      const date = document.getElementById("ann-until").value;
+      if (!ann) return;
+      if (!date) { toast(lang() === "ua" ? "Спочатку оберіть дату" : "Сначала выберите дату"); return; }
+      downloadAnnReminder(ann, date, document.getElementById("ann-time").value || "09:00");
+      break;
+    }
     case "ann-up": moveAnnouncement(target.dataset.key, -1); break;
     case "ann-down": moveAnnouncement(target.dataset.key, 1); break;
     case "ann-reset": if (canOrderAnnouncements()) HomeCards.setAnnKeys(null); break;
