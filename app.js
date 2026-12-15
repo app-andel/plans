@@ -1874,3 +1874,9 @@ document.addEventListener("click", (e) => {
   }
   if (!menu.hidden) menu.hidden = true;
 });
+
+/* обложка на главной не открывается в отдельном окне */
+window.addEventListener("click", (e) => {
+  const c = e.target.closest && e.target.closest(".photo-cover:not(.photo-add)");
+  if (c) { e.stopImmediatePropagation(); e.preventDefault(); }
+}, true);
