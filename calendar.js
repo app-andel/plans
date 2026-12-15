@@ -86,6 +86,7 @@ const Cal = (function () {
         <span class="event-time">${escapeHtml(e.time || "")}${badge}</span>
         <h3 class="event-title">${escapeHtml(loc(e, "title"))}</h3>
         <p class="event-meta">📍 ${escapeHtml(loc(e, "location"))}${dep ? " · " + dep.icon + " " + escapeHtml(dep.name.split(" (")[0]) : ""}</p>
+        ${Dept.meetLine(e)}
         ${Repeat.isRepeating(e) ? `<p class="event-meta">${tx("repeat")}</p>` : ""}
         ${e.description || e.description_ru || e.description_ua ? `<p class="event-desc">${escapeHtml(loc(e, "description"))}</p>` : ""}
         ${Dept.eventButtons(e)}

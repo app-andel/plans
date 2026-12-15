@@ -8,10 +8,14 @@ const Dept = (function () {
   const L = {
     ru: { newEvent: "+ Мероприятие отдела", editEvent: "Изменить мероприятие", edit: "Изменить", del: "Удалить", sure: "Удалить?",
       addPlan: "+ Пункт плана", editPlan: "Пункт плана", planTitle: "Что сделать", note: "Подробности", person: "Ответственный",
-      editDept: "Изменить отдел", deptName: "Название", deptDesc: "Описание", icon: "Значок", fail: "Не удалось. Проверьте права доступа." },
+      editDept: "Изменить отдел", deptName: "Название", deptDesc: "Описание", icon: "Значок", fail: "Не удалось. Проверьте права доступа.",
+      mInv: "📧 Пригласить команду по email (событие появится в календаре)", mMeet: "🎥 Добавить ссылку Google Meet", mRem: "⏰ Напомнить за день",
+      mDone: "Приглашения отправлены: {n}", mCancel: "Приглашения отозваны", mPast: "Прошедшее событие не отправлено в календарь", mFail: "Приглашения: " },
     ua: { newEvent: "+ Захід відділу", editEvent: "Змінити захід", edit: "Змінити", del: "Видалити", sure: "Видалити?",
       addPlan: "+ Пункт плану", editPlan: "Пункт плану", planTitle: "Що зробити", note: "Подробиці", person: "Відповідальний",
-      editDept: "Змінити відділ", deptName: "Назва", deptDesc: "Опис", icon: "Значок", fail: "Не вдалося. Перевірте права доступу." },
+      editDept: "Змінити відділ", deptName: "Назва", deptDesc: "Опис", icon: "Значок", fail: "Не вдалося. Перевірте права доступу.",
+      mInv: "📧 Запросити команду на пошту (подія зʼявиться в календарі)", mMeet: "🎥 Додати посилання Google Meet", mRem: "⏰ Нагадати за день",
+      mDone: "Запрошення надіслано: {n}", mCancel: "Запрошення відкликано", mPast: "Минулу подію не надіслано в календар", mFail: "Запрошення: " },
   };
   const tx = (k) => L[lang()][k];
   const cloud = { deptEvents: [], plans: [], deptInfo: [] };
@@ -98,6 +102,34 @@ const Dept = (function () {
   const option = (v, text, cur) => `<option value="${escapeHtml(v)}" ${v === cur ? "selected" : ""}>${escapeHtml(text)}</option>`;
   const val = (id) => document.getElementById(id).value.replace(/[<>"]/g, "").trim();
 
+  /* ---- приглашения по email (Google Календарь + Meet) ---- */
+  const mailOn = () => cloudOn() && typeof Sheet !== "undefined" && Sheet.on();
+  const checked = (id) => !!(document.getElementById(id) || {}).checked;
+  function mailFields(e, id) {
+    if (!mailOn()) return "";
+    const fresh = !id; // у нового мероприятия приглашение и напоминание включены сразу
+    const row = (cid, text, on) => `<label class="checkbox-row"><input type="checkbox" id="${cid}" ${on ? "checked" : ""}> ${text}</label>`;
+    return row("ce-inv", tx("mInv"), fresh || e.mailInvite) + row("ce-meet", tx("mMeet"), e.mailMeet) + row("ce-rem", tx("mRem"), fresh || e.mailRemind);
+  }
+  const meetLine = (e) => (/^https:\/\/meet\.google\.com\/[a-z0-9-]+$/.test(e.meetLink || "")
+    ? `<p class="event-meta">🎥 <a class="map-link" href="${escapeHtml(e.meetLink)}" target="_blank" rel="noopener">Google Meet</a></p>` : "");
+  // отправка приглашений: не мешает сохранению, результат — уведомлением
+  async function mailSync(evId, item, prev) {
+    try {
+      if (item.mailInvite) {
+        const ev = Gcal.toCalendar(Object.assign({ id: evId }, item));
+        if (!ev) { toast(tx("mPast")); return; }
+        const r = await Sheet.call("invite", { eventId: evId, department: item.department, meet: !!item.mailMeet, remind: !!item.mailRemind,
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, ev });
+        if (r.meetLink && r.meetLink !== item.meetLink) await ref("deptEvents").doc(evId).update({ meetLink: r.meetLink });
+        toast(tx("mDone").replace("{n}", r.invited));
+      } else if (prev && prev.mailInvite) {
+        await Sheet.call("cancel", { eventId: evId });
+        toast(tx("mCancel"));
+      }
+    } catch (e) { console.warn(e); toast(tx("mFail") + e.message); }
+  }
+
   function eventForm(id, presetDate) {
     const e = id ? events().find((x) => x.id === id) : (presetDate ? { date: presetDate } : {});
     if (!e || (id ? !canEditEvent(e) : !manageable().length)) return;
@@ -115,6 +147,7 @@ const Dept = (function () {
         </select></label>
         ${Repeat.fields(e)}
         ${joinFields(e)}
+        ${mailFields(e, id)}
         <button class="btn btn-primary btn-full" data-action="dp-event-save" data-id="${escapeHtml(id || "")}">${t("save")}</button>
       </div>`);
   }
@@ -129,11 +162,16 @@ const Dept = (function () {
     if (!joinSet) return false;
     const locationBi = await readBi("ce", "location");
     rememberAddress(locationBi.location);
+    const prev = id ? events().find((x) => x.id === id) : null;
+    const mail = mailOn() ? { mailInvite: checked("ce-inv"), mailMeet: checked("ce-meet"), mailRemind: checked("ce-rem") } : {};
     const item = Object.assign({}, title, locationBi, await readBi("ce", "description"),
-      repeatSet, joinSet, { date, time, department, visibility: val("ce-visibility") });
+      repeatSet, joinSet, { date, time, department, visibility: val("ce-visibility") }, mail);
+    if (prev && prev.meetLink) item.meetLink = prev.meetLink; // set() перезаписывает документ — ссылку сохраняем
     if (cloudOn()) {
+      let evId = id;
       if (id) await ref("deptEvents").doc(id).set(item);
-      else await ref("deptEvents").add(item);
+      else evId = (await ref("deptEvents").add(item)).id;
+      if (mailOn()) mailSync(evId, item, prev);
     } else {
       const d = Data.get();
       if (id) Object.assign(d.events.find((x) => x.id === id), item);
@@ -222,8 +260,12 @@ const Dept = (function () {
   async function removeEvent(id) {
     const e = events().find((x) => x.id === id);
     if (!e || !canEditEvent(e)) return;
-    if (cloudOn()) await ref("deptEvents").doc(id).delete();
-    else { const d = Data.get(); d.events = d.events.filter((x) => x.id !== id); Data.save(); }
+    if (cloudOn()) {
+      if (e.mailInvite && mailOn()) { // сначала отзываем приглашения, потом удаляем
+        try { await Sheet.call("cancel", { eventId: id }); } catch (err) { console.warn(err); toast(tx("mFail") + err.message); }
+      }
+      await ref("deptEvents").doc(id).delete();
+    } else { const d = Data.get(); d.events = d.events.filter((x) => x.id !== id); Data.save(); }
   }
 
   async function removeTask(deptId, id) {
@@ -257,5 +299,5 @@ const Dept = (function () {
   });
 
   return { canManage, manageable, watch, watchEvents, clear, events, plan, info, dropInfo,
-    createButton, editButton, addPlanButton, eventButtons, planButtons };
+    createButton, editButton, addPlanButton, eventButtons, planButtons, meetLine };
 })();

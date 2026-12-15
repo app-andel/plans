@@ -1105,6 +1105,7 @@ function renderEventCard(e) {
         <span class="event-time">${e.time}${e.visibility === "members" ? " · 👥 " + t("calendarMembers") : ""}${e.visibility === "leaders" ? " · 🔑 " + t("calendarLeaders") : ""}</span>
         <h3 class="event-title">${escapeHtml(loc(e, "title"))}</h3>
         <p class="event-meta">📍 ${escapeHtml(loc(e, "location"))}${dep ? " · " + dep.icon + " " + escapeHtml(dep.name.split(" (")[0]) : ""}</p>
+        ${Dept.meetLine(e)}
         <p class="event-desc">${escapeHtml(loc(e, "description"))}</p>
         ${Repeat.cardInfo(e, date)}
         ${e.join === "no" ? "" : `

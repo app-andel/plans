@@ -139,5 +139,5 @@ const Gcal = (function () {
     } catch (e) { console.warn(e); toast("Календарь: " + e.message); }
   });
 
-  return { block, adminRow, check };
+  return { block, adminRow, check, toCalendar };
 })();
