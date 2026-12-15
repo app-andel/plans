@@ -13,7 +13,9 @@ const HomeCards = (function () {
       time: "Время", place: "Место", weekly: "Повторять каждую неделю в этот день",
       visibility: "Кто видит", vPublic: "Все", vMembers: "Члены церкви", vLeaders: "Руководители",
       color: "Цвет", save: "Сохранить", del: "Удалить", confirmDel: "Удалить карточку?",
-      needTitle: "Введите название", saved: "Сохранено", past: "прошла", noDateHint: "Без даты — карточка просто закреплена на главной",
+      needTitle: "Введите название", saved: "Сохранено", past: "прошла",
+      showBefore: "Показывать на главной", always: "Всегда", d1: "За 1 день до даты", d2: "За 2 дня до даты", d3: "За 3 дня до даты", w1: "За неделю до даты", w2: "За 2 недели до даты",
+      appears: "появится", sortDate: "↺ Сортировать по дате", up: "Выше", down: "Ниже", noDateHint: "Без даты — карточка просто закреплена на главной",
     },
     ua: {
       add: "+ Додати картку", edit: "Змінити", newTitle: "Нова картка", editTitle: "Картка",
@@ -21,7 +23,9 @@ const HomeCards = (function () {
       time: "Час", place: "Місце", weekly: "Повторювати щотижня в цей день",
       visibility: "Хто бачить", vPublic: "Усі", vMembers: "Члени церкви", vLeaders: "Керівники",
       color: "Колір", save: "Зберегти", del: "Видалити", confirmDel: "Видалити картку?",
-      needTitle: "Введіть назву", saved: "Збережено", past: "минула", noDateHint: "Без дати — картка просто закріплена на головній",
+      needTitle: "Введіть назву", saved: "Збережено", past: "минула",
+      showBefore: "Показувати на головній", always: "Завжди", d1: "За 1 день до дати", d2: "За 2 дні до дати", d3: "За 3 дні до дати", w1: "За тиждень до дати", w2: "За 2 тижні до дати",
+      appears: "зʼявиться", sortDate: "↺ Сортувати за датою", up: "Вище", down: "Нижче", noDateHint: "Без дати — картка просто закріплена на головній",
     },
   };
   const tx = (k) => T[(Data.get().settings.language === "ua") ? "ua" : "ru"][k];
@@ -63,21 +67,46 @@ const HomeCards = (function () {
     return { date: iso(d), past: false };
   }
 
-  function visibleCards() {
-    const now = new Date(), admin = canManage();
-    return all()
-      .filter((c) => canSeeVisibility(c.visibility))
-      .map((c) => Object.assign({}, c, (() => { const s = shownDate(c, now); return { _date: s.date, _past: s.past }; })()))
-      .filter((c) => admin || !c._past)
-      .sort((a, b) => {
-        if (!a._date && !b._date) return 0;
-        if (!a._date) return -1;
-        if (!b._date) return 1;
-        return new Date(a._date + "T" + (a.time || "00:00")) - new Date(b._date + "T" + (b.time || "00:00"));
-      });
+  // за скільки днів до дати картка з'являється; повертає дату появи, якщо ще рано
+  function appearDate(c, dateStr, now) {
+    const sb = Number(c.showBefore) || 0;
+    if (!dateStr || !sb) return "";
+    const today = new Date(iso(now) + "T00:00:00");
+    const target = new Date(dateStr + "T00:00:00");
+    const days = Math.round((target - today) / 86400000);
+    if (days <= sb) return "";
+    target.setDate(target.getDate() - sb);
+    return iso(target);
   }
 
-  function cardHtml(c) {
+  function visibleCards() {
+    const now = new Date(), admin = canManage();
+    const list = all()
+      .filter((c) => canSeeVisibility(c.visibility))
+      .map((c) => {
+        const s = shownDate(c, now);
+        return Object.assign({}, c, { _date: s.date, _past: s.past, _later: appearDate(c, s.date, now) });
+      })
+      .filter((c) => admin || (!c._past && !c._later));
+    const byDate = (a, b) => {
+      if (!a._date && !b._date) return 0;
+      if (!a._date) return -1;
+      if (!b._date) return 1;
+      return new Date(a._date + "T" + (a.time || "00:00")) - new Date(b._date + "T" + (b.time || "00:00"));
+    };
+    const manual = list.some((c) => typeof c.order === "number");
+    return list.sort((a, b) => {
+      if (manual) {
+        const d = (typeof a.order === "number" ? a.order : 1e9) - (typeof b.order === "number" ? b.order : 1e9);
+        if (d) return d;
+      }
+      return byDate(a, b);
+    });
+  }
+
+  function isManual() { return all().some((c) => typeof c.order === "number"); }
+
+  function cardHtml(c, i, n) {
     const color = COLORS.includes(c.color) ? c.color : "violet";
     const head = [c.label ? escapeHtml(c.label) : "", c.time ? escapeHtml(c.time) : ""].filter(Boolean).join(" · ");
     let left;
@@ -88,7 +117,7 @@ const HomeCards = (function () {
       left = `<span class="hero-ticket-day hc-pin">📌</span>`;
     }
     return `
-      <section class="card hero-card hc-card hc-${color}${c._past ? " hc-past" : ""}">
+      <section class="card hero-card hc-card hc-${color}${c._past || c._later ? " hc-past" : ""}${canManage() ? " hc-admin" : ""}">
         <div class="hero-next">
           <div class="hero-ticket-date">${left}</div>
           <div class="hero-ticket-info">
@@ -96,9 +125,14 @@ const HomeCards = (function () {
             <p class="hero-next-value">${escapeHtml(c.title)}</p>
             ${c.place ? `<p class="hero-next-meta">📍 ${escapeHtml(c.place)}</p>` : ""}
             ${c._past ? `<p class="hero-next-meta">${tx("past")}</p>` : ""}
+            ${c._later ? `<p class="hero-next-meta">⏳ ${tx("appears")} ${formatDateParts(c._later).day} ${formatDateParts(c._later).month}</p>` : ""}
           </div>
         </div>
-        ${canManage() ? `<button class="hc-edit" data-hc="edit" data-id="${escapeHtml(c.id)}" aria-label="${tx("edit")}">✎</button>` : ""}
+        ${canManage() ? `<div class="hc-ctrl">
+          <button class="hc-btn" data-hc="up" data-id="${escapeHtml(c.id)}" aria-label="${tx("up")}"${i === 0 ? " disabled" : ""}>▲</button>
+          <button class="hc-btn" data-hc="edit" data-id="${escapeHtml(c.id)}" aria-label="${tx("edit")}">✎</button>
+          <button class="hc-btn" data-hc="down" data-id="${escapeHtml(c.id)}" aria-label="${tx("down")}"${i === n - 1 ? " disabled" : ""}>▼</button>
+        </div>` : ""}
       </section>`;
   }
 
@@ -107,15 +141,16 @@ const HomeCards = (function () {
     if (!cards.length && !canManage()) return "";
     return `
       <div class="hc-stack">
-        ${cards.map(cardHtml).join("")}
+        ${cards.map((c, i) => cardHtml(c, i, cards.length)).join("")}
         ${canManage() ? `<button class="btn btn-ghost btn-full hc-add" data-hc="add">${tx("add")}</button>` : ""}
+        ${canManage() && isManual() ? `<button class="btn btn-ghost btn-sm hc-reset" data-hc="resetorder">${tx("sortDate")}</button>` : ""}
       </div>`;
   }
 
   /* ---------------- Редактор ---------------- */
   function openEditor(id) {
     const found = id ? all().find((c) => c.id === id) : null;
-    draft = Object.assign({ id: "", label: "", title: "", date: "", time: "", place: "", weekly: false, visibility: "public", color: "violet" }, found || {});
+    draft = Object.assign({ id: "", showBefore: 0, label: "", title: "", date: "", time: "", place: "", weekly: false, visibility: "public", color: "violet" }, found || {});
     const swatches = COLORS.map((col) =>
       `<button type="button" class="hc-swatch hc-sw-${col}${draft.color === col ? " on" : ""}" data-hc="color" data-color="${col}" aria-label="${col}"></button>`).join("");
     const vis = (v, label) => `<option value="${v}"${draft.visibility === v ? " selected" : ""}>${label}</option>`;
@@ -130,6 +165,8 @@ const HomeCards = (function () {
         <div><label class="hc-label">${tx("time")}</label><input class="input" id="hc-time" type="time" value="${escapeHtml(draft.time)}"></div>
       </div>
       <p class="modal-sub hc-hint">${tx("noDateHint")}</p>
+      <label class="hc-label">${tx("showBefore")}</label>
+      <select class="input" id="hc-before">${[[0, "always"], [1, "d1"], [2, "d2"], [3, "d3"], [7, "w1"], [14, "w2"]].map((o) => `<option value="${o[0]}"${Number(draft.showBefore) === o[0] ? " selected" : ""}>${tx(o[1])}</option>`).join("")}</select>
       <label class="hc-label">${tx("place")}</label>
       <input class="input" id="hc-place" maxlength="120" value="${escapeHtml(draft.place)}">
       <label class="hc-check"><input type="checkbox" id="hc-weekly"${draft.weekly ? " checked" : ""}> ${tx("weekly")}</label>
@@ -156,7 +193,9 @@ const HomeCards = (function () {
       weekly: !!document.getElementById("hc-weekly").checked,
       visibility: ["public", "members", "leaders"].includes(vis) ? vis : "public",
       color: COLORS.includes(draft.color) ? draft.color : "violet",
+      showBefore: [0, 1, 2, 3, 7, 14].includes(Number(val("hc-before"))) ? Number(val("hc-before")) : 0,
     };
+    if (typeof draft.order === "number") obj.order = draft.order; // не губимо ручний порядок при редагуванні
     try {
       if (useCloud()) {
         const col = firebase.firestore().collection("communities/" + Cloud.CID + "/homeCards");
@@ -180,6 +219,41 @@ const HomeCards = (function () {
     } catch (e) { console.warn(e); toast("⚠ " + (e && e.message ? e.message : e)); }
   }
 
+  async function setOrder(ids) {
+    try {
+      if (useCloud()) {
+        const db = firebase.firestore(), batch = db.batch();
+        ids.forEach((id, n) => batch.update(db.doc("communities/" + Cloud.CID + "/homeCards/" + id), { order: n }));
+        await batch.commit();
+      } else {
+        const list = all();
+        ids.forEach((id, n) => { const c = list.find((x) => x.id === id); if (c) c.order = n; });
+        Data.save(); render();
+      }
+    } catch (e) { console.warn(e); toast("⚠ " + (e && e.message ? e.message : e)); }
+  }
+
+  function move(id, dir) {
+    const ids = visibleCards().map((c) => c.id);
+    const i = ids.indexOf(id), j = i + dir;
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    setOrder(ids);
+  }
+
+  async function resetOrder() {
+    try {
+      if (useCloud()) {
+        const db = firebase.firestore(), batch = db.batch();
+        all().forEach((c) => { if (typeof c.order === "number") batch.update(db.doc("communities/" + Cloud.CID + "/homeCards/" + c.id), { order: firebase.firestore.FieldValue.delete() }); });
+        await batch.commit();
+      } else {
+        all().forEach((c) => { delete c.order; });
+        Data.save(); render();
+      }
+    } catch (e) { console.warn(e); toast("⚠ " + (e && e.message ? e.message : e)); }
+  }
+
   document.addEventListener("click", function (ev) {
     const el = ev.target.closest && ev.target.closest("[data-hc]");
     if (!el) return;
@@ -188,6 +262,9 @@ const HomeCards = (function () {
       case "edit": openEditor(el.dataset.id); break;
       case "save": save(); break;
       case "delete": remove(el.dataset.id); break;
+      case "up": move(el.dataset.id, -1); break;
+      case "down": move(el.dataset.id, 1); break;
+      case "resetorder": resetOrder(); break;
       case "color":
         draft.color = el.dataset.color;
         document.querySelectorAll("#hc-swatches .hc-swatch").forEach((b) => b.classList.toggle("on", b === el));

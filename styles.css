@@ -1210,11 +1210,6 @@ body.has-bg #main-content > p {
 .hc-card.hc-dark   { background: linear-gradient(145deg, rgba(52, 58, 90, 0.92), rgba(84, 88, 120, 0.82)); box-shadow: 0 16px 36px rgba(30, 34, 60, 0.30); }
 .hc-card.hc-past { opacity: 0.55; }
 .hc-pin { font-size: 28px; }
-.hc-edit {
-  position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.45); background: rgba(255, 255, 255, 0.22); color: #fff;
-  font-size: 15px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center;
-}
 .hc-add { margin-top: 0; }
 .hc-label { display: block; font-size: 12.5px; color: var(--ink-muted); margin: 10px 0 4px; }
 .hc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -1226,3 +1221,15 @@ body.has-bg #main-content > p {
 .hc-sw-violet { background: #7884b9; } .hc-sw-blue { background: #3e7ebe; } .hc-sw-green { background: #4a9272; }
 .hc-sw-orange { background: #c4804f; } .hc-sw-red { background: #ba4c5a; } .hc-sw-dark { background: #343a5a; }
 .hc-del { margin-top: 8px; color: #b3404f; }
+
+/* v23 · порядок карток і поява за N днів */
+.hc-card.hc-admin .hero-next { min-height: 104px; }
+.hc-card.hc-admin .hero-ticket-info { padding-right: 52px; }
+.hc-ctrl { position: absolute; top: 8px; right: 8px; bottom: 8px; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
+.hc-btn {
+  width: 30px; height: 28px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.22); color: #fff; font-size: 13px; line-height: 1; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; padding: 0;
+}
+.hc-btn:disabled { opacity: 0.3; cursor: default; }
+.hc-reset { align-self: center; }
