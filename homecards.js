@@ -15,6 +15,8 @@ const HomeCards = (function () {
       color: "Цвет", save: "Сохранить", del: "Удалить", confirmDel: "Удалить карточку?",
       needTitle: "Введите название", saved: "Сохранено", past: "прошла",
       showBefore: "Показывать на главной", always: "Всегда", d1: "За 1 день до даты", d2: "За 2 дня до даты", d3: "За 3 дня до даты", w1: "За неделю до даты", w2: "За 2 недели до даты",
+      pinBtn: "📌 На главную", pinnedBtn: "📌 На главной · изменить", pinTitle: "Мероприятие на главной", unpin: "Снять с главной",
+      pinHint: "Видимость берётся из мероприятия: если оно для руководителей — карточку увидят только руководители.",
       appears: "появится", sortDate: "↺ Сортировать по дате", up: "Выше", down: "Ниже", noDateHint: "Без даты — карточка просто закреплена на главной",
     },
     ua: {
@@ -25,6 +27,8 @@ const HomeCards = (function () {
       color: "Колір", save: "Зберегти", del: "Видалити", confirmDel: "Видалити картку?",
       needTitle: "Введіть назву", saved: "Збережено", past: "минула",
       showBefore: "Показувати на головній", always: "Завжди", d1: "За 1 день до дати", d2: "За 2 дні до дати", d3: "За 3 дні до дати", w1: "За тиждень до дати", w2: "За 2 тижні до дати",
+      pinBtn: "📌 На головну", pinnedBtn: "📌 На головній · змінити", pinTitle: "Захід на головній", unpin: "Зняти з головної",
+      pinHint: "Видимість береться із заходу: якщо він для керівників — картку побачать лише керівники.",
       appears: "зʼявиться", sortDate: "↺ Сортувати за датою", up: "Вище", down: "Нижче", noDateHint: "Без дати — картка просто закріплена на головній",
     },
   };
@@ -35,6 +39,9 @@ const HomeCards = (function () {
   const pad = (n) => String(n).padStart(2, "0");
   const iso = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
   const clean = (v, n) => String(v || "").replace(/[<>]/g, "").trim().slice(0, n);
+
+  const events = () => (typeof Dept !== "undefined" && Dept.events ? Dept.events() : []);
+  const pinId = (eventId) => "ev_" + String(eventId).replace(/[^A-Za-z0-9_-]/g, "_");
 
   function useCloud() { return cloudOn() && !!Cloud.CID; }
   function canManage() { return hasAtLeast("admin"); }
@@ -81,7 +88,18 @@ const HomeCards = (function () {
 
   function visibleCards() {
     const now = new Date(), admin = canManage();
+    const evs = events();
     const list = all()
+      .map((c) => {
+        if (!c.eventId) return c;
+        const e = evs.find((x) => x.id === c.eventId);
+        if (!e) return null; // захід видалено
+        return Object.assign({}, c, {
+          title: loc(e, "title"), place: loc(e, "location"), time: e.time || "",
+          date: Repeat.current(e, now), weekly: false, visibility: e.visibility || "public",
+        });
+      })
+      .filter(Boolean)
       .filter((c) => canSeeVisibility(c.visibility))
       .map((c) => {
         const s = shownDate(c, now);
@@ -104,7 +122,60 @@ const HomeCards = (function () {
     });
   }
 
+  function isPinned(eventId) { return all().some((c) => c.eventId === eventId); }
+
+  function pinButton(e) {
+    if (!canManage()) return "";
+    return `<button class="btn btn-ghost btn-sm" data-hc="pin" data-event="${escapeHtml(e.id)}">${isPinned(e.id) ? tx("pinnedBtn") : tx("pinBtn")}</button>`;
+  }
+
+  function openPin(eventId) {
+    const e = events().find((x) => x.id === eventId);
+    if (!e) return;
+    const cur = all().find((c) => c.eventId === eventId);
+    draft = Object.assign({ id: pinId(eventId), eventId, label: "", color: "violet", showBefore: 0 }, cur || {});
+    const swatches = COLORS.map((col) =>
+      `<button type="button" class="hc-swatch hc-sw-${col}${draft.color === col ? " on" : ""}" data-hc="color" data-color="${col}" aria-label="${col}"></button>`).join("");
+    openModal(`
+      <h3 class="modal-title">${tx("pinTitle")}</h3>
+      <p class="modal-sub">${escapeHtml(loc(e, "title"))}</p>
+      <label class="hc-label">${tx("label")}</label>
+      <input class="input" id="hc-label" maxlength="80" value="${escapeHtml(draft.label)}">
+      <label class="hc-label">${tx("showBefore")}</label>
+      <select class="input" id="hc-before">${[[0, "always"], [1, "d1"], [2, "d2"], [3, "d3"], [7, "w1"], [14, "w2"]].map((o) => `<option value="${o[0]}"${Number(draft.showBefore) === o[0] ? " selected" : ""}>${tx(o[1])}</option>`).join("")}</select>
+      <label class="hc-label">${tx("color")}</label>
+      <div class="hc-swatches" id="hc-swatches">${swatches}</div>
+      <p class="modal-sub hc-hint">${tx("pinHint")}</p>
+      <button class="btn btn-primary btn-full" data-hc="savepin">${tx("save")}</button>
+      ${cur ? `<button class="btn btn-ghost btn-full hc-del" data-hc="delete" data-id="${escapeHtml(draft.id)}">${tx("unpin")}</button>` : ""}
+    `);
+  }
+
+  async function savePin() {
+    const e = events().find((x) => x.id === draft.eventId);
+    if (!e) return;
+    const obj = {
+      kind: "event", eventId: draft.eventId, title: clean(loc(e, "title"), 120) || "—",
+      label: clean(val("hc-label"), 80), color: COLORS.includes(draft.color) ? draft.color : "violet",
+      visibility: "public", date: "", time: "", place: "", weekly: false,
+      showBefore: [0, 1, 2, 3, 7, 14].includes(Number(val("hc-before"))) ? Number(val("hc-before")) : 0,
+    };
+    if (typeof draft.order === "number") obj.order = draft.order;
+    try {
+      if (useCloud()) await firebase.firestore().doc("communities/" + Cloud.CID + "/homeCards/" + draft.id).set(obj);
+      else {
+        const list = all(), i = list.findIndex((c) => c.id === draft.id);
+        if (i >= 0) list[i] = Object.assign({ id: draft.id }, obj); else list.push(Object.assign({ id: draft.id }, obj));
+        Data.save();
+      }
+      closeModal(); toast(tx("saved")); render();
+    } catch (err) { console.warn(err); toast("⚠ " + (err && err.message ? err.message : err)); }
+  }
+
   function isManual() { return all().some((c) => typeof c.order === "number"); }
+
+  // посилання, яке відкриває місце в Google Картах (на телефоні — у додатку Карти)
+  const mapUrl = (q) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
 
   function cardHtml(c, i, n) {
     const color = COLORS.includes(c.color) ? c.color : "violet";
@@ -123,7 +194,7 @@ const HomeCards = (function () {
           <div class="hero-ticket-info">
             ${head ? `<p class="hero-next-label">${head}</p>` : ""}
             <p class="hero-next-value">${escapeHtml(c.title)}</p>
-            ${c.place ? `<p class="hero-next-meta">📍 ${escapeHtml(c.place)}</p>` : ""}
+            ${c.place ? `<p class="hero-next-meta">📍 <a class="map-link" href="${mapUrl(c.place)}" target="_blank" rel="noopener">${escapeHtml(c.place)}</a></p>` : ""}
             ${c._past ? `<p class="hero-next-meta">${tx("past")}</p>` : ""}
             ${c._later ? `<p class="hero-next-meta">⏳ ${tx("appears")} ${formatDateParts(c._later).day} ${formatDateParts(c._later).month}</p>` : ""}
           </div>
@@ -259,7 +330,13 @@ const HomeCards = (function () {
     if (!el) return;
     switch (el.dataset.hc) {
       case "add": openEditor(""); break;
-      case "edit": openEditor(el.dataset.id); break;
+      case "edit": {
+        const c = all().find((x) => x.id === el.dataset.id);
+        if (c && c.eventId) openPin(c.eventId); else openEditor(el.dataset.id);
+        break;
+      }
+      case "pin": openPin(el.dataset.event); break;
+      case "savepin": savePin(); break;
       case "save": save(); break;
       case "delete": remove(el.dataset.id); break;
       case "up": move(el.dataset.id, -1); break;
@@ -273,5 +350,5 @@ const HomeCards = (function () {
     }
   });
 
-  return { render: renderBlock };
+  return { render: renderBlock, isPinned, pinButton };
 })();

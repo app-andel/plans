@@ -162,6 +162,7 @@ const I18N = {
     joinInvitedOnly: "Участие только для приглашённых",
     joinPick: "Выберите хотя бы одного участника",
     joinSettings: "Настроить участие и повтор",
+    editEvent: "Изменить мероприятие", evTitle: "Название", evDate: "Дата (первая)", evTime: "Время", evPlace: "Место", evDesc: "Описание", evWho: "Кто видит", evPublic: "Все",
     loginTitleBtn: "Вход",
   },
   ua: {
@@ -318,6 +319,7 @@ const I18N = {
     joinInvitedOnly: "Участь лише для запрошених",
     joinPick: "Оберіть хоча б одного учасника",
     joinSettings: "Налаштувати участь і повтор",
+    editEvent: "Змінити захід", evTitle: "Назва", evDate: "Дата (перша)", evTime: "Час", evPlace: "Місце", evDesc: "Опис", evWho: "Хто бачить", evPublic: "Усі",
     loginTitleBtn: "Вхід",
   },
 };
@@ -891,7 +893,7 @@ function renderHome() {
       <button class="btn btn-primary btn-full" data-action="open-login">${t("joinBtn")}</button>
       <button class="btn btn-ghost btn-full" data-action="ac-open-request">${Access.t("requestBtn")}</button>
     </div>` : ""}
-    ${next ? (() => {
+    ${next && !(typeof HomeCards !== "undefined" && HomeCards.isPinned(next.id)) ? (() => {
         const parts = formatDateParts(next.date);
         const dep = shown(deptById(next.department));
         return `
@@ -904,7 +906,7 @@ function renderHome() {
           <div class="hero-ticket-info">
             <p class="hero-next-label">${t("nextService")} · ${next.time}</p>
             <p class="hero-next-value">${escapeHtml(loc(next, "title"))}</p>
-            <p class="hero-next-meta">📍 ${escapeHtml(loc(next, "location"))}${dep ? " · " + dep.icon : ""}</p>
+            <p class="hero-next-meta">📍 <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc(next, "location") || "")}" target="_blank" rel="noopener">${escapeHtml(loc(next, "location"))}</a>${dep ? " · " + dep.icon : ""}</p>
           </div>
         </div>
     </section>`;
@@ -1008,7 +1010,9 @@ function renderEventCard(e) {
             </ul>
           </details>` : ""}`}
         ${Dept.eventButtons(e)}
+        ${canEditEvents() && !e.deptEvent ? `<button class="btn btn-ghost btn-sm" data-action="open-edit-event" data-event="${e.id}">✏️ ${t("editEvent")}</button>` : ""}
         ${canEditEvents() && !e.deptEvent ? `<button class="btn btn-ghost btn-sm" data-action="open-join-settings" data-event="${e.id}">⚙️ ${t("joinSettings")}</button>` : ""}
+        ${typeof HomeCards !== "undefined" ? HomeCards.pinButton(e) : ""}
       </div>
     </div>
   `;
@@ -1527,6 +1531,47 @@ document.addEventListener("click", function (ev) {
       closeModal();
       toast(t("thankYou"));
       render();
+      break;
+    }
+
+    case "open-edit-event": {
+      if (!canEditEvents()) return;
+      const e = d.events.find((x) => x.id === target.dataset.event);
+      if (!e) return;
+      const vopt = (v, label) => `<option value="${v}"${(e.visibility || "public") === v ? " selected" : ""}>${label}</option>`;
+      openModal(`
+        <h2 class="modal-title">${t("editEvent")}</h2>
+        <div class="form-stack">
+          ${biInputs("ee", "title", t("evTitle"), e)}
+          <label>${t("evDate")}<input type="date" class="input" id="ee-date" value="${escapeHtml(e.date || "")}"></label>
+          <label>${t("evTime")}<input type="time" class="input" id="ee-time" value="${escapeHtml(e.time || "")}"></label>
+          ${biInputs("ee", "location", t("evPlace"), e)}
+          ${biInputs("ee", "description", t("evDesc"), e, true)}
+          <label>${t("evWho")}<select class="input" id="ee-vis">${vopt("public", t("evPublic"))}${vopt("members", t("calendarMembers"))}${vopt("leaders", t("calendarLeaders"))}</select></label>
+          <button class="btn btn-primary btn-full" data-action="submit-edit-event" data-event="${e.id}">${t("save")}</button>
+        </div>`);
+      break;
+    }
+
+    case "submit-edit-event": {
+      if (!canEditEvents()) return;
+      const id = target.dataset.event;
+      (async () => {
+        const title = await readBi("ee", "title");
+        if (!title.title) { toast(t("fillRequired")); return; }
+        const place = await readBi("ee", "location");
+        const desc = await readBi("ee", "description");
+        const date = document.getElementById("ee-date").value;
+        const time = document.getElementById("ee-time").value;
+        const visibility = document.getElementById("ee-vis").value;
+        if (place.location) rememberAddress(place.location);
+        const patch = Object.assign({}, title, place, desc, { visibility });
+        if (date) patch.date = date;
+        patch.time = time;
+        Admin.patchEvent(id, patch)
+          .then(() => { closeModal(); toast(t("savedOk")); render(); })
+          .catch((err) => { console.warn(err); toast(Admin.failText()); });
+      })();
       break;
     }
 
