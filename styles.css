@@ -1548,3 +1548,9 @@ body .hint-text.tip.tip-out, body.has-bg #main-content .hint-text.tip.tip-out { 
 :is(.du-actions, .row-buttons) .ui-ic { width: 21px; height: 21px; }
 :is(.du-actions, .row-buttons) > :is([data-action$="del"], [data-action$="-del"]) .ui-ic { color: var(--danger); }
 .du-open > .du-actions { margin: 4px 8px 8px; }
+/* кнопки внутри дня графика: только значки в цвет фона (подписи скрыты, но читаются экранным диктором) */
+.du-open > .du-actions { display: flex; justify-content: flex-end; gap: 4px; margin: 0 8px 6px; padding: 0; background: none; border: 0; }
+.du-open > .du-actions > .btn.btn:not([hidden]) { flex: 0 0 44px; min-height: 36px; padding: 0; gap: 0; font-size: 0;
+  background: transparent; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.du-open > .du-actions > .btn.btn:active { background: var(--primary-glass); }
+.du-open > .du-actions > .btn .ui-ic { width: 18px; height: 18px; color: var(--primary-deep); opacity: .65; }
