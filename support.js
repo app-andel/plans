@@ -57,12 +57,13 @@ const Support = (function () {
   function canPay() {
     if (cloud()) {
       const m = me();
+      if (viewMasked()) return false;
       return m.role === "owner" || (m.departments || []).includes("finance") || (m.teams || []).includes("finance");
     }
     const u = currentUser();
     return isAdminUser() || (u.departments || []).includes("finance");
   }
-  const isLeader = () => (cloud() ? me().role === "leader" : currentUser().role === "leader");
+  const isLeader = () => (cloud() ? effRole(me().role) === "leader" : currentUser().role === "leader");
   const myId = () => (cloud() ? myUid() : "local");
   const canCreate = () => canPay() || isLeader();
   const canEdit = (p) => canPay() || (isLeader() && p && p.by === myId());

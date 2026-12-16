@@ -11,13 +11,13 @@ const EventPlan = (function () {
       prev: "Взять прошлый план этого события", saved: "Сохранённые планы (по названию и дате)", pick: "— выбрать план —", sureFill: "Заменить текст выбранным планом?", base: "Заполнить из общего плана", save: "Сохранить", del: "Удалить план", sure: "Удалить план?", need: "Напишите хотя бы один пункт",
       saved: "Сохранено", fail: "Не сохранилось. Проверьте права и интернет.",
       pencil: "✏️ Редактировать", done: "✓ Готово", drag: "Нажмите на пункт, чтобы изменить. Долгое нажатие — перетащить.", title: "Название пункта", who: "Кто проводит", note: "Комментарий", item: "＋ Пункт", delItem: "Удалить пункт", whole: "⚙️ Вид плана и весь текст",
-      firstPart: "Первая часть", ownNew: "✏️ Свой план — с нуля", copyBase: "📋 Свой план из общего шаблона (можно править)", savedHead: "Сохранённые планы", addPart: "＋ Часть", editPart: "✏️ Часть", partTitle: "Название части (например, Первая часть 10:00)", noTitle: "без названия", up: "↑ Часть выше", delPart: "Удалить часть", sureDel: "Удалить часть вместе с пунктами?" },
+      firstPart: "Первая часть", img: "🖼 Поделиться картинкой", ownNew: "✏️ Свой план — с нуля", copyBase: "📋 Свой план из общего шаблона (можно править)", savedHead: "Сохранённые планы", addPart: "＋ Часть", editPart: "✏️ Часть", partTitle: "Название части (например, Первая часть 10:00)", noTitle: "без названия", up: "↑ Часть выше", delPart: "Удалить часть", sureDel: "Удалить часть вместе с пунктами?" },
     ua: { plan: "План", add: "＋ Додати план", edit: "✏️ Змінити план", kind: "Який план", service: "Загальний план служіння (імена з графіків)", own: "Свій план",
       text: "Пункти — по одному в рядку", hint: "Рядок із # — назва частини. Хто веде — після тире, коментар — після «|»: Проповідь — Іван | Тема: віра", ph: "# Перша частина\nПривітання — Іван\nПісня",
       prev: "Взяти минулий план цієї події", saved: "Збережені плани (за назвою та датою)", pick: "— обрати план —", sureFill: "Замінити текст обраним планом?", base: "Заповнити із загального плану", save: "Зберегти", del: "Видалити план", sure: "Видалити план?", need: "Напишіть хоча б один пункт",
       saved: "Збережено", fail: "Не збереглося. Перевірте права та інтернет.",
       pencil: "✏️ Редагувати", done: "✓ Готово", drag: "Натисніть на пункт, щоб змінити. Довге натискання — перетягнути.", title: "Назва пункту", who: "Хто проводить", note: "Коментар", item: "＋ Пункт", delItem: "Видалити пункт", whole: "⚙️ Вид плану та весь текст",
-      firstPart: "Перша частина", ownNew: "✏️ Свій план — з нуля", copyBase: "📋 Свій план із загального шаблону (можна правити)", savedHead: "Збережені плани", addPart: "＋ Частина", editPart: "✏️ Частина", partTitle: "Назва частини (наприклад, Перша частина 10:00)", noTitle: "без назви", up: "↑ Частину вище", delPart: "Видалити частину", sureDel: "Видалити частину разом з пунктами?" },
+      firstPart: "Перша частина", img: "🖼 Поділитися картинкою", ownNew: "✏️ Свій план — з нуля", copyBase: "📋 Свій план із загального шаблону (можна правити)", savedHead: "Збережені плани", addPart: "＋ Частина", editPart: "✏️ Частина", partTitle: "Назва частини (наприклад, Перша частина 10:00)", noTitle: "без назви", up: "↑ Частину вище", delPart: "Видалити частину", sureDel: "Видалити частину разом з пунктами?" },
   };
   const tx = (k) => L[lang()][k];
   const esc = (s) => escapeHtml(String(s == null ? "" : s));
@@ -118,6 +118,9 @@ const EventPlan = (function () {
         ${edit ? whole : ""}
         ${ed ? `<button type="button" class="btn ${edit ? "btn-primary" : "btn-ghost"} btn-full pl-pencil" data-ep="mode" ${attr}>${tx(edit ? "done" : "pencil")}</button>` : ""}`;
     }
+    const shareBtn = !(p.kind === "service" ? ed && typeof Plan !== "undefined" && Plan.editing(x.key) : ed && editing.has(x.key))
+      ? `<div class="row-buttons ep-share"><button type="button" class="btn btn-ghost btn-sm" data-ep="share" ${attr}>${tx("img")}</button></div>` : "";
+    body += shareBtn;
     const chevron = `<svg class="ep-arrow" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     return `
       <button type="button" class="ep-toggle" data-ep="toggle" ${attr} aria-expanded="${open}"><span class="ep-label">${tx("plan")}</span>${chevron}</button>
@@ -285,6 +288,14 @@ const EventPlan = (function () {
       if (b) b.setAttribute("aria-expanded", String(nowOpen));
     }
     else if (action === "edit") editor(x);
+    else if (action === "share") {
+      const p = plans()[x.key];
+      if (!p || typeof Plan === "undefined") return;
+      const sub = x.date !== "0000-00-00" ? formatDateHuman(x.date) : "";
+      const m = p.kind === "service" ? Plan.model(x.date)
+        : { name: x.title, sub, parts: parse(p.text).map((pt) => ({ title: pt.title, items: pt.items.map((line) => { const s = split(line); return { title: s.title, note: s.note, people: s.who ? [s.who] : [] }; }) })) };
+      Plan.share(m, `plan-${x.date}.png`);
+    }
     else if (action === "new-service") create(x, "service", "", false);
     else if (action === "new-own") create(x, "own", "# " + tx("firstPart"), true);
     else if (action === "new-base") create(x, "own", Plan.draft(x.date) || "# " + tx("firstPart"), false);

@@ -78,7 +78,7 @@ const Duty = (function () {
 
   const visible = () => (cloudOn() ? !!Cloud.S.member : currentUser().role !== "guest");
   function canEdit() {
-    if (!visible()) return false;
+    if (!visible() || viewMasked()) return false;
     if (isAdminUser() || currentUser().role === "secretary") return true;
     return (meta().editors || []).includes(currentUser().id);
   }

@@ -11,6 +11,7 @@ const Profile = (function () {
       away: "Когда меня не будет", awayHint: "Нажмите на дни, когда не сможете служить. Сохраняется сразу.",
       none: "Нет дат", depts: "Мои отделы", language: "Язык", prev: "Предыдущий месяц", next: "Следующий месяц",
       manage: "Управление", settings: "Настройки общины", community: "Моя община",
+      viewAs: "Вид обычного участника", viewBack: "Вернуть вид руководителя",
     },
     ua: {
       personal: "Особисті дані", name: "Імʼя та прізвище", phone: "Телефон з кодом країни", telegram: "Імʼя в Telegram",
@@ -19,6 +20,7 @@ const Profile = (function () {
       away: "Коли мене не буде", awayHint: "Натисніть на дні, коли не зможете служити. Зберігається одразу.",
       none: "Немає дат", depts: "Мої відділи", language: "Мова", prev: "Попередній місяць", next: "Наступний місяць",
       manage: "Керування", settings: "Налаштування громади", community: "Моя громада",
+      viewAs: "Вигляд звичайного учасника", viewBack: "Повернути вигляд керівника",
     },
   };
   const tx = (k) => L[lang()][k];
@@ -171,6 +173,7 @@ const Profile = (function () {
           ${cloud ? Access.security() + Gcal.block() + Badge.block() : ""}
           ${cloud && !manager ? communityRow : ""}
         </div>
+        ${canViewAsMember() ? `<div class="pf-group">${row("user", tx(viewMasked() ? "viewBack" : "viewAs"), "", `data-view-toggle="${viewMasked() ? "off" : "on"}"`)}</div>` : ""}
         ${adminRows || gas ? `<div class="pf-group"><p class="pf-group-title">${tx("manage")}</p>${adminRows}${gas}</div>` : ""}
         <div class="pf-group">
           ${row("exit", cloud ? Cloud.logoutText() : t("logout"), "", `data-action="${cloud ? "cm-logout" : "logout"}"`).replace("pf-row", "pf-row pf-exit")}

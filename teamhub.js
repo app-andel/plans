@@ -39,7 +39,7 @@ const TeamHub = (function () {
   const cid = () => Cloud.S.community && Cloud.S.community.id;
   const me = () => Cloud.S.member || {};
   const myUid = () => Cloud.S.user && Cloud.S.user.uid;
-  const adminLevel = () => ["owner", "admin", "pastor", "presbyter"].includes(me().role);
+  const adminLevel = () => ["owner", "admin", "pastor", "presbyter"].includes(effRole(me().role));
   const depts = () => (Data.get().departments || []).filter((d) => d.id !== "homegroups");
   const dInfo = (d) => { try { return Cloud.dept(d) || d; } catch (e) { return d; } };
   const members = () => Cloud.S.members || [];

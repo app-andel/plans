@@ -821,10 +821,43 @@ function allUsers() {
   return cloudOn() ? Cloud.usersList() : Data.get().users;
 }
 
-function currentUser() {
+function rawUser() {
   if (cloudOn()) return Cloud.currentUser();
   const d = Data.get();
   return d.users.find((u) => u.id === d.demoRole) || d.users[0];
+}
+
+/* «Вигляд учасника»: руководство может на время увидеть приложение глазами обычного участника —
+   без кнопок правки и пунктов управления. Права на сервере не меняются, это только вид. */
+var VIEW_AS_MEMBER = (function () { try { return localStorage.getItem("viewAsMember") === "1"; } catch (e) { return false; } })();
+function realRole() { return cloudOn() ? (Cloud.S.member ? Cloud.S.member.role : "guest") : rawUser().role; }
+function canViewAsMember() { return roleRank(realRole()) >= 3; }
+function viewMasked() { return VIEW_AS_MEMBER && canViewAsMember(); }
+function effRole(role) { return viewMasked() ? "member" : role; }
+function setViewAsMember(on) {
+  VIEW_AS_MEMBER = !!on;
+  try { localStorage.setItem("viewAsMember", on ? "1" : "0"); } catch (e) { /* без сохранения */ }
+  render();
+}
+function renderViewPill() {
+  let el = document.getElementById("view-pill");
+  if (!viewMasked()) { if (el) el.remove(); return; }
+  if (!el) {
+    el = document.createElement("button");
+    el.id = "view-pill"; el.type = "button"; el.className = "view-pill"; el.dataset.viewToggle = "off";
+    document.body.appendChild(el);
+  }
+  el.textContent = lang() === "ua" ? "👁 Вигляд учасника · повернути" : "👁 Вид участника · вернуть";
+}
+document.addEventListener("click", (ev) => {
+  const el = ev.target.closest && ev.target.closest("[data-view-toggle]");
+  if (el) setViewAsMember(el.dataset.viewToggle === "on");
+});
+
+function currentUser() {
+  const u = rawUser();
+  if (!viewMasked()) return u;
+  return Object.assign({}, u, { role: "member", departments: [], groupLeads: [] });
 }
 
 function setDemoRole(roleId) {
@@ -1478,7 +1511,7 @@ function render() {
 
   // руководитель и администратор: вместо «Профиль» внизу кнопка «Команда» (профиль открывает кружок сверху)
   const me = cloudOn() ? Cloud.S.member : null;
-  const leadsGroup = !!(me && me.role !== "member" && (me.groupLeads || []).length);
+  const leadsGroup = !!(me && !viewMasked() && me.role !== "member" && (me.groupLeads || []).length);
   const showTeam = cloudOn() && isSignedIn() && (currentUser().role === "leader" || isAdminUser() || leadsGroup);
   document.querySelector('.nav-btn[data-tab="team"]').hidden = !showTeam;
   document.querySelector('.nav-btn[data-tab="profile"]').hidden = showTeam;
@@ -1510,6 +1543,7 @@ function render() {
   main.scrollTop = 0;
   Prayers.refresh();
   Access.refresh();
+  renderViewPill();
 }
 
 /* ---------------------------------------------------------------------

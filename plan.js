@@ -14,7 +14,7 @@ const Plan = (function () {
       partTitle: "Название части (можно со временем)", itemTitle: "Название пункта", textLabel: "Подпись к тексту (например, Название или Объявления)", link: "Брать человека из графика",
       manual: "— вручную —", topicFrom: "Подтягивать название урока из графика", school: "Субботняя школа", save: "Сохранить", more: "Дополнительно люди (по одному в строке, «?» — пока не известно)",
       text: "Текст", from: "Подтягивается", empty: "пока никого", unknown: "?", fail: "Не сохранилось. Проверьте права и интернет.", today: "Сегодня",
-      sat: "Суббота", name: "ПЛАН СЛУЖЕНИЯ",
+      sat: "Суббота", name: "ПЛАН СЛУЖЕНИЯ", img: "🖼 Поделиться картинкой", making: "Готовлю картинку…", imgFail: "Не удалось создать картинку", imgSaved: "Картинка сохранена",
       edit: "✏️ Редактировать", done: "✓ Готово", hint: "Нажмите на пункт, чтобы изменить. Долгое нажатие — перетащить. Порядок и названия пунктов общие для всех суббот.",
       who: "Кто проводит (по одному в строке)", note: "Комментарий", inGraph: "По графику", more2: "Дополнительно", del: "Удалить пункт", sureItem: "Удалить пункт из плана всех суббот?", up: "↑ Часть выше", delPart: "Удалить часть", editPart: "✏️ Часть" },
     ua: { plan: "План", title: "План служіння", copy: "Скопіювати текст", copied: "План скопійовано", tpl: "Шаблон", back: "‹ До плану", tplTitle: "Шаблон плану",
@@ -23,7 +23,7 @@ const Plan = (function () {
       partTitle: "Назва частини (можна з часом)", itemTitle: "Назва пункту", textLabel: "Підпис до тексту (наприклад, Назва або Оголошення)", link: "Брати людину з графіка",
       manual: "— вручну —", topicFrom: "Підтягувати назву уроку з графіка", school: "Суботня школа", save: "Зберегти", more: "Додатково люди (по одному в рядку, «?» — поки невідомо)",
       text: "Текст", from: "Підтягується", empty: "поки нікого", unknown: "?", fail: "Не збереглося. Перевірте права та інтернет.", today: "Сьогодні",
-      sat: "Субота", name: "ПЛАН СЛУЖІННЯ",
+      sat: "Субота", name: "ПЛАН СЛУЖІННЯ", img: "🖼 Поділитися картинкою", making: "Готую картинку…", imgFail: "Не вдалося створити картинку", imgSaved: "Картинку збережено",
       edit: "✏️ Редагувати", done: "✓ Готово", hint: "Натисніть на пункт, щоб змінити. Довге натискання — перетягнути. Порядок і назви пунктів спільні для всіх субот.",
       who: "Хто проводить (по одному в рядку)", note: "Коментар", inGraph: "За графіком", more2: "Додатково", del: "Видалити пункт", sureItem: "Видалити пункт із плану всіх субот?", up: "↑ Частину вище", delPart: "Видалити частину", editPart: "✏️ Частина" },
   };
@@ -190,6 +190,7 @@ const Plan = (function () {
       </div>
       <div class="row-buttons">
         <button class="btn btn-ghost btn-sm" data-action="pl-copy">📋 ${tx("copy")}</button>
+        <button class="btn btn-ghost btn-sm" data-action="pl-image">${tx("img")}</button>
       </div>
       ${dayView(date, "tab", "card")}`;
   }
@@ -294,6 +295,101 @@ const Plan = (function () {
     }
   }
 
+  /* ---------------- картинка для отправки ---------------- */
+  // model: { name, sub, parts: [{ title, items: [{ title, note, people: [] }] }] }
+  function model(date) {
+    return {
+      name: tx("name"), sub: fmt(date, { weekday: "long", day: "numeric", month: "long" }),
+      parts: tpl().map((part) => ({
+        title: part.title,
+        items: (part.items || []).map((it) => {
+          const v = resolve(date, it);
+          return { title: it.title, note: v.text ? (it.tl ? it.tl + ": " : "") + v.text : "", people: v.people.map((p) => p.n).filter((n) => n !== "?") };
+        }),
+      })),
+    };
+  }
+
+  function renderImage(m) {
+    const W = 1080, P = 56, IND = 30, maxW = W - 2 * P;
+    const fam = getComputedStyle(document.body).fontFamily || "sans-serif";
+    const disp = (getComputedStyle(document.documentElement).getPropertyValue("--font-display") || "").trim() || "Georgia, serif";
+    const c = document.createElement("canvas"), g = c.getContext("2d");
+    const lines = (text, font, w) => {
+      g.font = font;
+      const out = [];
+      String(text).split("\n").forEach((para) => {
+        let cur = "";
+        para.split(/\s+/).filter(Boolean).forEach((word) => {
+          const t = cur ? cur + " " + word : word;
+          if (g.measureText(t).width > w && cur) { out.push(cur); cur = word; } else cur = t;
+        });
+        out.push(cur);
+      });
+      return out;
+    };
+    const F = { part: `700 30px ${fam}`, title: `700 29px ${fam}`, note: `italic 400 27px ${fam}`, who: `600 30px ${fam}` };
+    // один проход считает высоту, второй — рисует
+    function layout(draw) {
+      let y = 230;
+      if (draw) {
+        const grad = g.createLinearGradient(0, 0, W, 210);
+        grad.addColorStop(0, "#6c79bd"); grad.addColorStop(1, "#8b78b3");
+        g.fillStyle = grad; g.fillRect(0, 0, W, 210);
+        g.fillStyle = "rgba(255,255,255,.85)"; g.font = `500 24px ${fam}`; g.textBaseline = "alphabetic";
+        g.fillText((document.getElementById("app-title") || {}).textContent || "", P, 62);
+        g.fillStyle = "#fff"; g.font = `700 28px ${fam}`; g.fillText(m.name, P, 112);
+        g.font = `600 46px ${disp}`; g.fillText(m.sub.charAt(0).toUpperCase() + m.sub.slice(1), P, 170);
+      }
+      m.parts.forEach((part) => {
+        y += 20;
+        lines(part.title, F.part, maxW).forEach((l) => { y += 40; if (draw) { g.font = F.part; g.fillStyle = "#6c79bd"; g.fillText(l, P, y); } });
+        y += 14;
+        if (draw) { g.fillStyle = "#6c79bd"; g.fillRect(P, y, maxW, 3); }
+        y += 10;
+        part.items.forEach((it, i) => {
+          y += 14;
+          const t = lines(`${i + 1}. ${it.title}`.toUpperCase(), F.title, maxW);
+          t.forEach((l) => { y += 40; if (draw) { g.font = F.title; g.fillStyle = "#1f2433"; g.fillText(l, P, y); } });
+          if (it.note) lines(it.note, F.note, maxW - IND).forEach((l) => { y += 36; if (draw) { g.font = F.note; g.fillStyle = "#9a5b10"; g.fillText(l, P + IND, y); } });
+          it.people.forEach((n) => lines(n, F.who, maxW - IND).forEach((l, k) => {
+            y += 40;
+            if (draw) {
+              if (k === 0) { g.fillStyle = "#7c8ad6"; g.beginPath(); g.arc(P + 9, y - 10, 5, 0, Math.PI * 2); g.fill(); }
+              g.font = F.who; g.fillStyle = "#3d4ea8"; g.fillText(l, P + IND, y);
+            }
+          }));
+          y += 16;
+          if (draw && i < part.items.length - 1) { g.fillStyle = "#e6e8f1"; g.fillRect(P, y, maxW, 2); }
+        });
+        y += 24;
+      });
+      return y + 30;
+    }
+    c.width = W; c.height = layout(false);
+    g.fillStyle = "#fff"; g.fillRect(0, 0, W, c.height);
+    layout(true);
+    return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("toBlob"))), "image/png"));
+  }
+
+  // на телефоне — окно «Поделиться» с картинкой, на компьютере — скачивание файла
+  async function shareModel(m, fileName) {
+    try {
+      toast(tx("making"));
+      const blob = await renderImage(m);
+      const file = new File([blob], fileName, { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: m.sub }); return; }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = fileName;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      toast(tx("imgSaved"));
+    } catch (e) {
+      if (e && e.name === "AbortError") return; // человек закрыл окно «Поделиться»
+      console.warn(e); toast(tx("imgFail"));
+    }
+  }
+
   /* ---------------- события ---------------- */
   document.addEventListener("click", (ev) => {
     const el = ev.target.closest('[data-action^="pl-"]');
@@ -302,6 +398,7 @@ const Plan = (function () {
     const parts = () => JSON.parse(JSON.stringify(tpl()));
     if (action === "pl-week") { const x = toDate(cur()); x.setDate(x.getDate() + 7 * Number(d)); S.date = key(x); render(); }
     else if (action === "pl-copy") copy();
+    else if (action === "pl-image") shareModel(model(cur()), `plan-${cur()}.png`);
     else if (action === "pl-edit") { if (editing.has(scope)) editing.delete(scope); else editing.add(scope); render(); }
     else if (action === "pl-item") itemModal(date, id);
     else if (action === "pl-item-add") itemModal(date, "", partId);
@@ -339,5 +436,5 @@ const Plan = (function () {
     }), cloudOn());
   });
 
-  return { page, watch, clear, dayView, draft, canEdit, editing: (scope) => editing.has(scope), label: () => tx("plan"), toText: () => toText(cur()) };
+  return { page, watch, clear, dayView, draft, model, share: shareModel, canEdit, editing: (scope) => editing.has(scope), label: () => tx("plan"), toText: () => toText(cur()) };
 })();

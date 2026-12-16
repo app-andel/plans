@@ -20,7 +20,7 @@ const Gcal = (function () {
   const AUTO = "gcal_auto";
   const ADMINS = ["owner", "admin", "pastor", "presbyter"];
   const me = () => (cloudOn() ? Cloud.S.member : null);
-  const isAdmin = () => !!me() && ADMINS.includes(me().role);
+  const isAdmin = () => !!me() && ADMINS.includes(effRole(me().role));
   const path = () => `communities/${Cloud.S.community.id}`;
 
   // пока скрипт календаря не настроен, кнопки не показываем (включается в firebase-config.js: calendar: true)

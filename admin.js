@@ -38,9 +38,9 @@ const Admin = (function () {
 
   const clean = (v) => String(v == null ? "" : v).replace(/[<>"]/g, "").trim().slice(0, 1000);
   const esc = (v) => escapeHtml(clean(v));
-  const isOwner = () => !!(Cloud.S.member && Cloud.S.member.role === "owner");
+  const isOwner = () => !!(Cloud.S.member && effRole(Cloud.S.member.role) === "owner");
   // дизайн (названия меню, фон приложения) — тот же уровень прав, что и у фото/фона в правилах Firestore
-  const canDesign = () => !!(Cloud.S.member && ["owner", "admin", "pastor", "presbyter"].includes(Cloud.S.member.role));
+  const canDesign = () => !!(Cloud.S.member && ["owner", "admin", "pastor", "presbyter"].includes(effRole(Cloud.S.member.role)));
   const shared = (type, item) => {
     const out = { id: clean(item.id) };
     TYPES[type].fields.forEach((f) => {

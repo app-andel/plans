@@ -1462,3 +1462,6 @@ button.pl-item:active { background: rgba(0,0,0,.04); }
 .pl-item.pl-ghost { position: fixed; z-index: 9000; margin: 0; box-sizing: border-box; padding-left: 10px; background: #fff; color: #1f2433; border: 0; border-radius: 12px; box-shadow: 0 6px 16px rgba(30,40,90,.26); pointer-events: none; will-change: transform; contain: layout paint style; }
 body.pl-sorting .main-content * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .pl-pencil { margin-top: 12px; }
+
+/* «Вигляд учасника»: плашка для возврата к виду руководителя */
+.view-pill { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; padding: 9px 16px; border: 0; border-radius: 999px; background: rgba(40, 46, 80, .88); color: #fff; font: inherit; font-size: 13px; font-weight: 600; box-shadow: 0 8px 20px rgba(20, 24, 50, .3); cursor: pointer; white-space: nowrap; }

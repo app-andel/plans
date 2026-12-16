@@ -281,7 +281,7 @@ const Access = (function () {
   }
 
   function requests() {
-    const myRole = Cloud.S.member && Cloud.S.member.role;
+    const myRole = Cloud.S.member && effRole(Cloud.S.member.role);
     if (!isAdmin(myRole) || !reqs.length) return "";
     // Пастора, пресвитера, секретаря и администратора может назначить только основатель
     const roleIds = myRole === "owner"
@@ -329,7 +329,7 @@ const Access = (function () {
   }
 
   function allowedEmailsSection() {
-    const myRole2 = Cloud.S.member && Cloud.S.member.role;
+    const myRole2 = Cloud.S.member && effRole(Cloud.S.member.role);
     if (!isAdmin(myRole2)) return "";
     const roleIds = myRole2 === "owner"
       ? ["member", "volunteer", "leader", "secretary", "pastor", "presbyter", "admin"]

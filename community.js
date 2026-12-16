@@ -74,7 +74,7 @@ const Cloud = (function () {
 
   /* ---------------- Вспомогательное ---------------- */
   const serverTs = () => firebase.firestore.FieldValue.serverTimestamp();
-  const myRole = () => (S.member ? S.member.role : null);
+  const myRole = () => (S.member ? effRole(S.member.role) : null);
   const isManager = () => MANAGERS.includes(myRole());
   const isAdminLevel = () => ["owner", "admin", "pastor", "presbyter"].includes(myRole());
   const errMsg = (e) => (e && e.code === "permission-denied" ? c("denied") : c("errorGeneric") + (e && e.code ? " (" + e.code + ")" : ""));

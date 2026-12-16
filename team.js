@@ -65,7 +65,7 @@ const Team = (function () {
     const me = Cloud.S.member;
     if (!me) return false;
     if (!isGroup(id)) return Dept.canManage(id);
-    return isAdminUser() || (me.role !== "member" && (me.groupLeads || []).includes(id));
+    return isAdminUser() || (!viewMasked() && me.role !== "member" && (me.groupLeads || []).includes(id));
   }
   const inTeam = (m, dep) => (m.teams || []).includes(dep);
   const people = (dep) => Cloud.S.members.filter((m) => leads(m, dep) || inTeam(m, dep))
