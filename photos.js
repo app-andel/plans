@@ -9,7 +9,9 @@ const Photos = (function () {
   const LIMIT = 12;            // фото в одном блоке
   const MAX_CHARS = 500000;    // ~370 КБ на фото
   const BG_KEY = "church_app_bg_v1"; // последний фон: чтобы он появлялся сразу при открытии, до загрузки из облака
+  const COVER_KEY = "church_app_cover_v1"; // последняя обложка: показываем сразу, пока фото ещё идёт из облака
   let cloudList = [];
+  let loaded = false; // первый ответ облака с фото получен
 
   const col = () => firebase.firestore().collection(`communities/${Cloud.S.community.id}/photos`);
   const localList = () => {
@@ -57,18 +59,28 @@ const Photos = (function () {
     return firebase.firestore().collection(`communities/${cid}/photos`).onSnapshot((s) => {
       cloudList = s.docs.map((d) => Object.assign({ id: d.id }, d.data()));
       refreshBg(cloudList);
+      loaded = true;
+      cacheCover(cloudList);
       // не стираем то, что человек сейчас вводит
       const a = document.activeElement;
       if (a && ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName) && a.closest("#main-content")) return;
       render();
-    }, (e) => console.warn(e));
+      if (typeof checkSplash === "function") checkSplash();
+    }, (e) => { console.warn(e); loaded = true; if (typeof checkSplash === "function") checkSplash(); });
+  }
+  function cacheCover(list) {
+    const p = list.filter((x) => x.place === "cover").sort((a, b) => b.created - a.created)[0];
+    try { if (p && safeSrc(p.data)) localStorage.setItem(COVER_KEY, JSON.stringify({ id: p.id, data: p.data, cap_ru: p.cap_ru || "", cap_ua: p.cap_ua || "" })); else localStorage.removeItem(COVER_KEY); } catch (e) { /* место закончилось — не страшно */ }
+  }
+  function cachedCover() {
+    try { const c = JSON.parse(localStorage.getItem(COVER_KEY)); return c && safeSrc(c.data) ? c : null; } catch (e) { return null; }
   }
   function clear() { cloudList = []; }
 
   /* ---- интерфейс ---- */
-  const img = (p, cls) => `
+  const img = (p, cls, eager) => `
     <button class="photo-tile ${cls}" data-action="ph-view" data-id="${escapeHtml(p.id)}">
-      <img src="${safeSrc(p.data)}" alt="${escapeHtml(caption(p))}" loading="lazy">
+      <img src="${safeSrc(p.data)}" alt="${escapeHtml(caption(p))}" ${eager ? 'decoding="async" fetchpriority="high"' : 'loading="lazy"'}>
       ${caption(p) ? `<span class="photo-caption">${escapeHtml(caption(p))}</span>` : ""}
     </button>`;
   const addTile = (place, cls) => `
@@ -77,8 +89,9 @@ const Photos = (function () {
     </button>`;
 
   function cover() {
-    const p = byPlace("cover")[0];
-    if (p) return img(p, "photo-cover");
+    // пока облако не ответило — берём обложку из кэша устройства, чтобы она была на экране сразу
+    const p = byPlace("cover")[0] || (cloudOn() && !loaded ? cachedCover() : null);
+    if (p) return img(p, "photo-cover", true);
     return canManage("cover") ? addTile("cover", "photo-cover") : "";
   }
 
@@ -202,5 +215,5 @@ const Photos = (function () {
     else if (action === "ph-del" && confirm(t("deletePhoto") + "?")) remove(id);
   });
 
-  return { watch, clear, cover, block, backgroundBlock };
+  return { watch, clear, cover, block, backgroundBlock, loaded: () => !cloudOn() || loaded };
 })();

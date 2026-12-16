@@ -1427,6 +1427,25 @@ function renderHeaderUser() {
   el.textContent = greetingByHour() + name + " · " + t("role" + u.role.charAt(0).toUpperCase() + u.role.slice(1));
 }
 
+/* Готова ли главная: облако ответило, фото пришли. Тогда заставка уходит (после того как обложка декодирована). */
+function appReady() {
+  if (!cloudOn()) return true;
+  const S = Cloud.S;
+  if (!S.authKnown) return false;
+  if (!S.user) return true;
+  if (S.member) return Photos.loaded() && !!S.community;
+  return S.access !== "loading";
+}
+let splashDone = false;
+function checkSplash() {
+  if (splashDone || !window.Splash || !appReady()) return;
+  splashDone = true;
+  const im = document.querySelector(".photo-cover img");
+  const go = () => window.Splash.hide();
+  if (im && im.decode) Promise.race([im.decode().catch(() => {}), new Promise((r) => setTimeout(r, 1500))]).then(go);
+  else go();
+}
+
 function render() {
   const d = Data.get();
   document.documentElement.lang = d.settings.language === "ua" ? "uk" : "ru";
@@ -1985,6 +2004,7 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   render();
+  checkSplash();
 
   // Регистрация Service Worker для офлайн-работы и установки на главный экран
   if ("serviceWorker" in navigator) {

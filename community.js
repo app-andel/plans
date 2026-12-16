@@ -85,6 +85,7 @@ const Cloud = (function () {
     // не стираем то, что человек сейчас вводит (ни на странице, ни в открытой модалке)
     if (a && ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName) && a.closest && (a.closest("#main-content") || a.closest("#modal-root"))) return;
     if (typeof render === "function") render();
+    if (typeof checkSplash === "function") checkSplash();
     const body = document.getElementById("cm-settings-body");
     if (body) body.innerHTML = renderCommunitySettingsBody();
   }
