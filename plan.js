@@ -14,14 +14,18 @@ const Plan = (function () {
       partTitle: "Название части (можно со временем)", itemTitle: "Название пункта", textLabel: "Подпись к тексту (например, Название или Объявления)", link: "Брать человека из графика",
       manual: "— вручную —", topicFrom: "Подтягивать название урока из графика", school: "Субботняя школа", save: "Сохранить", more: "Дополнительно люди (по одному в строке, «?» — пока не известно)",
       text: "Текст", from: "Подтягивается", empty: "пока никого", unknown: "?", fail: "Не сохранилось. Проверьте права и интернет.", today: "Сегодня",
-      sat: "Суббота", hint: "Нажмите на пункт, чтобы дописать людей или текст. Имена из графиков подставляются сами.", name: "ПЛАН СЛУЖЕНИЯ" },
+      sat: "Суббота", name: "ПЛАН СЛУЖЕНИЯ",
+      edit: "✏️ Редактировать", done: "✓ Готово", hint: "Нажмите на пункт, чтобы изменить. Долгое нажатие — перетащить. Порядок и названия пунктов общие для всех суббот.",
+      who: "Кто проводит (по одному в строке)", note: "Комментарий", inGraph: "По графику", more2: "Дополнительно", del: "Удалить пункт", sureItem: "Удалить пункт из плана всех суббот?", up: "↑ Часть выше", delPart: "Удалить часть", editPart: "✏️ Часть" },
     ua: { plan: "План", title: "План служіння", copy: "Скопіювати текст", copied: "План скопійовано", tpl: "Шаблон", back: "‹ До плану", tplTitle: "Шаблон плану",
       tplHint: "Тут збирається порядок служіння. Кожному пункту можна привʼязати рядок із графіка — тоді імʼя підтягнеться саме.",
       addPart: "＋ Частина", addItem: "＋ Пункт", reset: "Повернути стандартний шаблон", sureReset: "Повернути стандартний шаблон? Ваш шаблон буде замінено.", sureDel: "Видалити?",
       partTitle: "Назва частини (можна з часом)", itemTitle: "Назва пункту", textLabel: "Підпис до тексту (наприклад, Назва або Оголошення)", link: "Брати людину з графіка",
       manual: "— вручну —", topicFrom: "Підтягувати назву уроку з графіка", school: "Суботня школа", save: "Зберегти", more: "Додатково люди (по одному в рядку, «?» — поки невідомо)",
       text: "Текст", from: "Підтягується", empty: "поки нікого", unknown: "?", fail: "Не збереглося. Перевірте права та інтернет.", today: "Сьогодні",
-      sat: "Субота", hint: "Натисніть на пункт, щоб дописати людей або текст. Імена з графіків підставляються самі.", name: "ПЛАН СЛУЖІННЯ" },
+      sat: "Субота", name: "ПЛАН СЛУЖІННЯ",
+      edit: "✏️ Редагувати", done: "✓ Готово", hint: "Натисніть на пункт, щоб змінити. Довге натискання — перетягнути. Порядок і назви пунктів спільні для всіх субот.",
+      who: "Хто проводить (по одному в рядку)", note: "Коментар", inGraph: "За графіком", more2: "Додатково", del: "Видалити пункт", sureItem: "Видалити пункт із плану всіх субот?", up: "↑ Частину вище", delPart: "Видалити частину", editPart: "✏️ Частина" },
   };
   const tx = (k) => L[lang()][k];
   const locale = () => (lang() === "ua" ? "uk-UA" : "ru-RU");
@@ -47,7 +51,8 @@ const Plan = (function () {
     ];
   }
 
-  const S = { date: null, tpl: false };
+  const S = { date: null };
+  const editing = new Set(); // где сейчас включён карандаш
   let cloudTpl = null, cloudDays = {};
 
   /* ---------------- данные ---------------- */
@@ -131,42 +136,38 @@ const Plan = (function () {
   // что показывать в пункте на эту дату: люди (из графика + вручную) и текст
   function resolve(date, it) {
     const ov = itemOf(date, it.id), people = [];
-    if (it.link) { const p = linkedPerson(it.link, date); people.push({ n: p ? p.n : "?", linked: true }); }
+    // ov.r — имена вписаны вручную вместо имени из графика
+    if (it.link && !ov.r) { const p = linkedPerson(it.link, date); people.push({ n: p ? p.n : "?", linked: true }); }
     (Array.isArray(ov.p) ? ov.p : []).forEach((n) => people.push({ n, linked: false }));
     const text = ov.x || (it.tf === "topic" && typeof Duty !== "undefined" ? Duty.topicOf(date) : "");
     return { people, text };
   }
 
   /* ---------------- отрисовка плана ---------------- */
-  function itemRow(date, it, n) {
-    const v = resolve(date, it), ed = canEdit();
+  function itemRow(date, it, n, edit) {
+    const v = resolve(date, it);
     const inner = `<span class="pl-title">${n}. ${esc(it.title)}</span>
       ${v.people.map((p) => `<span class="pl-person${p.n === "?" ? " pl-q" : ""}">${esc(p.n)}</span>`).join("")}
       ${v.text ? `<span class="pl-text">${it.tl ? esc(it.tl) + ": " : ""}${esc(v.text).replace(/\n/g, "<br>")}</span>` : ""}`;
-    return ed ? `<button class="pl-item" data-action="pl-item" data-date="${date}" data-id="${esc(it.id)}">${inner}</button>` : `<div class="pl-item">${inner}</div>`;
+    return edit ? `<div class="pl-item pl-drag" role="button" data-drag="${esc(it.id)}" data-action="pl-item" data-date="${date}" data-id="${esc(it.id)}">${inner}</div>` : `<div class="pl-item">${inner}</div>`;
   }
 
-  function planView() {
-    const date = cur(), ed = canEdit();
-    return `
-      <div class="du-quarter card">
-        <button data-action="pl-week" data-d="-1" aria-label="‹">‹</button>
-        <b>${esc(fmt(date, { weekday: "long", day: "numeric", month: "long" }))}</b>
-        <button data-action="pl-week" data-d="1" aria-label="›">›</button>
-      </div>
-      <div class="row-buttons">
-        <button class="btn btn-ghost btn-sm" data-action="pl-copy">📋 ${tx("copy")}</button>
-        ${ed ? `<button class="btn btn-ghost btn-sm" data-action="pl-tpl">⚙️ ${tx("tpl")}</button>` : ""}
-      </div>
-      ${ed ? `<p class="hint-text">${tx("hint")}</p>` : ""}
-      ${tpl().map((part) => `<section class="card pl-part"><h3 class="pl-part-title">${esc(part.title)}</h3>
-        ${(part.items || []).map((it, i) => itemRow(date, it, i + 1)).join("")}</section>`).join("")}`;
-  }
-
-  // общий план на дату — для карточки события
-  function dayView(date) {
-    return tpl().map((part) => `<div class="pl-part"><h3 class="pl-part-title">${esc(part.title)}</h3>
-      ${(part.items || []).map((it, i) => itemRow(date, it, i + 1)).join("")}</div>`).join("");
+  // план на дату; scope — где он показан (вкладка или карточка), чтобы карандаш включался только там
+  function dayView(date, scope, partClass) {
+    const can = canEdit(), edit = can && editing.has(scope);
+    const parts = tpl().map((part) => `<section class="pl-part ${partClass || ""}" data-part="${esc(part.id)}"><h3 class="pl-part-title">${esc(part.title)}</h3>
+      ${(part.items || []).map((it, i) => itemRow(date, it, i + 1, edit)).join("")}
+      ${edit ? `<div class="pl-add row-buttons">
+        <button type="button" class="btn btn-ghost btn-sm" data-action="pl-item-add" data-date="${date}" data-part-id="${esc(part.id)}">${tx("addItem")}</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="pl-part-edit" data-part-id="${esc(part.id)}">${tx("editPart")}</button></div>` : ""}
+    </section>`).join("");
+    if (!can) return parts;
+    return `${edit ? `<p class="hint-text">${tx("hint")}</p>` : ""}
+      <div ${edit ? 'data-sortable="service"' : ""}>${parts}</div>
+      ${edit ? `<div class="row-buttons">
+        <button type="button" class="btn btn-ghost btn-sm" data-action="pl-part-add">${tx("addPart")}</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="pl-reset">${tx("reset")}</button></div>` : ""}
+      <button type="button" class="btn ${edit ? "btn-primary" : "btn-ghost"} btn-full pl-pencil" data-action="pl-edit" data-scope="${esc(scope)}">${tx(edit ? "done" : "edit")}</button>`;
   }
   // тот же план простым текстом — заготовка для своего плана
   function draft(date) {
@@ -176,69 +177,87 @@ const Plan = (function () {
     })).join("\n")).join("\n\n");
   }
 
-  /* ---------------- шаблон ---------------- */
-  function tplView() {
-    const parts = tpl();
-    const btn = (a, attrs, label, cls) => `<button class="${cls || "pl-mini"}" data-action="${a}" ${attrs}>${label}</button>`;
+  function planView() {
+    const date = cur();
     return `
-      <button class="btn btn-ghost btn-sm" data-action="pl-tpl-off">${tx("back")}</button>
-      <h2 class="section-title">${tx("tplTitle")}</h2>
-      <p class="hint-text">${tx("tplHint")}</p>
-      ${parts.map((part, pi) => `<section class="card pl-part">
-        <div class="pl-part-head"><h3 class="pl-part-title">${esc(part.title)}</h3>
-          <span class="pl-tools">${btn("pl-part-edit", `data-p="${pi}"`, "✏️")}${btn("pl-part-up", `data-p="${pi}"`, "↑")}${btn("pl-part-down", `data-p="${pi}"`, "↓")}${btn("pl-part-del", `data-p="${pi}"`, "🗑")}</span></div>
-        ${(part.items || []).map((it, ii) => `<div class="pl-trow">
-          <span class="pl-tname">${ii + 1}. ${esc(it.title)}${it.link ? `<small>🔗 ${esc(linkLabel(it.link))}</small>` : ""}</span>
-          <span class="pl-tools">${btn("pl-item-edit", `data-p="${pi}" data-i="${ii}"`, "✏️")}${btn("pl-item-up", `data-p="${pi}" data-i="${ii}"`, "↑")}${btn("pl-item-down", `data-p="${pi}" data-i="${ii}"`, "↓")}${btn("pl-item-del", `data-p="${pi}" data-i="${ii}"`, "🗑")}</span></div>`).join("")}
-        <button class="btn btn-ghost btn-sm" data-action="pl-item-add" data-p="${pi}">${tx("addItem")}</button>
-      </section>`).join("")}
-      <button class="btn btn-primary btn-full" data-action="pl-part-add">${tx("addPart")}</button>
-      <button class="btn btn-ghost btn-sm" data-action="pl-reset">${tx("reset")}</button>`;
+      <div class="du-quarter card">
+        <button data-action="pl-week" data-d="-1" aria-label="‹">‹</button>
+        <b>${esc(fmt(date, { weekday: "long", day: "numeric", month: "long" }))}</b>
+        <button data-action="pl-week" data-d="1" aria-label="›">›</button>
+      </div>
+      <div class="row-buttons">
+        <button class="btn btn-ghost btn-sm" data-action="pl-copy">📋 ${tx("copy")}</button>
+      </div>
+      ${dayView(date, "tab", "card")}`;
   }
 
-  function page() {
-    if (!visible()) return "";
-    return S.tpl && canEdit() ? tplView() : planView();
-  }
+  const page = () => (visible() ? planView() : "");
 
   /* ---------------- окна ---------------- */
-  function itemModal(date, id) {
-    const it = tpl().flatMap((p) => p.items || []).find((x) => x.id === id);
-    if (!it || !canEdit()) return;
-    const ov = itemOf(date, id), p = it.link ? linkedPerson(it.link, date) : null;
-    openModal(`
-      <h2 class="modal-title">${esc(it.title)}</h2>
-      <p class="modal-sub">${esc(fmt(date, { weekday: "long", day: "numeric", month: "long" }))}</p>
-      <div class="form-stack">
-        ${it.link ? `<p class="hint-text">${tx("from")}: ${esc(linkLabel(it.link))} → <b>${p ? esc(p.n) : tx("empty")}</b></p>` : ""}
-        <label>${tx("more")}<textarea class="input" id="pl-people" rows="4" maxlength="800">${esc((ov.p || []).join("\n"))}</textarea></label>
-        <label>${esc(it.tl || tx("text"))}<textarea class="input" id="pl-text" rows="3" maxlength="3000">${esc(ov.x || "")}</textarea></label>
-        <button class="btn btn-primary btn-full" data-action="pl-item-save" data-date="${date}" data-id="${esc(id)}">${tx("save")}</button>
-      </div>`);
-  }
-
-  function tplItemModal(pi, ii) {
-    const part = tpl()[pi];
-    if (!part) return;
-    const it = ii === "" || ii == null ? {} : (part.items || [])[ii] || {};
+  // id пустой — новый пункт в части partId
+  function itemModal(date, id, partId) {
+    const found = tpl().flatMap((p) => p.items || []).find((x) => x.id === id);
+    if ((id && !found) || !canEdit()) return;
+    const it = found || {}, ov = id ? itemOf(date, id) : {};
+    const p = it.link ? linkedPerson(it.link, date) : null;
+    const names = (p && !ov.r ? [p.n] : []).concat(Array.isArray(ov.p) ? ov.p : []);
+    const topic = it.tf === "topic" && typeof Duty !== "undefined" ? Duty.topicOf(date) : "";
     openModal(`
       <h2 class="modal-title">${esc(it.title || tx("addItem"))}</h2>
+      <p class="modal-sub">${esc(fmt(date, { weekday: "long", day: "numeric", month: "long" }))}</p>
       <div class="form-stack">
         <label>${tx("itemTitle")}<input class="input" id="pl-ititle" maxlength="120" value="${esc(it.title || "")}"></label>
-        <label>${tx("link")}<select class="input" id="pl-ilink">${linkOptions().map((o) => `<option value="${esc(o.v)}" ${o.v === (it.link || "") ? "selected" : ""}>${esc(o.l)}</option>`).join("")}</select></label>
-        <label>${tx("textLabel")}<input class="input" id="pl-itl" maxlength="40" value="${esc(it.tl || "")}"></label>
-        <label class="checkbox-row"><input type="checkbox" id="pl-itf" ${it.tf === "topic" ? "checked" : ""}> ${tx("topicFrom")}</label>
-        <button class="btn btn-primary btn-full" data-action="pl-item-tsave" data-p="${pi}" data-i="${ii == null ? "" : ii}">${tx("save")}</button>
+        <label>${tx("who")}<textarea class="input" id="pl-people" rows="3" maxlength="800">${esc(names.join("\n"))}</textarea></label>
+        ${it.link ? `<p class="hint-text">${tx("inGraph")}: <b>${p ? esc(p.n) : tx("empty")}</b></p>` : ""}
+        <label>${esc(it.tl || tx("note"))}<textarea class="input" id="pl-text" rows="3" maxlength="3000" placeholder="${esc(topic)}">${esc(ov.x || "")}</textarea></label>
+        <details><summary>${tx("more2")}</summary><div class="form-stack">
+          <label>${tx("link")}<select class="input" id="pl-ilink">${linkOptions().map((o) => `<option value="${esc(o.v)}" ${o.v === (it.link || "") ? "selected" : ""}>${esc(o.l)}</option>`).join("")}</select></label>
+          <label>${tx("textLabel")}<input class="input" id="pl-itl" maxlength="40" value="${esc(it.tl || "")}"></label>
+          <label class="checkbox-row"><input type="checkbox" id="pl-itf" ${it.tf === "topic" ? "checked" : ""}> ${tx("topicFrom")}</label>
+        </div></details>
+        <button class="btn btn-primary btn-full" data-action="pl-item-save" data-date="${date}" data-id="${esc(id || "")}" data-part-id="${esc(partId || "")}">${tx("save")}</button>
+        ${id ? `<button class="btn btn-ghost btn-full" data-action="pl-item-del" data-id="${esc(id)}">${tx("del")}</button>` : ""}
       </div>`);
   }
 
-  function partModal(pi) {
-    const part = pi === "" ? {} : tpl()[pi] || {};
+  function saveFromModal(date, id, partId) {
+    const val = (k) => document.getElementById(k).value;
+    const title = clean(val("pl-ititle"));
+    if (!title) return;
+    const a = JSON.parse(JSON.stringify(tpl()));
+    const part = a.find((p) => (id ? (p.items || []).some((x) => x.id === id) : p.id === partId));
+    if (!part) return;
+    part.items = part.items || [];
+    const item = id ? part.items.find((x) => x.id === id) : { id: uid() };
+    const before = JSON.stringify(item), oldLink = item.link || "";
+    const link = val("pl-ilink"), tl = clean(val("pl-itl"));
+    const old = id ? itemOf(date, id) : {};
+    const auto = oldLink ? (linkedPerson(oldLink, date) || {}).n : "";
+    let names = val("pl-people").split("\n").map(clean).filter(Boolean).slice(0, 10), replaced = false;
+    const x = cleanLong(val("pl-text"));
+    // имя из графика оставили первым — оно и дальше подтягивается; убрали или заменили — пишем вручную
+    if (auto && names[0] === auto) names = names.slice(1);
+    else if (link && link === oldLink) replaced = !!(names.length || (auto && !old.r) || old.r);
+    item.title = title;
+    if (link) item.link = link; else delete item.link;
+    if (tl) item.tl = tl; else delete item.tl;
+    if (document.getElementById("pl-itf").checked) item.tf = "topic"; else delete item.tf;
+    if (!id) part.items.push(item);
+    closeModal();
+    if (JSON.stringify(item) !== before) saveTpl(a);
+    const next = names.length || x || replaced ? { p: names, x, r: replaced } : null;
+    if (next || (id && (old.p || old.x || old.r))) saveItem(date, item.id, next);
+  }
+
+  function partModal(id) {
+    const i = tpl().findIndex((p) => p.id === id), part = i < 0 ? {} : tpl()[i];
     openModal(`
       <h2 class="modal-title">${esc(part.title || tx("addPart"))}</h2>
       <div class="form-stack">
         <label>${tx("partTitle")}<input class="input" id="pl-ptitle" maxlength="80" value="${esc(part.title || "")}"></label>
-        <button class="btn btn-primary btn-full" data-action="pl-part-save" data-p="${pi}">${tx("save")}</button>
+        <button class="btn btn-primary btn-full" data-action="pl-part-save" data-part-id="${esc(id || "")}">${tx("save")}</button>
+        ${i > 0 ? `<button class="btn btn-ghost btn-full" data-action="pl-part-up" data-part-id="${esc(id)}">${tx("up")}</button>` : ""}
+        ${i >= 0 ? `<button class="btn btn-ghost btn-full" data-action="pl-part-del" data-part-id="${esc(id)}">${tx("delPart")}</button>` : ""}
       </div>`);
   }
 
@@ -273,54 +292,49 @@ const Plan = (function () {
   }
 
   /* ---------------- события ---------------- */
-  const move = (arr, i, d) => { const j = i + d; if (j < 0 || j >= arr.length) return; const x = arr[i]; arr[i] = arr[j]; arr[j] = x; };
   document.addEventListener("click", (ev) => {
     const el = ev.target.closest('[data-action^="pl-"]');
     if (!el) return;
-    const { action, date, id, d } = el.dataset;
-    const pi = el.dataset.p === "" || el.dataset.p == null ? null : Number(el.dataset.p);
-    const ii = el.dataset.i === "" || el.dataset.i == null ? null : Number(el.dataset.i);
+    const { action, date, id, d, scope, partId } = el.dataset;
     const parts = () => JSON.parse(JSON.stringify(tpl()));
     if (action === "pl-week") { const x = toDate(cur()); x.setDate(x.getDate() + 7 * Number(d)); S.date = key(x); render(); }
     else if (action === "pl-copy") copy();
-    else if (action === "pl-tpl") { S.tpl = true; render(); }
-    else if (action === "pl-tpl-off") { S.tpl = false; render(); }
+    else if (action === "pl-edit") { if (editing.has(scope)) editing.delete(scope); else editing.add(scope); render(); }
     else if (action === "pl-item") itemModal(date, id);
-    else if (action === "pl-item-save") {
-      const p = document.getElementById("pl-people").value.split("\n").map(clean).filter(Boolean).slice(0, 10);
-      const x = cleanLong(document.getElementById("pl-text").value);
-      closeModal();
-      saveItem(date, id, p.length || x ? { p, x } : null);
+    else if (action === "pl-item-add") itemModal(date, "", partId);
+    else if (action === "pl-item-save") saveFromModal(date, id, partId);
+    else if (action === "pl-item-del") {
+      if (!window.confirm(tx("sureItem"))) return;
+      const a = parts(); a.forEach((p) => { p.items = (p.items || []).filter((x) => x.id !== id); });
+      closeModal(); saveTpl(a);
     }
     else if (action === "pl-part-add") partModal("");
-    else if (action === "pl-part-edit") partModal(pi);
+    else if (action === "pl-part-edit") partModal(partId);
     else if (action === "pl-part-save") {
       const title = clean(document.getElementById("pl-ptitle").value);
       if (!title) return;
-      const a = parts();
-      if (pi == null) a.push({ id: uid(), title, items: [] }); else a[pi].title = title;
+      const a = parts(), p = a.find((x) => x.id === partId);
+      if (p) p.title = title; else a.push({ id: uid(), title, items: [] });
       closeModal(); saveTpl(a);
     }
-    else if (action === "pl-part-up" || action === "pl-part-down") { const a = parts(); move(a, pi, action.endsWith("up") ? -1 : 1); saveTpl(a); }
-    else if (action === "pl-part-del") { if (window.confirm(tx("sureDel"))) { const a = parts(); a.splice(pi, 1); saveTpl(a); } }
-    else if (action === "pl-item-add") tplItemModal(pi, "");
-    else if (action === "pl-item-edit") tplItemModal(pi, ii);
-    else if (action === "pl-item-tsave") {
-      const title = clean(document.getElementById("pl-ititle").value);
-      if (!title) return;
-      const a = parts(), item = ii == null ? { id: uid() } : a[pi].items[ii];
-      item.title = title;
-      const link = document.getElementById("pl-ilink").value, tl = clean(document.getElementById("pl-itl").value);
-      if (link) item.link = link; else delete item.link;
-      if (tl) item.tl = tl; else delete item.tl;
-      if (document.getElementById("pl-itf").checked) item.tf = "topic"; else delete item.tf;
-      if (ii == null) { a[pi].items = a[pi].items || []; a[pi].items.push(item); }
-      closeModal(); saveTpl(a);
+    else if (action === "pl-part-up") {
+      const a = parts(), i = a.findIndex((x) => x.id === partId);
+      if (i > 0) { a.splice(i - 1, 0, a.splice(i, 1)[0]); closeModal(); saveTpl(a); }
     }
-    else if (action === "pl-item-up" || action === "pl-item-down") { const a = parts(); move(a[pi].items, ii, action.endsWith("up") ? -1 : 1); saveTpl(a); }
-    else if (action === "pl-item-del") { if (window.confirm(tx("sureDel"))) { const a = parts(); a[pi].items.splice(ii, 1); saveTpl(a); } }
+    else if (action === "pl-part-del") {
+      if (window.confirm(tx("sureDel"))) { const a = parts().filter((x) => x.id !== partId); closeModal(); saveTpl(a); }
+    }
     else if (action === "pl-reset") { if (window.confirm(tx("sureReset"))) saveTpl(defaultTpl()); }
   });
+  document.addEventListener("plansort", (ev) => {
+    if (ev.target.dataset.sortable !== "service") return;
+    const all = {};
+    tpl().forEach((p) => (p.items || []).forEach((it) => { all[it.id] = it; }));
+    saveTpl(tpl().map((p) => {
+      const o = ev.detail.find((x) => x.part === p.id);
+      return o ? Object.assign({}, p, { items: o.ids.map((i) => all[i]).filter(Boolean) }) : p;
+    }));
+  });
 
-  return { page, watch, clear, dayView, draft, label: () => tx("plan"), toText: () => toText(cur()) };
+  return { page, watch, clear, dayView, draft, canEdit, editing: (scope) => editing.has(scope), label: () => tx("plan"), toText: () => toText(cur()) };
 })();

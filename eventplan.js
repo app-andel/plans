@@ -9,11 +9,13 @@ const EventPlan = (function () {
     ru: { plan: "План", add: "＋ Добавить план", edit: "✏️ Изменить план", kind: "Какой план", service: "Общий план служения (имена из графиков)", own: "Свой план",
       text: "Пункты — по одному в строке", hint: "Строка с # — название части. Кто ведёт — после тире: Проповедь — Иван", ph: "# Первая часть\nПриветствие — Иван\nПесня",
       prev: "Взять прошлый план этого события", base: "Заполнить из общего плана", save: "Сохранить", del: "Удалить план", sure: "Удалить план?", need: "Напишите хотя бы один пункт",
-      saved: "Сохранено", fail: "Не сохранилось. Проверьте права и интернет." },
+      saved: "Сохранено", fail: "Не сохранилось. Проверьте права и интернет.",
+      pencil: "✏️ Редактировать", done: "✓ Готово", drag: "Нажмите на пункт, чтобы изменить. Долгое нажатие — перетащить.", title: "Название пункта", who: "Кто проводит / комментарий", item: "＋ Пункт", delItem: "Удалить пункт", whole: "⚙️ Вид плана и весь текст" },
     ua: { plan: "План", add: "＋ Додати план", edit: "✏️ Змінити план", kind: "Який план", service: "Загальний план служіння (імена з графіків)", own: "Свій план",
       text: "Пункти — по одному в рядку", hint: "Рядок із # — назва частини. Хто веде — після тире: Проповідь — Іван", ph: "# Перша частина\nПривітання — Іван\nПісня",
       prev: "Взяти минулий план цієї події", base: "Заповнити із загального плану", save: "Зберегти", del: "Видалити план", sure: "Видалити план?", need: "Напишіть хоча б один пункт",
-      saved: "Збережено", fail: "Не збереглося. Перевірте права та інтернет." },
+      saved: "Збережено", fail: "Не збереглося. Перевірте права та інтернет.",
+      pencil: "✏️ Редагувати", done: "✓ Готово", drag: "Натисніть на пункт, щоб змінити. Довге натискання — перетягнути.", title: "Назва пункту", who: "Хто проводить / коментар", item: "＋ Пункт", delItem: "Видалити пункт", whole: "⚙️ Вид плану та весь текст" },
   };
   const tx = (k) => L[lang()][k];
   const esc = (s) => escapeHtml(String(s == null ? "" : s));
@@ -21,7 +23,7 @@ const EventPlan = (function () {
   const LEADERS = ["leader", "secretary", "admin", "owner", "pastor", "presbyter"];
 
   let cloud = {}, unsub = null, current = null;
-  const opened = new Set(), targets = {};
+  const opened = new Set(), editing = new Set(), targets = {};
 
   const col = () => firebase.firestore().collection(`communities/${Cloud.S.community.id}/eventPlans`);
   const plans = () => { if (cloudOn()) return cloud; const d = Data.get(); d.eventPlans = d.eventPlans || {}; return d.eventPlans; };
@@ -63,7 +65,7 @@ const EventPlan = (function () {
 
   const has = (x) => !!plans()[x.key];
 
-  function textHtml(text) {
+  function parse(text) {
     const parts = [];
     String(text || "").split("\n").map((s) => s.trim()).filter(Boolean).forEach((line) => {
       if (line[0] === "#") parts.push({ title: line.replace(/^#+\s*/, ""), items: [] });
@@ -72,11 +74,20 @@ const EventPlan = (function () {
         parts[parts.length - 1].items.push(line);
       }
     });
-    return parts.map((p) => `<div class="pl-part">${p.title ? `<h3 class="pl-part-title">${esc(p.title)}</h3>` : ""}
+    return parts;
+  }
+  const serialize = (parts) => parts.map((p) => (p.title ? ["# " + p.title] : []).concat(p.items).join("\n")).join("\n\n").trim();
+  const split = (line) => { const m = line.split(/\s+[—–-]\s+/); return { title: m[0], who: m.slice(1).join(" — ") }; };
+
+  function textHtml(x, text, edit) {
+    const attr = `data-key="${esc(x.key)}"`;
+    return parse(text).map((p, pi) => `<div class="pl-part" data-part="${pi}">${p.title ? `<h3 class="pl-part-title">${esc(p.title)}</h3>` : ""}
       ${p.items.map((line, i) => {
-        const m = line.split(/\s+[—–-]\s+/);
-        return `<div class="pl-item"><span class="pl-title">${i + 1}. ${esc(m[0])}</span>${m.length > 1 ? `<span class="pl-person">${esc(m.slice(1).join(" — "))}</span>` : ""}</div>`;
-      }).join("")}</div>`).join("");
+        const m = split(line);
+        const tap = edit ? ` pl-drag" role="button" data-drag="${pi}:${i}" data-ep="item" ${attr} data-at="${pi}:${i}` : "";
+        return `<div class="pl-item${tap}"><span class="pl-title">${i + 1}. ${esc(m.title)}</span>${m.who ? `<span class="pl-person">${esc(m.who)}</span>` : ""}</div>`;
+      }).join("")}
+      ${edit ? `<div class="pl-add row-buttons"><button type="button" class="btn btn-ghost btn-sm" data-ep="item" ${attr} data-at="${pi}:">${tx("item")}</button></div>` : ""}</div>`).join("");
   }
 
   // кнопка «План» и раскрывающийся блок внутри карточки
@@ -84,13 +95,52 @@ const EventPlan = (function () {
     const p = plans()[x.key], ed = canEdit(x), attr = `data-key="${esc(x.key)}"`;
     if (!p) return ed ? `<button type="button" class="ep-toggle" data-ep="edit" ${attr}>${tx("add")}</button>` : "";
     const open = opened.has(x.key);
-    const body = p.kind === "service" ? (typeof Plan !== "undefined" ? Plan.dayView(x.date) : "") : textHtml(p.text);
+    const whole = `<button type="button" class="btn btn-ghost btn-sm" data-ep="edit" ${attr}>${tx("whole")}</button>`;
+    let body = "";
+    if (p.kind === "service") {
+      if (typeof Plan !== "undefined") {
+        body = Plan.dayView(x.date, x.key);
+        if (ed && (Plan.editing(x.key) || !Plan.canEdit())) body += whole;
+      }
+    } else {
+      const edit = ed && editing.has(x.key);
+      body = `${edit ? `<p class="hint-text">${tx("drag")}</p>` : ""}
+        <div ${edit ? `data-sortable="own" ${attr}` : ""}>${textHtml(x, p.text, edit)}</div>
+        ${edit ? whole : ""}
+        ${ed ? `<button type="button" class="btn ${edit ? "btn-primary" : "btn-ghost"} btn-full pl-pencil" data-ep="mode" ${attr}>${tx(edit ? "done" : "pencil")}</button>` : ""}`;
+    }
     return `
       <button type="button" class="ep-toggle" data-ep="toggle" ${attr} aria-expanded="${open}">📋 ${tx("plan")} <span class="ep-arrow">▾</span></button>
-      <div class="ep-body"${open ? "" : " hidden"}>${body}
-        ${ed ? `<button type="button" class="btn btn-ghost btn-sm" data-ep="edit" ${attr}>${tx("edit")}</button>` : ""}
-      </div>`;
+      <div class="ep-body"${open ? "" : " hidden"}>${body}</div>`;
   }
+
+  function itemEditor(x, at) {
+    const p = plans()[x.key];
+    if (!p || !canEdit(x)) return;
+    current = x;
+    const [pi, i] = at.split(":");
+    const m = split(i === "" ? "" : (parse(p.text)[pi] || { items: [] }).items[i] || "");
+    openModal(`
+      <h2 class="modal-title">${esc(m.title || tx("item"))}</h2>
+      <div class="form-stack">
+        <label>${tx("title")}<input class="input" id="ep-ititle" maxlength="200" value="${esc(m.title)}"></label>
+        <label>${tx("who")}<textarea class="input" id="ep-iwho" rows="3" maxlength="500">${esc(m.who)}</textarea></label>
+        <button class="btn btn-primary btn-full" data-ep="item-save" data-key="${esc(x.key)}" data-at="${esc(at)}">${tx("save")}</button>
+        ${i === "" ? "" : `<button class="btn btn-ghost btn-full" data-ep="item-del" data-key="${esc(x.key)}" data-at="${esc(at)}">${tx("delItem")}</button>`}
+      </div>`);
+  }
+
+  // изменить пункты своего плана и сохранить
+  function change(x, fn) {
+    const p = plans()[x.key];
+    if (!p || !canEdit(x)) return;
+    const parts = parse(p.text);
+    fn(parts);
+    const text = clean(serialize(parts));
+    if (!text) { toast(tx("need")); return; }
+    store(x, Object.assign({}, p, { text, updated: Date.now() }));
+  }
+
   // чтобы нажатие по всей карточке тоже раскрывало план
   const tapAttrs = (x) => (has(x) ? `data-ep="toggle" data-key="${esc(x.key)}"` : "");
 
@@ -157,6 +207,19 @@ const EventPlan = (function () {
       if (b) b.setAttribute("aria-expanded", String(!body.hidden));
     }
     else if (action === "edit") editor(x);
+    else if (action === "mode") { if (editing.has(x.key)) editing.delete(x.key); else editing.add(x.key); render(); }
+    else if (action === "item") itemEditor(x, el.dataset.at);
+    else if (action === "item-save") {
+      const one = (id) => clean(document.getElementById(id).value).replace(/\s*\n\s*/g, ", ");
+      const title = one("ep-ititle").replace(/^#+\s*/, ""), who = one("ep-iwho");
+      if (!title) { toast(tx("need")); return; }
+      const [pi, i] = el.dataset.at.split(":");
+      change(x, (parts) => { const line = title + (who ? " — " + who : ""); if (i === "") parts[pi].items.push(line); else parts[pi].items[i] = line; });
+    }
+    else if (action === "item-del") {
+      const [pi, i] = el.dataset.at.split(":");
+      if (window.confirm(tx("delItem") + "?")) change(x, (parts) => parts[pi].items.splice(i, 1));
+    }
     else if (action === "prev") { const p = previous(x); if (p) document.getElementById("ep-text").value = p.text || ""; }
     else if (action === "base") document.getElementById("ep-text").value = Plan.draft(x.date);
     else if (action === "del") { if (window.confirm(tx("sure"))) store(x, null); }
@@ -166,6 +229,15 @@ const EventPlan = (function () {
       if (kind === "own" && !text) { toast(tx("need")); return; }
       store(x, { kind, text, eventId: x.eventId, date: x.date, visibility: x.visibility, dept: x.dept, updated: Date.now() });
     }
+  });
+
+  document.addEventListener("plansort", (ev) => {
+    const box = ev.target, x = targets[box.dataset.key];
+    if (box.dataset.sortable !== "own" || !x) return;
+    change(x, (parts) => {
+      const lines = parts.map((p) => p.items.slice());
+      ev.detail.forEach((o) => { parts[o.part].items = o.ids.map((id) => { const [pi, i] = id.split(":"); return lines[pi][i]; }); });
+    });
   });
 
   return { watch, clear, target, fromEvent, block, has, tapAttrs };

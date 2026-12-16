@@ -1430,3 +1430,9 @@ button.pl-item:active { background: rgba(0,0,0,.04); }
 .hero-card > .ep-body { margin-top: 0; }
 .ep-body .pl-part { padding: 8px 0 0; }
 #ep-own[hidden] { display: none; }
+
+/* редактирование плана: перетаскивание пунктов */
+.pl-drag { position: relative; padding-right: 30px; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.pl-drag::after { content: "≡"; position: absolute; right: 6px; top: 8px; font-size: 20px; color: #9aa0b5; }
+.pl-drag.pl-dragging { background: #eef0fb; box-shadow: 0 6px 18px rgba(30,40,90,.22); border-radius: 12px; padding-left: 10px; z-index: 2; }
+.pl-pencil { margin-top: 12px; }
