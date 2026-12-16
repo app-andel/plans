@@ -2156,3 +2156,24 @@ window.addEventListener("click", (e) => {
   const c = e.target.closest && e.target.closest(".photo-cover:not(.photo-add)");
   if (c) { e.stopImmediatePropagation(); e.preventDefault(); }
 }, true);
+
+/* Подсказки .tip («нажмите…», «листайте…»): видны 6 секунд после первого показа и исчезают.
+   Повторно появятся только после нового запуска приложения. */
+(function () {
+  const SHOW_MS = 6000, seen = new Map();
+  function handle() {
+    document.querySelectorAll(".tip:not([data-tip])").forEach((el) => {
+      el.dataset.tip = "1";
+      const key = el.textContent;
+      if (!seen.has(key)) seen.set(key, Date.now());
+      const left = SHOW_MS - (Date.now() - seen.get(key));
+      if (left <= 0) return el.remove();
+      setTimeout(() => {
+        el.classList.add("tip-out");
+        setTimeout(() => el.remove(), 500);
+      }, left);
+    });
+  }
+  new MutationObserver(handle).observe(document.body, { childList: true, subtree: true });
+  handle();
+})();

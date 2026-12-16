@@ -112,7 +112,7 @@ const EventPlan = (function () {
       }
     } else {
       const edit = ed && editing.has(x.key);
-      body = `${edit ? `<p class="hint-text">${tx("drag")}</p>` : ""}
+      body = `${edit ? `<p class="hint-text tip">${tx("drag")}</p>` : ""}
         <div ${edit ? `data-sortable="own" ${attr}` : ""}>${textHtml(x, p.text, edit)}</div>
         ${edit ? `<div class="row-buttons"><button type="button" class="btn btn-ghost btn-sm" data-ep="part" ${attr} data-at="new">${tx("addPart")}</button></div>` : ""}
         ${edit ? whole : ""}

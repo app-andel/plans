@@ -1518,3 +1518,10 @@ body.pl-sorting .main-content * { -webkit-backdrop-filter: none !important; back
 .subtab-switch { flex-wrap: wrap; }
 .subtab-switch .switch-btn { flex: 1 1 30%; }
 .app-header:has(.view-pill) .app-title { font-size: 16px; }
+
+/* временные подсказки: тёмный читаемый текст, плавно исчезают */
+body .hint-text.tip, body.has-bg #main-content .hint-text.tip {
+  color: var(--ink); text-shadow: none; background: var(--glass-strong);
+  padding: 10px 14px; border-radius: var(--r-sm); transition: opacity .45s ease;
+}
+body .hint-text.tip.tip-out, body.has-bg #main-content .hint-text.tip.tip-out { opacity: 0; }

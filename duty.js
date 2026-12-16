@@ -205,7 +205,7 @@ const Duty = (function () {
     const past = list.filter((k) => k < today()), future = list.filter((k) => k >= today());
     if (S.open === null && future[0]) S.open = future[0];
     const pastOpen = S.past || !future.length;
-    return `${canEdit() ? `<p class="hint-text">${tx("edit")}</p>` : ""}
+    return `${canEdit() ? `<p class="hint-text tip">${tx("edit")}</p>` : ""}
       ${past.length && future.length ? `<button class="btn btn-ghost btn-sm du-past" data-action="du-past">${pastOpen ? "▴" : "▾"} ${tx("past")} (${past.length})</button>` : ""}
       <div class="stack">${(pastOpen ? past : []).concat(future).map((k) => dayCard(k, S.open === k)).join("")}</div>`;
   }
@@ -224,7 +224,7 @@ const Duty = (function () {
             return `<td class="${isMe(p) ? "du-me" : ""}${hl ? " du-hl" : ""}"><button ${act}>${p ? two(p.n) : "<b class='du-none'>—</b>"}</button></td>`;
           }).join("")}</tr>`;
       }).join("")}</tbody></table></div>
-      <p class="hint-text">${tx("tableHint")}${canEdit() ? "" : " " + tx("tapName")}</p>`;
+      <p class="hint-text tip">${tx("tableHint")}${canEdit() ? "" : " " + tx("tapName")}</p>`;
   }
 
   // что именно ушло в календарь телефона — чтобы заметить изменения

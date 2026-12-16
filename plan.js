@@ -165,7 +165,7 @@ const Plan = (function () {
         <button type="button" class="btn btn-ghost btn-sm" data-action="pl-part-edit" data-part-id="${esc(part.id)}">${tx("editPart")}</button></div>` : ""}
     </section>`).join("");
     if (!can) return parts;
-    return `${edit ? `<p class="hint-text">${tx("hint")}</p>` : ""}
+    return `${edit ? `<p class="hint-text tip">${tx("hint")}</p>` : ""}
       <div ${edit ? 'data-sortable="service"' : ""}>${parts}</div>
       ${edit ? `<div class="row-buttons">
         <button type="button" class="btn btn-ghost btn-sm" data-action="pl-part-add">${tx("addPart")}</button>

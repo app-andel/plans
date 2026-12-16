@@ -219,7 +219,7 @@ const Roster = (function () {
         <button data-action="rs-month" data-d="-1" aria-label="‹">‹</button><b>${esc(monthLabel())}</b><button data-action="rs-month" data-d="1" aria-label="›">›</button>
       </div>
       ${ed ? `<button class="btn btn-primary btn-full" data-action="rs-add" data-dept="${esc(deptId)}">${tx("addDay")}</button>` : ""}
-      <p class="hint-text">${tx(ed ? "hint" : "viewHint")}</p>
+      <p class="hint-text tip">${tx(ed ? "hint" : "viewHint")}</p>
       ${list.length ? `<div class="stack">${list.map((k) => dayCard(deptId, k, S.open[deptId] === k)).join("")}</div>`
         : `<div class="card du-empty"><p class="empty-note">${tx("empty")}</p></div>`}`;
   }
