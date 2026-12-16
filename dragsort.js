@@ -11,54 +11,79 @@
     const box = el && el.closest("[data-sortable]");
     if (!box) return;
     cancel();
-    st = { el, box, x, y, cy: y, on: false, moved: false, before: order(box) };
-    st.timer = setTimeout(() => {
-      if (!st || !st.el.isConnected) return;
-      st.on = true;
-      st.el.classList.add("pl-dragging");
-      if (navigator.vibrate) navigator.vibrate(30);
-      st.scroll = setInterval(autoScroll, 16);
-    }, 350);
+    st = { el, box, x, y, cx: x, cy: y, on: false, lock: 0, before: order(box) };
+    st.timer = setTimeout(lift, 260);
+  }
+  // «поднимаем» пункт: за пальцем летит его копия, а на месте остаётся пустое окошко
+  function lift() {
+    if (!st || !st.el.isConnected) return;
+    const r = st.el.getBoundingClientRect(), g = st.el.cloneNode(true);
+    ["data-drag", "data-action", "data-ep", "role"].forEach((a) => g.removeAttribute(a));
+    g.classList.add("pl-ghost");
+    g.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px`;
+    document.body.appendChild(g);
+    document.body.classList.add("pl-sorting"); // на время переноса отключаем размытие стекла — оно тормозит
+    st.el.classList.add("pl-gap");
+    st.ghost = g; st.on = true;
+    if (navigator.vibrate) navigator.vibrate(30);
+    st.frame = requestAnimationFrame(tick);
+  }
+  // всё движение — один раз за кадр экрана
+  function tick() {
+    if (!st || !st.on) return;
+    if (!st.el.isConnected) { cancel(); return; }
+    st.ghost.style.transform = `translate3d(0, ${st.cy - st.y}px, 0)`;
+    const step = st.cy < 130 ? -(130 - st.cy) / 9 : st.cy > window.innerHeight - 130 ? (st.cy - window.innerHeight + 130) / 9 : 0;
+    if (step) window.scrollBy(0, Math.max(-14, Math.min(14, step)));
+    if (performance.now() > st.lock) place(st.cx, st.cy);
+    st.frame = requestAnimationFrame(tick);
   }
   const order = (box) => Array.from(box.querySelectorAll("[data-part]")).map((p) => ({
     part: p.dataset.part, ids: Array.from(p.querySelectorAll("[data-drag]")).map((i) => i.dataset.drag),
   }));
 
+  function shift(insert) {
+    const items = Array.from(st.box.querySelectorAll("[data-drag]")).filter((n) => n !== st.el);
+    const was = items.map((n) => n.getBoundingClientRect().top);
+    insert();
+    const moved = items.map((n, i) => [n, was[i] - n.getBoundingClientRect().top]).filter((m) => m[1]);
+    moved.forEach(([n, dy]) => { if (n.animate) n.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 140, easing: "ease-out" }); });
+    st.lock = performance.now() + 150;
+  }
   function place(x, y) {
     const hit = document.elementFromPoint(x, y);
     if (!hit || !st.box.contains(hit)) return;
     const over = hit.closest("[data-drag]");
-    if (over && over !== st.el) {
-      const r = over.getBoundingClientRect();
-      over.parentNode.insertBefore(st.el, y < r.top + r.height / 2 ? over : over.nextSibling);
+    if (over) {
+      if (over === st.el) return;
+      const r = over.getBoundingClientRect(), before = y < r.top + r.height / 2;
+      const ref = before ? over : over.nextElementSibling;
+      if (ref === st.el || (ref === st.el.nextElementSibling && over.parentNode === st.el.parentNode)) return;
+      shift(() => over.parentNode.insertBefore(st.el, ref));
       return;
     }
     // часть без пунктов: кладём перед кнопкой «добавить»
     const part = hit.closest("[data-part]");
-    if (part && !part.querySelector("[data-drag]")) part.insertBefore(st.el, part.querySelector(".pl-add"));
-  }
-  function autoScroll() {
-    if (!st || !st.on) return;
-    const step = st.cy < 130 ? -9 : st.cy > window.innerHeight - 130 ? 9 : 0;
-    if (step) { window.scrollBy(0, step); place(st.x, st.cy); }
+    if (part && !part.querySelector("[data-drag]")) shift(() => part.insertBefore(st.el, part.querySelector(".pl-add")));
   }
   function move(x, y, ev) {
     if (!st) return;
     if (!st.on) { if (Math.abs(x - st.x) > 10 || Math.abs(y - st.y) > 10) cancel(); return; }
     if (ev.cancelable) ev.preventDefault();
-    if (!st.el.isConnected) { cancel(); return; }
-    st.x = x; st.cy = y;
-    place(x, y);
+    st.cx = x; st.cy = y; // сама отрисовка — в tick()
   }
   function cancel() {
     if (!st) return;
-    clearTimeout(st.timer); clearInterval(st.scroll);
-    st.el.classList.remove("pl-dragging");
+    clearTimeout(st.timer); cancelAnimationFrame(st.frame);
+    if (st.ghost) st.ghost.remove();
+    document.body.classList.remove("pl-sorting");
+    st.el.classList.remove("pl-gap");
     st = null;
   }
   function end(ev) {
     if (!st) return;
     const s = st;
+    if (s.on && s.el.isConnected) place(s.cx, s.cy);
     cancel();
     if (!s.on) return;
     // после долгого нажатия не открываем окно пункта

@@ -1434,5 +1434,8 @@ button.pl-item:active { background: rgba(0,0,0,.04); }
 /* редактирование плана: перетаскивание пунктов */
 .pl-drag { position: relative; padding-right: 30px; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .pl-drag::after { content: "≡"; position: absolute; right: 6px; top: 8px; font-size: 20px; color: #9aa0b5; }
-.pl-drag.pl-dragging { background: #eef0fb; box-shadow: 0 6px 18px rgba(30,40,90,.22); border-radius: 12px; padding-left: 10px; z-index: 2; }
+.pl-drag.pl-gap { background: #eef0fb; border-radius: 12px; }
+.pl-gap > *, .pl-gap::after { visibility: hidden; }
+.pl-item.pl-ghost { position: fixed; z-index: 9000; margin: 0; box-sizing: border-box; padding-left: 10px; background: #fff; color: #1f2433; border: 0; border-radius: 12px; box-shadow: 0 8px 22px rgba(30,40,90,.28); pointer-events: none; will-change: transform; }
+body.pl-sorting .main-content * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .pl-pencil { margin-top: 12px; }
