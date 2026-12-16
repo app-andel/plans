@@ -11,13 +11,13 @@ const EventPlan = (function () {
       prev: "Взять прошлый план этого события", saved: "Сохранённые планы (по названию и дате)", pick: "— выбрать план —", sureFill: "Заменить текст выбранным планом?", base: "Заполнить из общего плана", save: "Сохранить", del: "Удалить план", sure: "Удалить план?", need: "Напишите хотя бы один пункт",
       saved: "Сохранено", fail: "Не сохранилось. Проверьте права и интернет.",
       pencil: "✏️ Редактировать", done: "✓ Готово", drag: "Нажмите на пункт, чтобы изменить. Долгое нажатие — перетащить.", title: "Название пункта", who: "Кто проводит", note: "Комментарий", item: "＋ Пункт", delItem: "Удалить пункт", whole: "⚙️ Вид плана и весь текст",
-      firstPart: "Первая часть", addPart: "＋ Часть", editPart: "✏️ Часть", partTitle: "Название части (например, Первая часть 10:00)", noTitle: "без названия", up: "↑ Часть выше", delPart: "Удалить часть", sureDel: "Удалить часть вместе с пунктами?" },
+      firstPart: "Первая часть", ownNew: "✏️ Свой план — с нуля", copyBase: "📋 Свой план из общего шаблона (можно править)", savedHead: "Сохранённые планы", addPart: "＋ Часть", editPart: "✏️ Часть", partTitle: "Название части (например, Первая часть 10:00)", noTitle: "без названия", up: "↑ Часть выше", delPart: "Удалить часть", sureDel: "Удалить часть вместе с пунктами?" },
     ua: { plan: "План", add: "＋ Додати план", edit: "✏️ Змінити план", kind: "Який план", service: "Загальний план служіння (імена з графіків)", own: "Свій план",
       text: "Пункти — по одному в рядку", hint: "Рядок із # — назва частини. Хто веде — після тире, коментар — після «|»: Проповідь — Іван | Тема: віра", ph: "# Перша частина\nПривітання — Іван\nПісня",
       prev: "Взяти минулий план цієї події", saved: "Збережені плани (за назвою та датою)", pick: "— обрати план —", sureFill: "Замінити текст обраним планом?", base: "Заповнити із загального плану", save: "Зберегти", del: "Видалити план", sure: "Видалити план?", need: "Напишіть хоча б один пункт",
       saved: "Збережено", fail: "Не збереглося. Перевірте права та інтернет.",
       pencil: "✏️ Редагувати", done: "✓ Готово", drag: "Натисніть на пункт, щоб змінити. Довге натискання — перетягнути.", title: "Назва пункту", who: "Хто проводить", note: "Коментар", item: "＋ Пункт", delItem: "Видалити пункт", whole: "⚙️ Вид плану та весь текст",
-      firstPart: "Перша частина", addPart: "＋ Частина", editPart: "✏️ Частина", partTitle: "Назва частини (наприклад, Перша частина 10:00)", noTitle: "без назви", up: "↑ Частину вище", delPart: "Видалити частину", sureDel: "Видалити частину разом з пунктами?" },
+      firstPart: "Перша частина", ownNew: "✏️ Свій план — з нуля", copyBase: "📋 Свій план із загального шаблону (можна правити)", savedHead: "Збережені плани", addPart: "＋ Частина", editPart: "✏️ Частина", partTitle: "Назва частини (наприклад, Перша частина 10:00)", noTitle: "без назви", up: "↑ Частину вище", delPart: "Видалити частину", sureDel: "Видалити частину разом з пунктами?" },
   };
   const tx = (k) => L[lang()][k];
   const esc = (s) => escapeHtml(String(s == null ? "" : s));
@@ -187,8 +187,38 @@ const EventPlan = (function () {
       `<option value="${esc(p.eventId + "_" + p.date)}">${esc(t)} · ${p.date && p.date !== "0000-00-00" ? esc(formatDateHuman(p.date)) : "—"}</option>`).join("")}</optgroup>`).join("");
   }
 
+  // создать план и сразу включить правку; first — открыть окно первого пункта
+  function create(x, kind, text, first) {
+    const doc = { kind, text, title: x.title, eventId: x.eventId, date: x.date, visibility: x.visibility, dept: x.dept, updated: Date.now() };
+    store(x, doc).then((ok) => {
+      if (!ok || kind !== "own") return;
+      editing.add(x.key); render();
+      if (first) setTimeout(() => itemEditor(x, "0:"), 80);
+    });
+  }
+
+  // «Додати план»: сначала выбор — общий, свой с нуля или один из сохранённых
+  function chooser(x) {
+    current = x;
+    const attr = `data-key="${esc(x.key)}"`;
+    const saved = Object.values(plans()).filter((p) => p.kind === "own" && p.text && p.eventId && !(p.eventId === x.eventId && p.date === x.date))
+      .sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 30);
+    const dated = x.date !== "0000-00-00";
+    openModal(`
+      <h2 class="modal-title">${esc(x.title)}</h2>
+      <p class="modal-sub">${dated ? esc(formatDateHuman(x.date)) : ""}</p>
+      <div class="form-stack">
+        ${dated ? `<button type="button" class="btn btn-ghost btn-full" data-ep="new-service" ${attr}>${tx("service")}</button>` : ""}
+        <button type="button" class="btn btn-primary btn-full" data-ep="new-own" ${attr}>${tx("ownNew")}</button>
+        ${dated ? `<button type="button" class="btn btn-ghost btn-full" data-ep="new-base" ${attr}>${tx("copyBase")}</button>` : ""}
+        ${saved.length ? `<p class="section-subtitle">${tx("savedHead")}</p>${saved.map((p) =>
+          `<button type="button" class="btn btn-ghost btn-full" data-ep="new-saved" ${attr} data-src="${esc(p.eventId + "_" + p.date)}">${esc(p.title || p.eventId)} · ${p.date && p.date !== "0000-00-00" ? esc(formatDateHuman(p.date)) : "—"}</button>`).join("")}` : ""}
+      </div>`);
+  }
+
   function editor(x) {
     if (!canEdit(x)) return;
+    if (!plans()[x.key]) { chooser(x); return; }
     current = x;
     const p = plans()[x.key];
     const saturday = x.date !== "0000-00-00" && new Date(x.date + "T12:00:00").getDay() === 6;
@@ -255,6 +285,13 @@ const EventPlan = (function () {
       if (b) b.setAttribute("aria-expanded", String(nowOpen));
     }
     else if (action === "edit") editor(x);
+    else if (action === "new-service") create(x, "service", "", false);
+    else if (action === "new-own") create(x, "own", "# " + tx("firstPart"), true);
+    else if (action === "new-base") create(x, "own", Plan.draft(x.date) || "# " + tx("firstPart"), false);
+    else if (action === "new-saved") {
+      const p = Object.values(plans()).find((q) => q.eventId + "_" + q.date === el.dataset.src);
+      if (p) create(x, "own", p.text, false);
+    }
     else if (action === "mode") { if (editing.has(x.key)) editing.delete(x.key); else editing.add(x.key); render(); }
     else if (action === "item") itemEditor(x, el.dataset.at);
     else if (action === "part") partEditor(x, el.dataset.at);
