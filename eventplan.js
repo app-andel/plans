@@ -40,6 +40,7 @@ const EventPlan = (function () {
       s.docs.forEach((d) => { cloud[d.id] = d.data(); });
       const a = document.activeElement;
       if (a && ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName)) return;
+      if (window.PlanDrag && window.PlanDrag.active()) return;
       render();
     }, (e) => console.warn("eventPlans", e));
   }
@@ -93,7 +94,7 @@ const EventPlan = (function () {
   // кнопка «План» и раскрывающийся блок внутри карточки
   function block(x) {
     const p = plans()[x.key], ed = canEdit(x), attr = `data-key="${esc(x.key)}"`;
-    if (!p) return ed ? `<button type="button" class="ep-toggle" data-ep="edit" ${attr}>${tx("add")}</button>` : "";
+    if (!p) return ed ? `<button type="button" class="ep-toggle ep-add" data-ep="edit" ${attr}><span class="ep-label">${tx("add")}</span></button>` : "";
     const open = opened.has(x.key);
     const whole = `<button type="button" class="btn btn-ghost btn-sm" data-ep="edit" ${attr}>${tx("whole")}</button>`;
     let body = "";
@@ -109,9 +110,10 @@ const EventPlan = (function () {
         ${edit ? whole : ""}
         ${ed ? `<button type="button" class="btn ${edit ? "btn-primary" : "btn-ghost"} btn-full pl-pencil" data-ep="mode" ${attr}>${tx(edit ? "done" : "pencil")}</button>` : ""}`;
     }
+    const chevron = `<svg class="ep-arrow" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     return `
-      <button type="button" class="ep-toggle" data-ep="toggle" ${attr} aria-expanded="${open}">📋 ${tx("plan")} <span class="ep-arrow">▾</span></button>
-      <div class="ep-body"${open ? "" : " hidden"}>${body}</div>`;
+      <button type="button" class="ep-toggle" data-ep="toggle" ${attr} aria-expanded="${open}"><span class="ep-label">${tx("plan")}</span>${chevron}</button>
+      <div class="ep-body${open ? " is-open" : ""}"><div class="ep-sheet"><div class="ep-inner">${body}</div></div></div>`;
   }
 
   function itemEditor(x, at) {
@@ -201,10 +203,10 @@ const EventPlan = (function () {
       if (el.tagName !== "BUTTON" && ev.target.closest("a, button, summary, .ep-body")) return;
       const wrap = el.closest("[data-ep-wrap]"), body = wrap && wrap.querySelector(".ep-body");
       if (!body) return;
-      body.hidden = !body.hidden;
-      if (body.hidden) opened.delete(x.key); else opened.add(x.key);
+      const nowOpen = body.classList.toggle("is-open");
+      if (nowOpen) opened.add(x.key); else opened.delete(x.key);
       const b = wrap.querySelector('button[data-ep="toggle"]');
-      if (b) b.setAttribute("aria-expanded", String(!body.hidden));
+      if (b) b.setAttribute("aria-expanded", String(nowOpen));
     }
     else if (action === "edit") editor(x);
     else if (action === "mode") { if (editing.has(x.key)) editing.delete(x.key); else editing.add(x.key); render(); }

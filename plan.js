@@ -68,6 +68,7 @@ const Plan = (function () {
   const col = (name) => firebase.firestore().collection(`communities/${Cloud.S.community.id}/${name}`);
 
   function ping() {
+    if (window.PlanDrag && window.PlanDrag.active()) return; // во время переноса не трогаем страницу
     const a = document.activeElement;
     if (a && ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName)) return;
     render();
@@ -83,11 +84,13 @@ const Plan = (function () {
   }
   function clear() { cloudTpl = null; cloudDays = {}; }
 
-  function saveTpl(parts) {
+  function saveTpl(parts, skipRender) {
     if (!canEdit()) return;
-    if (cloudOn()) col("planMeta").doc("template").set({ parts, updated: Date.now() }).catch((e) => { console.warn(e); toast(tx("fail")); });
-    else { local().tpl = parts; Data.save(); }
-    render();
+    if (cloudOn()) {
+      cloudTpl = parts; // сразу показываем новый порядок, не ждём ответа сервера
+      col("planMeta").doc("template").set({ parts, updated: Date.now() }).catch((e) => { console.warn(e); toast(tx("fail")); });
+    } else { local().tpl = parts; Data.save(); }
+    if (!skipRender) render();
   }
   // val: { p: [имена], x: текст } или null (очистить)
   function saveItem(date, id, val) {
@@ -147,8 +150,8 @@ const Plan = (function () {
   function itemRow(date, it, n, edit) {
     const v = resolve(date, it);
     const inner = `<span class="pl-title">${n}. ${esc(it.title)}</span>
-      ${v.people.map((p) => `<span class="pl-person${p.n === "?" ? " pl-q" : ""}">${esc(p.n)}</span>`).join("")}
-      ${v.text ? `<span class="pl-text">${it.tl ? esc(it.tl) + ": " : ""}${esc(v.text).replace(/\n/g, "<br>")}</span>` : ""}`;
+      ${v.text ? `<span class="pl-text">${it.tl ? `<b class="pl-tl">${esc(it.tl)}:</b> ` : ""}${esc(v.text).replace(/\n/g, "<br>")}</span>` : ""}
+      ${v.people.map((p) => `<span class="pl-person${p.n === "?" ? " pl-q" : ""}">${esc(p.n)}</span>`).join("")}`;
     return edit ? `<div class="pl-item pl-drag" role="button" data-drag="${esc(it.id)}" data-action="pl-item" data-date="${date}" data-id="${esc(it.id)}">${inner}</div>` : `<div class="pl-item">${inner}</div>`;
   }
 
@@ -269,8 +272,8 @@ const Plan = (function () {
       (part.items || []).forEach((it, i) => {
         const v = resolve(date, it);
         lines.push(`${i + 1}. ${it.title.toUpperCase()}`);
-        v.people.forEach((p) => lines.push("     • " + p.n));
         if (v.text) v.text.split("\n").forEach((l, k) => lines.push("     " + (k === 0 && it.tl ? it.tl + ": " : "") + l));
+        v.people.forEach((p) => lines.push("     • " + p.n));
         lines.push("");
       });
     });
@@ -333,7 +336,7 @@ const Plan = (function () {
     saveTpl(tpl().map((p) => {
       const o = ev.detail.find((x) => x.part === p.id);
       return o ? Object.assign({}, p, { items: o.ids.map((i) => all[i]).filter(Boolean) }) : p;
-    }));
+    }), cloudOn());
   });
 
   return { page, watch, clear, dayView, draft, canEdit, editing: (scope) => editing.has(scope), label: () => tx("plan"), toText: () => toText(cur()) };

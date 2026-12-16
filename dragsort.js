@@ -32,10 +32,13 @@
   function tick() {
     if (!st || !st.on) return;
     if (!st.el.isConnected) { cancel(); return; }
-    st.ghost.style.transform = `translate3d(0, ${st.cy - st.y}px, 0)`;
+    const g = st.ghost.style, dy = st.cy - st.y;
+    if (dy !== st.gy) { g.transform = `translate3d(0, ${dy}px, 0)`; st.gy = dy; }
     const step = st.cy < 130 ? -(130 - st.cy) / 9 : st.cy > window.innerHeight - 130 ? (st.cy - window.innerHeight + 130) / 9 : 0;
     if (step) window.scrollBy(0, Math.max(-14, Math.min(14, step)));
-    if (performance.now() > st.lock) place(st.cx, st.cy);
+    // ищем место, только если палец или страница сдвинулись — в покое ничего не считаем
+    const k = st.cy + "|" + st.cx + "|" + window.scrollY;
+    if (k !== st.key && performance.now() > st.lock) { st.key = k; place(st.cx, st.cy); }
     st.frame = requestAnimationFrame(tick);
   }
   const order = (box) => Array.from(box.querySelectorAll("[data-part]")).map((p) => ({
@@ -49,22 +52,37 @@
     const moved = items.map((n, i) => [n, was[i] - n.getBoundingClientRect().top]).filter((m) => m[1]);
     moved.forEach(([n, dy]) => { if (n.animate) n.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 140, easing: "ease-out" }); });
     st.lock = performance.now() + 150;
+    st.rects = null; st.key = null; // координаты устарели — пересчитаем при следующем шаге
+  }
+
+  // координаты пунктов и пустых частей считаем один раз (а не elementFromPoint на каждый кадр)
+  function measure() {
+    const box = st.box.getBoundingClientRect();
+    st.sy = window.scrollY;
+    st.rects = {
+      box,
+      items: Array.from(st.box.querySelectorAll("[data-drag]")).map((el) => { const r = el.getBoundingClientRect(); return { el, top: r.top, bottom: r.bottom }; }),
+      empty: Array.from(st.box.querySelectorAll("[data-part]")).filter((p) => !p.querySelector("[data-drag]")).map((el) => { const r = el.getBoundingClientRect(); return { el, top: r.top, bottom: r.bottom }; }),
+    };
   }
   function place(x, y) {
-    const hit = document.elementFromPoint(x, y);
-    if (!hit || !st.box.contains(hit)) return;
-    const over = hit.closest("[data-drag]");
-    if (over) {
+    if (!st.rects) measure();
+    const R = st.rects;
+    if (x < R.box.left || x > R.box.right) return;
+    const yy = y + window.scrollY - st.sy; // поправка на прокрутку с момента замера
+    const hit = R.items.find((i) => yy >= i.top && yy <= i.bottom);
+    if (hit) {
+      const over = hit.el;
       if (over === st.el) return;
-      const r = over.getBoundingClientRect(), before = y < r.top + r.height / 2;
+      const before = yy < (hit.top + hit.bottom) / 2;
       const ref = before ? over : over.nextElementSibling;
       if (ref === st.el || (ref === st.el.nextElementSibling && over.parentNode === st.el.parentNode)) return;
       shift(() => over.parentNode.insertBefore(st.el, ref));
       return;
     }
     // часть без пунктов: кладём перед кнопкой «добавить»
-    const part = hit.closest("[data-part]");
-    if (part && !part.querySelector("[data-drag]")) shift(() => part.insertBefore(st.el, part.querySelector(".pl-add")));
+    const e = R.empty.find((p) => yy >= p.top && yy <= p.bottom);
+    if (e) shift(() => e.el.insertBefore(st.el, e.el.querySelector(".pl-add")));
   }
   function move(x, y, ev) {
     if (!st) return;
@@ -83,7 +101,7 @@
   function end(ev) {
     if (!st) return;
     const s = st;
-    if (s.on && s.el.isConnected) place(s.cx, s.cy);
+    if (s.on && s.el.isConnected) { st.rects = null; place(s.cx, s.cy); }
     cancel();
     if (!s.on) return;
     // после долгого нажатия не открываем окно пункта
@@ -93,6 +111,8 @@
     if (s.el.isConnected && JSON.stringify(now) !== JSON.stringify(s.before))
       s.box.dispatchEvent(new CustomEvent("plansort", { bubbles: true, detail: now }));
   }
+
+  window.PlanDrag = { active: () => !!(st && st.on) };
 
   document.addEventListener("touchstart", (e) => { if (e.touches.length === 1) start(e.target, e.touches[0].clientX, e.touches[0].clientY); else cancel(); }, { passive: true });
   document.addEventListener("touchmove", (e) => move(e.touches[0].clientX, e.touches[0].clientY, e), { passive: false });
