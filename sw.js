@@ -4,7 +4,7 @@
    без интернета и могло быть установлено на домашний экран.
    ========================================================================= */
 
-const CACHE_NAME = "church-app-cache-v94";
+const CACHE_NAME = "church-app-cache-v95";
 
 const APP_SHELL = [
   "./",
@@ -43,7 +43,7 @@ const APP_SHELL = [
 // Установка: кладём каркас приложения в кеш
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).catch(() => {
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL.map((u) => new Request(u, { cache: "reload" })))).catch(() => {
       /* если какой-то файл не найден — не мешаем установке SW */
     })
   );

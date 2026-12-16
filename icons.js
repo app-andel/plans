@@ -80,7 +80,7 @@
     s.replace(RX, function (hit, key, at) {
       frag.appendChild(document.createTextNode(s.slice(last, at)));
       var t = document.createElement("template");
-      t.innerHTML = '<svg class="ui-ic ui-ic-' + M[key] + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      t.innerHTML = '<svg class="ui-ic ui-ic-' + M[key] + '" viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="currentColor" ' +
         'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[M[key]] + "</svg>";
       frag.appendChild(t.content);
       last = at + hit.length;
