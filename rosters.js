@@ -1,0 +1,394 @@
+/* =========================================================================
+   rosters.js — графики служения в отделах (дьяконы, музыка и любые другие).
+   Работает по образцу вкладки «График» (субботняя школа), но для каждого отдела
+   свой набор строк, а ещё все графики связаны между собой: когда человека
+   назначают на день, показывается, где он в этот день уже задействован
+   (в любом отделе и в графике субботней школы), и ставится предупреждение.
+   Облако: communities/{cid}/rosterDays/{отдел}_{ГГГГ-ММ-ДД}, rosterMeta/{отдел}.
+   Смотрят все участники общины; меняют руководитель отдела и администраторы
+   (проверяет firestore.rules).
+   ========================================================================= */
+const Roster = (function () {
+  const L = {
+    ru: { nav: "График служения", title: "График служения", empty: "На этот месяц дней ещё нет.", addDay: "＋ Добавить день",
+      addTitle: "Добавить дни", date: "Дата", addOne: "Добавить этот день", orMonth: "Или сразу все дни месяца:", createMonth: "Создать дни: {m}",
+      wd: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"], pickDays: "Выберите хотя бы один день недели", badDate: "Выберите дату",
+      noSlot: "—", edit: "Заметка и песни", editNote: "Заметка", note: "Заметка", songs: "Список песен", songsHint: "По одной песне в строке. Можно с тональностью: Великий Бог — G",
+      delDay: "Убрать день", sureDay: "Убрать этот день из графика?", done: "Готово", save: "Сохранить", settings: "Настройки графика", rows: "Названия строк",
+      newRow: "Новая строка (например, второй вход)", moreRow: "＋ Ещё строка", withSongs: "Показывать список песен в днях",
+      search: "Найти или написать имя", add: "Добавить", clear: "Убрать из графика", already: "уже", anyway: "Всё равно назначить?",
+      conflict: "Этот человек в этот день занят ещё:", free: "Свободен", filled: "заполнено", fail: "Не сохранилось. Проверьте права и интернет.",
+      hint: "Нажмите на имя или прочерк, чтобы назначить человека. Если он в этот день уже занят в другом графике, это будет показано.",
+      viewHint: "Здесь график служения этого отдела.", mine: "Ваше служение", school: "Субботняя школа", clash: "Совпадения в этом дне", today: "Сегодня" },
+    ua: { nav: "Графік служіння", title: "Графік служіння", empty: "На цей місяць днів ще немає.", addDay: "＋ Додати день",
+      addTitle: "Додати дні", date: "Дата", addOne: "Додати цей день", orMonth: "Або одразу всі дні місяця:", createMonth: "Створити дні: {m}",
+      wd: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"], pickDays: "Оберіть хоча б один день тижня", badDate: "Оберіть дату",
+      noSlot: "—", edit: "Примітка і пісні", editNote: "Примітка", note: "Примітка", songs: "Список пісень", songsHint: "По одній пісні в рядку. Можна з тональністю: Великий Бог — G",
+      delDay: "Прибрати день", sureDay: "Прибрати цей день з графіка?", done: "Готово", save: "Зберегти", settings: "Налаштування графіка", rows: "Назви рядків",
+      newRow: "Новий рядок (наприклад, другий вхід)", moreRow: "＋ Ще рядок", withSongs: "Показувати список пісень у днях",
+      search: "Знайти або написати імʼя", add: "Додати", clear: "Прибрати з графіка", already: "вже", anyway: "Все одно призначити?",
+      conflict: "Ця людина в цей день зайнята ще:", free: "Вільний", filled: "заповнено", fail: "Не збереглося. Перевірте права та інтернет.",
+      hint: "Натисніть на імʼя або риску, щоб призначити людину. Якщо вона в цей день уже зайнята в іншому графіку, це буде показано.",
+      viewHint: "Тут графік служіння цього відділу.", mine: "Ваше служіння", school: "Суботня школа", clash: "Збіги в цей день", today: "Сьогодні" },
+  };
+  const tx = (k) => L[lang()][k];
+  const locale = () => (lang() === "ua" ? "uk-UA" : "ru-RU");
+
+  // строки по умолчанию для известных отделов; для остальных — две общие
+  const R = (id, ru, ua) => ({ id, ru, ua });
+  const DEFAULTS = {
+    deacon: [R("door", "Вход / двери", "Вхід / двері"), R("guests", "Встреча гостей", "Зустріч гостей"), R("offering", "Сбор пожертвований", "Збір пожертв"), R("order", "Порядок в зале", "Порядок у залі")],
+    music: [R("worship", "Ведущий прославления", "Ведучий прославлення"), R("vocal1", "Вокал 1", "Вокал 1"), R("vocal2", "Вокал 2", "Вокал 2"), R("keys", "Клавиши", "Клавіші"), R("guitar", "Гитара", "Гітара"), R("bass", "Бас", "Бас"), R("drums", "Барабаны", "Барабани"), R("sound", "Звук", "Звук")],
+  };
+  const GENERIC = [R("lead", "Ответственный", "Відповідальний"), R("helper", "Помощник", "Помічник")];
+
+  const S = { m: null, open: {} };
+  let cloudDays = {}, cloudMeta = {};
+
+  /* ---------------- данные ---------------- */
+  const clean = (v) => String(v == null ? "" : v).replace(/[<>"]/g, "").trim().slice(0, 200);
+  const esc = (s) => escapeHtml(String(s == null ? "" : s));
+  const local = () => { const d = Data.get(); d.rosters = d.rosters || { days: {}, meta: {} }; return d.rosters; };
+  const allDays = () => (cloudOn() ? cloudDays : local().days);
+  const metaOf = (deptId) => (cloudOn() ? cloudMeta : local().meta)[deptId] || {};
+  const roles = (deptId) => { const m = metaOf(deptId); return Array.isArray(m.roles) && m.roles.length ? m.roles : (DEFAULTS[deptId] || GENERIC); };
+  const hasSongs = (deptId) => (metaOf(deptId).songs === undefined ? deptId === "music" : !!metaOf(deptId).songs);
+  const rName = (r) => r[lang()] || r.ru || r.ua || "";
+  const dayOf = (deptId, date) => allDays()[deptId + "_" + date] || null;
+  const slot = (deptId, date, roleId) => ((((dayOf(deptId, date) || {}).slots) || {})[roleId]) || null;
+  const col = (name) => firebase.firestore().collection(`communities/${Cloud.S.community.id}/${name}`);
+
+  const visible = () => (cloudOn() ? !!Cloud.S.member : currentUser().role !== "guest");
+  const canEdit = (deptId) => visible() && Dept.canManage(deptId);
+
+  function ping() {
+    const a = document.activeElement;
+    if (a && ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName)) return;
+    render();
+  }
+  function watch(cid) {
+    const warn = (e) => console.warn("Графики отделов:", e);
+    return [
+      firebase.firestore().collection(`communities/${cid}/rosterDays`).onSnapshot((s) => {
+        cloudDays = {}; s.docs.forEach((d) => { const x = d.data(); if (x && x.dept && x.date) cloudDays[d.id] = x; }); ping();
+      }, warn),
+      firebase.firestore().collection(`communities/${cid}/rosterMeta`).onSnapshot((s) => {
+        cloudMeta = {}; s.docs.forEach((d) => { cloudMeta[d.id] = d.data(); }); ping();
+      }, warn),
+    ];
+  }
+  function clear() { cloudDays = {}; cloudMeta = {}; }
+
+  // patch: { note, songs, slots: { roleId: {n,u} | null } }
+  function save(deptId, date, patch) {
+    if (!canEdit(deptId)) return;
+    const id = deptId + "_" + date;
+    if (cloudOn()) {
+      const data = Object.assign({}, patch, { dept: deptId, date, updated: Date.now() });
+      if (patch.slots) {
+        data.slots = {};
+        Object.keys(patch.slots).forEach((k) => { data.slots[k] = patch.slots[k] || firebase.firestore.FieldValue.delete(); });
+        if (!Object.keys(data.slots).length) delete data.slots;
+      }
+      // без await: без интернета запись уйдёт позже, а экран обновится сразу
+      col("rosterDays").doc(id).set(data, { merge: true }).catch((e) => { console.warn(e); toast(tx("fail")); });
+    } else {
+      const d = local().days[id] = local().days[id] || { dept: deptId, date, slots: {} };
+      Object.keys(patch).forEach((k) => { if (k !== "slots") d[k] = patch[k]; });
+      Object.entries(patch.slots || {}).forEach(([k, v]) => { d.slots = d.slots || {}; if (v) d.slots[k] = v; else delete d.slots[k]; });
+      Data.save();
+      render();
+    }
+  }
+  function removeDay(deptId, date) {
+    if (!canEdit(deptId)) return;
+    const id = deptId + "_" + date;
+    if (cloudOn()) col("rosterDays").doc(id).delete().catch((e) => { console.warn(e); toast(tx("fail")); });
+    else { delete local().days[id]; Data.save(); render(); }
+  }
+  function saveMeta(deptId, patch) {
+    if (!canEdit(deptId)) return;
+    if (cloudOn()) col("rosterMeta").doc(deptId).set(patch, { merge: true }).catch((e) => { console.warn(e); toast(tx("fail")); });
+    else { local().meta[deptId] = Object.assign(local().meta[deptId] || {}, patch); Data.save(); render(); }
+  }
+
+  /* ---------------- даты ---------------- */
+  const pad = (n) => String(n).padStart(2, "0");
+  const key = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const today = () => key(new Date());
+  const toDate = (k) => new Date(k + "T12:00:00");
+  const fmt = (k, o) => toDate(k).toLocaleDateString(locale(), o || { day: "numeric", month: "long" });
+  function month() { if (!S.m) { const d = new Date(); S.m = { y: d.getFullYear(), m: d.getMonth() }; } return S.m; }
+  const monthLabel = () => { const { y, m } = month(); const s = new Date(y, m, 1, 12).toLocaleDateString(locale(), { month: "long", year: "numeric" }); return s.charAt(0).toUpperCase() + s.slice(1); };
+  function monthDays(deptId) {
+    const { y, m } = month(), pre = `${y}-${pad(m + 1)}-`;
+    return Object.values(allDays()).filter((d) => d.dept === deptId && String(d.date).startsWith(pre)).map((d) => d.date).sort();
+  }
+
+  /* ---------------- кто где занят (между всеми графиками) ---------------- */
+  const norm = (s) => (typeof Duty !== "undefined" && Duty.norm ? Duty.norm(s) : String(s || "").toLowerCase().trim());
+  const same = (a, b) => !!((a.u && b.u && a.u === b.u) || (a.n && b.n && norm(a.n) === norm(b.n)));
+  function deptShort(id) {
+    const dep = typeof deptById === "function" ? deptById(id) : null;
+    const name = dep ? (shown(dep) || dep).name || id : id;
+    return ((dep && dep.icon) ? dep.icon + " " : "") + String(name).replace(/\s*\(.*?\)\s*/g, " ").trim();
+  }
+  // все назначения на день: из графиков всех отделов и из графика субботней школы
+  function assignmentsOn(date) {
+    const out = [];
+    Object.values(allDays()).forEach((d) => {
+      if (d.date !== date) return;
+      const ro = roles(d.dept);
+      Object.entries(d.slots || {}).forEach(([rid, p]) => {
+        if (!p || !p.n) return;
+        const r = ro.find((x) => x.id === rid);
+        out.push({ n: p.n, u: p.u || "", dept: d.dept, role: rid, where: deptShort(d.dept) + " · " + (r ? rName(r) : rid) });
+      });
+    });
+    if (typeof Duty !== "undefined" && Duty.assignmentsOn) Duty.assignmentsOn(date).forEach((a) => out.push(Object.assign({ dept: "_duty" }, a)));
+    return out;
+  }
+  // где человек занят в этот день; skip — ячейка, которую сейчас меняем
+  function busyFor(person, date, skip) {
+    return assignmentsOn(date).filter((a) => same(a, person) && !(skip && a.dept === skip.dept && a.role === skip.role));
+  }
+
+  /* ---------------- люди ---------------- */
+  function people(deptId, roleId) {
+    const map = new Map();
+    const put = (n, u, w) => {
+      if (!n) return null;
+      const k = norm(n), x = map.get(k) || { n, u: u || "", w: 0, team: false };
+      x.u = x.u || u || ""; x.w += w; map.set(k, x);
+      return x;
+    };
+    allUsers().filter((u) => u.role !== "guest").forEach((u) => {
+      const x = put(tr(u.name), u.id, 0);
+      if (x && (u.departments || []).includes(deptId)) x.team = true;
+    });
+    Object.values(allDays()).forEach((d) => Object.entries(d.slots || {}).forEach(([rid, p]) => p && put(p.n, p.u, d.dept === deptId ? (rid === roleId ? 50 : 5) : 0)));
+    if (typeof Duty !== "undefined" && Duty.people) Duty.people("").forEach((p) => put(p.n, p.u, 0));
+    return [...map.values()];
+  }
+  function isMe(p) {
+    if (!p) return false;
+    if (p.me) return true; // отметка из графика субботней школы (там можно выбрать «своё имя»)
+    const u = currentUser();
+    return !!((p.u && p.u === u.id) || (!p.u && u.name && norm(p.n) === norm(u.name)));
+  }
+
+  /* ---------------- отрисовка ---------------- */
+  function slotButton(deptId, date, r, asg) {
+    const p = slot(deptId, date, r.id), ed = canEdit(deptId);
+    const clash = p ? asg.filter((a) => same(a, p) && !(a.dept === deptId && a.role === r.id)) : [];
+    return `<button class="du-slot du-class${isMe(p) ? " du-me" : ""}${clash.length ? " rs-conflict" : ""}" ${ed ? `data-action="rs-pick" data-dept="${esc(deptId)}" data-date="${date}" data-role="${esc(r.id)}"` : "disabled"}${clash.length ? ` title="${esc(tx("conflict") + " " + clash.map((a) => a.where).join("; "))}"` : ""}>
+      <span>${esc(rName(r))}</span><b class="${p ? "" : "du-none"}">${p ? esc(p.n) : tx("noSlot")}</b>${clash.length ? `<small class="rs-warn">⚠ ${esc(clash.map((a) => a.where).join("; "))}</small>` : ""}</button>`;
+  }
+
+  function dayCard(deptId, date, open) {
+    const d = dayOf(deptId, date) || {};
+    const ro = roles(deptId), asg = assignmentsOn(date);
+    const filled = ro.filter((r) => slot(deptId, date, r.id)).length;
+    const clashes = ro.filter((r) => { const p = slot(deptId, date, r.id); return p && asg.some((a) => same(a, p) && !(a.dept === deptId && a.role === r.id)); }).length;
+    const mine = ro.some((r) => isMe(slot(deptId, date, r.id)));
+    const head = `<button class="du-head" data-action="rs-toggle" data-dept="${esc(deptId)}" data-date="${date}" aria-expanded="${open}">
+      <span class="du-date"><b>${toDate(date).getDate()}</b><small>${esc(toDate(date).toLocaleDateString(locale(), { month: "short" }).replace(".", ""))}</small></span>
+      <span class="du-sum"><b>${esc(fmt(date, { weekday: "long" }))}</b><span>${filled}/${ro.length} ${tx("filled")}${d.note ? " · " + esc(d.note) : ""}</span></span>
+      ${clashes ? `<span class="rs-badge" title="${esc(tx("clash"))}">⚠ ${clashes}</span>` : ""}${mine ? `<span class="du-dot"></span>` : ""}<span class="du-chev">${open ? "▴" : "▾"}</span></button>`;
+    if (!open) return `<div class="du-day card${date < today() ? " du-old" : ""}">${head}</div>`;
+    const songs = Array.isArray(d.songs) ? d.songs.filter(Boolean) : [];
+    return `<div class="du-day du-open card">${head}
+      <div class="du-grid">${ro.map((r) => slotButton(deptId, date, r, asg)).join("")}</div>
+      ${hasSongs(deptId) && songs.length ? `<h3 class="section-subtitle rs-songs-title">🎼 ${tx("songs")}</h3><ol class="rs-songs">${songs.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
+      ${canEdit(deptId) ? `<div class="du-actions"><button class="btn btn-sm btn-ghost" data-action="rs-edit" data-dept="${esc(deptId)}" data-date="${date}">✏️ ${tx(hasSongs(deptId) ? "edit" : "editNote")}</button>
+        <button class="btn btn-sm btn-ghost" data-action="rs-del" data-dept="${esc(deptId)}" data-date="${date}">🗑 ${tx("delDay")}</button></div>` : ""}
+    </div>`;
+  }
+
+  function page(deptId) {
+    if (!visible()) return "";
+    const list = monthDays(deptId), ed = canEdit(deptId);
+    const up = list.find((k) => k >= today()) || list[0];
+    if (S.open[deptId] === undefined) S.open[deptId] = up || "";
+    return `
+      <div class="du-top">
+        <h2 class="section-title">${tx("title")}</h2>
+        ${ed ? `<button class="du-gear" data-action="rs-settings" data-dept="${esc(deptId)}" aria-label="${tx("settings")}">⚙️</button>` : ""}
+      </div>
+      <div class="du-quarter card">
+        <button data-action="rs-month" data-d="-1" aria-label="‹">‹</button><b>${esc(monthLabel())}</b><button data-action="rs-month" data-d="1" aria-label="›">›</button>
+      </div>
+      ${ed ? `<button class="btn btn-primary btn-full" data-action="rs-add" data-dept="${esc(deptId)}">${tx("addDay")}</button>` : ""}
+      <p class="hint-text">${tx(ed ? "hint" : "viewHint")}</p>
+      ${list.length ? `<div class="stack">${list.map((k) => dayCard(deptId, k, S.open[deptId] === k)).join("")}</div>`
+        : `<div class="card du-empty"><p class="empty-note">${tx("empty")}</p></div>`}`;
+  }
+
+  // карточка на главной: все мои роли за ближайшие 2 недели из всех графиков (отделы и субботняя школа)
+  function homeCard() {
+    if (!visible()) return "";
+    const out = [], d = new Date();
+    for (let i = 0; i < 15 && out.length < 4; i++) {
+      const k = key(d); d.setDate(d.getDate() + 1);
+      const mine = assignmentsOn(k).filter(isMe);
+      if (mine.length) out.push({ k, mine });
+    }
+    if (!out.length) return "";
+    return `<section class="card rs-mine">
+      <h2 class="section-title">${tx("mine")}</h2>
+      ${out.map(({ k, mine }) => `<div class="rs-mine-day">
+        <p class="rs-mine-date">${k === today() ? tx("today") + ", " + esc(fmt(k)) : esc(fmt(k, { weekday: "long", day: "numeric", month: "long" }))}</p>
+        ${mine.map((a) => `<p class="du-tag du-class">${esc(a.where)}</p>`).join("")}</div>`).join("")}
+    </section>`;
+  }
+
+  /* ---------------- окна ---------------- */
+  function addModal(deptId) {
+    openModal(`
+      <h2 class="modal-title">${tx("addTitle")}</h2>
+      <div class="form-stack">
+        <label>${tx("date")}<input class="input" type="date" id="rs-date"></label>
+        <button class="btn btn-primary btn-full" data-action="rs-add-one" data-dept="${esc(deptId)}">${tx("addOne")}</button>
+        <p class="section-subtitle">${tx("orMonth")}</p>
+        <div class="rs-wd">${[1, 2, 3, 4, 5, 6, 0].map((wd, i) => `<label class="rs-chip"><input type="checkbox" class="rs-wdc" value="${wd}" ${wd === 6 ? "checked" : ""}> ${tx("wd")[i]}</label>`).join("")}</div>
+        <button class="btn btn-ghost btn-full" data-action="rs-add-month" data-dept="${esc(deptId)}">${tx("createMonth").replace("{m}", esc(monthLabel()))}</button>
+      </div>`);
+  }
+
+  function pickModal(deptId, date, roleId) {
+    const r = roles(deptId).find((x) => x.id === roleId);
+    if (!r || !canEdit(deptId)) return;
+    const cur = slot(deptId, date, roleId), asg = assignmentsOn(date), skip = { dept: deptId, role: roleId };
+    const rows = people(deptId, roleId).map((p) => Object.assign(p, { busy: asg.filter((a) => same(a, p) && !(a.dept === skip.dept && a.role === skip.role)) }));
+    rows.sort((a, b) => (a.busy.length ? 1 : 0) - (b.busy.length ? 1 : 0) || (a.team ? 0 : 1) - (b.team ? 0 : 1) || b.w - a.w || a.n.localeCompare(b.n, "uk"));
+    openModal(`
+      <h2 class="modal-title">${esc(rName(r))}</h2>
+      <p class="modal-sub">${esc(fmt(date, { weekday: "long", day: "numeric", month: "long" }))} · ${esc(deptShort(deptId))}</p>
+      <input class="input" id="rs-search" placeholder="${tx("search")}" autocomplete="off" maxlength="80">
+      <button class="btn btn-primary btn-full" id="rs-add-name" data-action="rs-set" data-dept="${esc(deptId)}" data-date="${date}" data-role="${esc(roleId)}" hidden></button>
+      <div class="du-people">${rows.map((p) => `
+        <button class="du-person rs-person${cur && norm(cur.n) === norm(p.n) ? " on" : ""}${p.busy.length ? " rs-busy" : ""}" data-action="rs-set" data-dept="${esc(deptId)}" data-date="${date}" data-role="${esc(roleId)}" data-name="${esc(p.n)}" data-uid="${esc(p.u)}">
+          ${esc(p.n)}${p.busy.length ? `<small>⚠ ${tx("already")}: ${esc(p.busy.map((a) => a.where).join("; "))}</small>` : ""}</button>`).join("")}</div>
+      ${cur ? `<button class="btn btn-ghost btn-full" data-action="rs-set" data-dept="${esc(deptId)}" data-date="${date}" data-role="${esc(roleId)}" data-name="">${tx("clear")}</button>` : ""}`);
+  }
+
+  function editModal(deptId, date) {
+    const d = dayOf(deptId, date) || {};
+    openModal(`
+      <h2 class="modal-title">${esc(fmt(date))}</h2>
+      <div class="form-stack">
+        <label>${tx("note")}<input class="input" id="rs-note" maxlength="200" value="${esc(d.note || "")}"></label>
+        ${hasSongs(deptId) ? `<label>${tx("songs")}<textarea class="input" id="rs-songs" rows="7" maxlength="3000">${esc((d.songs || []).join("\n"))}</textarea></label><p class="hint-text">${tx("songsHint")}</p>` : ""}
+        <button class="btn btn-primary btn-full" data-action="rs-edit-save" data-dept="${esc(deptId)}" data-date="${date}">${tx("save")}</button>
+      </div>`);
+  }
+
+  function settingsModal(deptId) {
+    if (!canEdit(deptId)) return;
+    openModal(`
+      <h2 class="modal-title">${tx("settings")}</h2>
+      <p class="modal-sub">${esc(deptShort(deptId))}</p>
+      <div class="form-stack">
+        <p class="section-subtitle">${tx("rows")}</p>
+        <div id="rs-rows">${roles(deptId).map((r) => `<input class="input rs-row" data-id="${esc(r.id)}" maxlength="40" value="${esc(rName(r))}">`).join("")}
+          <input class="input rs-row-new" maxlength="40" placeholder="${tx("newRow")}"></div>
+        <button class="btn btn-ghost btn-full" data-action="rs-row-more">${tx("moreRow")}</button>
+        <label class="checkbox-row"><input type="checkbox" id="rs-songs-on" ${hasSongs(deptId) ? "checked" : ""}> ${tx("withSongs")}</label>
+        <button class="btn btn-primary btn-full" data-action="rs-settings-save" data-dept="${esc(deptId)}">${tx("save")}</button>
+      </div>`);
+  }
+
+  function saveSettings(deptId) {
+    const cur = roles(deptId), other = lang() === "ua" ? "ru" : "ua";
+    // пустое название убирает строку
+    const next = [...document.querySelectorAll(".rs-row")].map((input) => {
+      const r = cur.find((x) => x.id === input.dataset.id), name = clean(input.value);
+      if (!name || !r) return null;
+      if (name === rName(r)) return r;
+      return { id: r.id, [lang()]: name, [other]: r[other] || name };
+    }).filter(Boolean);
+    [...document.querySelectorAll(".rs-row-new")].forEach((input, i) => {
+      const name = clean(input.value);
+      if (name) next.push({ id: "r" + Date.now().toString(36) + i, ru: name, ua: name });
+    });
+    saveMeta(deptId, { roles: next, songs: !!document.getElementById("rs-songs-on").checked });
+    closeModal();
+    toast(t("savedOk"));
+  }
+
+  /* ---------------- события ---------------- */
+  document.addEventListener("click", (ev) => {
+    const el = ev.target.closest('[data-action^="rs-"]');
+    if (!el) return;
+    const { action, dept, date, role, name, uid, d } = el.dataset;
+    if (action === "rs-month") {
+      const m = month(), n = m.m + Number(d);
+      S.m = { y: m.y + Math.floor(n / 12), m: (n + 12) % 12 };
+      S.open = {}; render();
+    }
+    else if (action === "rs-toggle") { S.open[dept] = S.open[dept] === date ? "" : date; render(); }
+    else if (action === "rs-add") addModal(dept);
+    else if (action === "rs-add-one") {
+      const v = document.getElementById("rs-date").value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) { toast(tx("badDate")); return; }
+      const dt = toDate(v);
+      S.m = { y: dt.getFullYear(), m: dt.getMonth() }; S.open[dept] = v;
+      closeModal();
+      if (!dayOf(dept, v)) save(dept, v, { slots: {} }); else render();
+    }
+    else if (action === "rs-add-month") {
+      const wds = [...document.querySelectorAll(".rs-wdc:checked")].map((c) => Number(c.value));
+      if (!wds.length) { toast(tx("pickDays")); return; }
+      const { y, m } = month(), dt = new Date(y, m, 1, 12);
+      while (dt.getMonth() === m) {
+        const k = key(dt);
+        if (wds.includes(dt.getDay()) && !dayOf(dept, k)) { save(dept, k, { slots: {} }); }
+        dt.setDate(dt.getDate() + 1);
+      }
+      S.open[dept] = undefined;
+      closeModal();
+    }
+    else if (action === "rs-pick") pickModal(dept, date, role);
+    else if (action === "rs-set") {
+      const n = el.id === "rs-add-name" ? clean(document.getElementById("rs-search").value) : clean(name);
+      const known = people(dept, role).find((p) => norm(p.n) === norm(n));
+      const person = n ? { n, u: uid || (known && known.u) || "" } : null;
+      if (person) {
+        const clash = busyFor(person, date, { dept, role });
+        if (clash.length && !window.confirm(`${tx("already")}: ${clash.map((a) => a.where).join("; ")}.\n${tx("anyway")}`)) return;
+      }
+      closeModal();
+      save(dept, date, { slots: { [role]: person } });
+    }
+    else if (action === "rs-edit") editModal(dept, date);
+    else if (action === "rs-edit-save") {
+      const patch = { note: clean(document.getElementById("rs-note").value) };
+      const sg = document.getElementById("rs-songs");
+      if (sg) patch.songs = sg.value.split("\n").map(clean).filter(Boolean).slice(0, 40);
+      closeModal();
+      save(dept, date, patch);
+    }
+    else if (action === "rs-del") { if (window.confirm(tx("sureDay"))) removeDay(dept, date); }
+    else if (action === "rs-settings") settingsModal(dept);
+    else if (action === "rs-row-more") {
+      const box = document.getElementById("rs-rows");
+      if (box) { const i = document.createElement("input"); i.className = "input rs-row-new"; i.maxLength = 40; i.placeholder = tx("newRow"); box.appendChild(i); i.focus(); }
+    }
+    else if (action === "rs-settings-save") saveSettings(dept);
+  });
+
+  document.addEventListener("input", (ev) => {
+    if (ev.target.id !== "rs-search") return;
+    const v = clean(ev.target.value), q = v.toLowerCase();
+    let exact = false;
+    document.querySelectorAll(".rs-person").forEach((b) => {
+      b.hidden = !!q && !b.dataset.name.toLowerCase().includes(q);
+      if (norm(b.dataset.name) === norm(v)) exact = true;
+    });
+    const add = document.getElementById("rs-add-name");
+    add.hidden = !v || exact;
+    add.textContent = `${tx("add")}: ${v}`;
+  });
+
+  return { page, homeCard, watch, clear, visible, label: () => tx("nav"), assignmentsOn, busyFor };
+})();

@@ -10,7 +10,7 @@ const Duty = (function () {
     ru: { nav: "График", title: "Субботняя школа и проповедь", week: "Субботы", table: "Таблица", mine: "Моё", q: "квартал",
       lesson: "Урок", topic: "Название урока", part1: "Первая часть", part2: "Вторая часть", school: "Субботняя школа", sermon: "Проповедь", leader: "Ведущий", also: "Также", note: "Заметка", empty: "На этот квартал графика ещё нет.", create: "Создать все субботы квартала", paste: "Вставить из таблицы",
       past: "Прошедшие", share: "Поделиться картинкой", send: "Отправить в чат", keep: "Сохранить картинку", nobody: "В этой субботе пока никого нет", noShot: "Не получилось сделать картинку", edit: "Нажмите на имя или прочерк, чтобы изменить",
-      lessonEdit: "Урок, название, заметка", search: "Найти или написать имя", add: "Добавить", clear: "Убрать из графика", already: "уже",
+      lessonEdit: "Урок, название, заметка", search: "Найти или написать имя", add: "Добавить", clear: "Убрать из графика", already: "уже", anyway: "Всё равно назначить?",
       who: "Кто вы в графике?", you: "Вы в графике", change: "Изменить", notMe: "Выберите своё имя", noMine: "В ближайшее время вас нет в графике.", remind: "Напоминания в телефон",
       remindHint: "Откроется файл для календаря телефона. Напомнит за 3 дня и за день. После изменений в графике добавьте ещё раз.",
       stale: "Ваш график изменился после добавления напоминаний.", removed: "Удалите вручную из календаря телефона", update: "Обновить напоминания",
@@ -22,7 +22,7 @@ const Duty = (function () {
     ua: { nav: "Графік", title: "Суботня школа та проповідь", week: "Суботи", table: "Таблиця", mine: "Моє", q: "квартал",
       lesson: "Урок", topic: "Назва уроку", part1: "Перша частина", part2: "Друга частина", school: "Суботня школа", sermon: "Проповідь", leader: "Ведучий", also: "Також", note: "Примітка", empty: "На цей квартал графіка ще немає.", create: "Створити всі суботи кварталу", paste: "Вставити з таблиці",
       past: "Минулі", share: "Поділитися картинкою", send: "Надіслати в чат", keep: "Зберегти картинку", nobody: "У цій суботі поки нікого немає", noShot: "Не вдалося зробити картинку", edit: "Натисніть на імʼя або риску, щоб змінити",
-      lessonEdit: "Урок, назва, примітка", search: "Знайти або написати імʼя", add: "Додати", clear: "Прибрати з графіка", already: "вже",
+      lessonEdit: "Урок, назва, примітка", search: "Знайти або написати імʼя", add: "Додати", clear: "Прибрати з графіка", already: "вже", anyway: "Все одно призначити?",
       who: "Хто ви в графіку?", you: "Ви в графіку", change: "Змінити", notMe: "Оберіть своє імʼя", noMine: "Найближчим часом вас немає в графіку.", remind: "Нагадування в телефон",
       remindHint: "Відкриється файл для календаря телефона. Нагадає за 3 дні та за день. Після змін у графіку додайте ще раз.",
       stale: "Ваш графік змінився після додавання нагадувань.", removed: "Видаліть вручну з календаря телефона", update: "Оновити нагадування",
@@ -297,6 +297,8 @@ const Duty = (function () {
 
   function homeCard() {
     if (!visible()) return "";
+    // обычные роли теперь показывает общая карточка «Ваше служение»; здесь остаётся только предупреждение об изменениях
+    if (typeof Roster !== "undefined" && !staleInfo()) return "";
     const limit = new Date(); limit.setDate(limit.getDate() + 14);
     const k = myDates()[0], st = staleInfo();
     if (!st && (!k || k > key(limit))) return "";
@@ -480,15 +482,17 @@ const Duty = (function () {
     const r = roles().find((x) => x.id === roleId);
     if (!r || !canEdit()) return;
     const cur = slot(date, roleId);
-    const busy = (n) => roles().filter((x) => x.id !== roleId && slot(date, x.id) && norm(slot(date, x.id).n) === norm(n)).map(rShort).join(", ");
+    // занят: в других строках этого графика и в графиках отделов в тот же день
+    const busy = (n, u) => roles().filter((x) => x.id !== roleId && slot(date, x.id) && norm(slot(date, x.id).n) === norm(n)).map(rShort)
+      .concat(typeof Roster !== "undefined" ? Roster.busyFor({ n, u: u || "" }, date).map((a) => a.where) : []).join("; ");
     openModal(`
       <h2 class="modal-title">${esc(rName(r))}</h2>
       <p class="modal-sub">${esc(fmt(date))}</p>
       <input class="input" id="du-search" placeholder="${tx("search")}" autocomplete="off" maxlength="80">
       <button class="btn btn-primary btn-full" id="du-add" data-action="du-set" data-date="${date}" data-role="${esc(roleId)}" hidden></button>
       <div class="du-people">${people(roleId).map((p) => `
-        <button class="du-person${cur && norm(cur.n) === norm(p.n) ? " on" : ""}" data-action="du-set" data-date="${date}" data-role="${esc(roleId)}" data-name="${esc(p.n)}" data-uid="${esc(p.u)}">
-          ${esc(p.n)}${busy(p.n) ? `<small>${tx("already")}: ${esc(busy(p.n))}</small>` : ""}</button>`).join("")}</div>
+        <button class="du-person${cur && norm(cur.n) === norm(p.n) ? " on" : ""}${busy(p.n, p.u) ? " rs-busy" : ""}" data-action="du-set" data-date="${date}" data-role="${esc(roleId)}" data-name="${esc(p.n)}" data-uid="${esc(p.u)}">
+          ${esc(p.n)}${busy(p.n, p.u) ? `<small>⚠ ${tx("already")}: ${esc(busy(p.n, p.u))}</small>` : ""}</button>`).join("")}</div>
       ${cur ? `<button class="btn btn-ghost btn-full" data-action="du-set" data-date="${date}" data-role="${esc(roleId)}" data-name="">${tx("clear")}</button>` : ""}`);
   }
 
@@ -611,6 +615,8 @@ const Duty = (function () {
     else if (action === "du-set") {
       const n = el.id === "du-add" ? clean(document.getElementById("du-search").value) : clean(name);
       const known = people(role).find((p) => norm(p.n) === norm(n));
+      const clash = n && typeof Roster !== "undefined" ? Roster.busyFor({ n, u: uid || (known && known.u) || "" }, date) : [];
+      if (clash.length && !window.confirm(`${tx("already")}: ${clash.map((a) => a.where).join("; ")}.\n${tx("anyway")}`)) return;
       closeModal();
       save(date, { slots: { [role]: n ? { n, u: uid || (known && known.u) || "" } : null } });
     }
@@ -652,5 +658,12 @@ const Duty = (function () {
     render();
   });
 
-  return { render: page, after, homeCard, watch, clear, visible, label: () => tx("nav") };
+  // для графиков отделов: кто занят в субботней школе в этот день
+  function assignmentsOn(date) {
+    if (!visible()) return [];
+    return roles().map((r) => ({ r, p: slot(date, r.id) })).filter((x) => x.p && x.p.n)
+      .map((x) => ({ n: x.p.n, u: x.p.u || "", me: isMe(x.p), role: x.r.id, where: tx("school") + " · " + rShort(x.r) }));
+  }
+
+  return { render: page, after, homeCard, watch, clear, visible, label: () => tx("nav"), assignmentsOn, people, norm };
 })();

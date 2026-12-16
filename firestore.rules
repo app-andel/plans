@@ -106,6 +106,22 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['roles', 'time', 'editors']);
       }
 
+      // Графики служения в отделах: видят все участники; меняют руководитель отдела и администраторы.
+      // Документ называется «отдел_дата», чтобы нельзя было записать в чужой отдел.
+      match /rosterDays/{id} {
+        allow read: if isMember(cid);
+        allow create, update: if canDept(request.resource.data.dept)
+          && id == request.resource.data.dept + '_' + request.resource.data.date
+          && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && request.resource.data.keys().hasOnly(['dept', 'date', 'note', 'songs', 'slots', 'updated']);
+        allow delete: if canDept(resource.data.dept);
+      }
+      match /rosterMeta/{deptId} {
+        allow read: if isMember(cid);
+        allow create, update: if canDept(deptId)
+          && request.resource.data.keys().hasOnly(['roles', 'songs']);
+      }
+
       match /deptInfo/{deptId} {
         allow read: if isMember(cid);
         allow create, update: if canDept(deptId)

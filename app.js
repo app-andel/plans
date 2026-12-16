@@ -1018,6 +1018,7 @@ function renderHome() {
     })() : ""}
 
     ${Duty.homeCard()}
+    ${Roster.homeCard()}
 
     ${typeof HomeCards !== "undefined" ? HomeCards.render() : ""}
 
@@ -1210,6 +1211,7 @@ function renderDepartmentDetail(deptId) {
       <div class="subtab-switch">
         ${dep.id === "homegroups" ? `<button class="switch-btn ${sub === "catalog" ? "active" : ""}" data-action="set-dept-subtab" data-sub="catalog">${t("tabCatalog")}</button>` : ""}
         <button class="switch-btn ${sub === "schedule" ? "active" : ""}" data-action="set-dept-subtab" data-sub="schedule">${t("tabSchedule")}</button>
+        ${Roster.visible() ? `<button class="switch-btn ${sub === "roster" ? "active" : ""}" data-action="set-dept-subtab" data-sub="roster">${Roster.label()}</button>` : ""}
         <button class="switch-btn ${sub === "chat" ? "active" : ""}" data-action="set-dept-subtab" data-sub="chat">${t("tabChat")}</button>
         <button class="switch-btn ${sub === "team" ? "active" : ""}" data-action="set-dept-subtab" data-sub="team">${t("tabTeam")}</button>
       </div>
@@ -1217,10 +1219,11 @@ function renderDepartmentDetail(deptId) {
 
     ${sub === "catalog" && dep.id === "homegroups" ? renderHomeGroups() : ""}
     ${sub === "schedule" ? renderDeptSchedule(dep) : ""}
+    ${sub === "roster" ? Roster.page(dep.id) : ""}
     ${sub === "chat" ? renderDeptChat(dep) : ""}
     ${sub === "team" ? `<div class="dept-teamwrap">${renderDeptTeam(dep)}</div>` : ""}
 
-    ${dep.id === "music" ? renderMusicExtras(dep) : ""}
+    ${dep.id === "music" && sub !== "roster" ? renderMusicExtras(dep) : ""}
 
     <div class="dept-photos">${photosHtml}</div>
 
