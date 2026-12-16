@@ -8,7 +8,7 @@
 const Duty = (function () {
   const L = {
     ru: { nav: "График", title: "Субботняя школа и проповедь", week: "Субботы", table: "Таблица", mine: "Моё", q: "квартал",
-      lesson: "Урок", topic: "Название урока", part1: "Первая часть", part2: "Вторая часть", school: "Субботняя школа", sermon: "Проповедь", leader: "Ведущий", also: "Также", note: "Заметка", empty: "На этот квартал графика ещё нет.", create: "Создать все субботы квартала", paste: "Вставить из таблицы",
+      plan: "План", lesson: "Урок", topic: "Название урока", part1: "Первая часть", part2: "Вторая часть", school: "Субботняя школа", sermon: "Проповедь", leader: "Ведущий", also: "Также", note: "Заметка", empty: "На этот квартал графика ещё нет.", create: "Создать все субботы квартала", paste: "Вставить из таблицы",
       past: "Прошедшие", share: "Поделиться картинкой", send: "Отправить в чат", keep: "Сохранить картинку", nobody: "В этой субботе пока никого нет", noShot: "Не получилось сделать картинку", edit: "Нажмите на имя или прочерк, чтобы изменить",
       lessonEdit: "Урок, название, заметка", search: "Найти или написать имя", add: "Добавить", clear: "Убрать из графика", already: "уже", anyway: "Всё равно назначить?",
       who: "Кто вы в графике?", you: "Вы в графике", change: "Изменить", notMe: "Выберите своё имя", noMine: "В ближайшее время вас нет в графике.", remind: "Напоминания в телефон",
@@ -20,7 +20,7 @@ const Duty = (function () {
       load: "Загрузить", loaded: "Загружено суббот: {n}", noRows: "Не нашёл строк с датами вида 3.10", fail: "Не сохранилось. Проверьте права и интернет.",
       yours: "Ваше служение", tableHint: "Листайте вбок. Нажмите на дату, чтобы открыть субботу.", tapName: "Нажмите на имя, чтобы подсветить все его даты." },
     ua: { nav: "Графік", title: "Суботня школа та проповідь", week: "Суботи", table: "Таблиця", mine: "Моє", q: "квартал",
-      lesson: "Урок", topic: "Назва уроку", part1: "Перша частина", part2: "Друга частина", school: "Суботня школа", sermon: "Проповідь", leader: "Ведучий", also: "Також", note: "Примітка", empty: "На цей квартал графіка ще немає.", create: "Створити всі суботи кварталу", paste: "Вставити з таблиці",
+      plan: "План", lesson: "Урок", topic: "Назва уроку", part1: "Перша частина", part2: "Друга частина", school: "Суботня школа", sermon: "Проповідь", leader: "Ведучий", also: "Також", note: "Примітка", empty: "На цей квартал графіка ще немає.", create: "Створити всі суботи кварталу", paste: "Вставити з таблиці",
       past: "Минулі", share: "Поділитися картинкою", send: "Надіслати в чат", keep: "Зберегти картинку", nobody: "У цій суботі поки нікого немає", noShot: "Не вдалося зробити картинку", edit: "Натисніть на імʼя або риску, щоб змінити",
       lessonEdit: "Урок, назва, примітка", search: "Знайти або написати імʼя", add: "Додати", clear: "Прибрати з графіка", already: "вже", anyway: "Все одно призначити?",
       who: "Хто ви в графіку?", you: "Ви в графіку", change: "Змінити", notMe: "Оберіть своє імʼя", noMine: "Найближчим часом вас немає в графіку.", remind: "Нагадування в телефон",
@@ -276,8 +276,8 @@ const Duty = (function () {
         <h2 class="section-title">${tx("title")}</h2>
         ${isAdminUser() ? `<button class="du-gear" data-action="du-settings" aria-label="${tx("settings")}">⚙️</button>` : ""}
       </div>
-      <div class="calendar-switch">${tab("week")}${tab("table")}${tab("mine")}</div>
-      ${S.view === "mine" ? mineView() : `
+      <div class="calendar-switch">${tab("week")}${tab("table")}${tab("mine")}${typeof Plan !== "undefined" ? tab("plan") : ""}</div>
+      ${S.view === "plan" && typeof Plan !== "undefined" ? Plan.page() : S.view === "mine" ? mineView() : `
         <div class="du-quarter card">
           <button data-action="du-q" data-d="-1" aria-label="‹">‹</button>
           <b>${["I", "II", "III", "IV"][n]} ${tx("q")} ${y}</b>
@@ -665,5 +665,5 @@ const Duty = (function () {
       .map((x) => ({ n: x.p.n, u: x.p.u || "", me: isMe(x.p), role: x.r.id, where: tx("school") + " · " + rShort(x.r) }));
   }
 
-  return { render: page, after, homeCard, watch, clear, visible, label: () => tx("nav"), assignmentsOn, people, norm };
+  return { render: page, after, homeCard, watch, clear, visible, label: () => tx("nav"), assignmentsOn, people, norm, canEdit, slotOf: slot, roleList: () => roles().map((r) => ({ id: r.id, name: rName(r) })), topicOf: (date) => (days()[date] || {}).topic || "" };
 })();

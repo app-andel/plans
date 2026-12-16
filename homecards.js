@@ -302,7 +302,15 @@ const HomeCards = (function () {
     });
   }
 
+  function planTarget(c) {
+    if (typeof EventPlan === "undefined") return null;
+    const ev = c.eventId ? events().find((x) => x.id === c.eventId) : null;
+    if (ev) return EventPlan.fromEvent(ev, c._date);
+    return EventPlan.target({ id: "card_" + c.id, date: c._date, title: c.title, visibility: c.visibility });
+  }
+
   function cardHtml(c, i, n) {
+    const x = planTarget(c), planned = !!x && EventPlan.has(x);
     const color = COLORS.includes(c.color) ? c.color : "violet";
     const head = [c.label ? escapeHtml(c.label) : "", c.time ? escapeHtml(c.time) : ""].filter(Boolean).join(" · ");
     let left;
@@ -313,7 +321,7 @@ const HomeCards = (function () {
       left = `<span class="hero-ticket-day hc-pin">📌</span>`;
     }
     return `
-      <section class="card hero-card hc-card hc-${color}${c._past || c._later ? " hc-past" : ""}${canManage() ? " hc-admin" : ""}${hasMore(c) ? " hc-tap" : ""}"${hasMore(c) ? ` data-hc="open" data-id="${escapeHtml(c.id)}"` : ""}>
+      <section class="card hero-card hc-card hc-${color}${c._past || c._later ? " hc-past" : ""}${canManage() ? " hc-admin" : ""}${hasMore(c) || planned ? " hc-tap" : ""}" data-ep-wrap ${planned ? EventPlan.tapAttrs(x) : hasMore(c) ? `data-hc="open" data-id="${escapeHtml(c.id)}"` : ""}>
         <div class="hero-next">
           <div class="hero-ticket-date">${left}</div>
           <div class="hero-ticket-info">
@@ -321,10 +329,11 @@ const HomeCards = (function () {
             <p class="hero-next-value">${escapeHtml(c.title)}</p>
             ${c.place ? `<p class="hero-next-meta">📍 <a class="map-link" href="${mapUrl(c.place)}" target="_blank" rel="noopener">${escapeHtml(c.place)}</a></p>` : ""}
             ${c._past ? `<p class="hero-next-meta">${tx("past")}</p>` : ""}
-            ${hasMore(c) ? `<p class="hc-more">${tx("more")}</p>` : ""}
+            ${hasMore(c) ? `<p class="hc-more"${planned ? ` data-hc="open" data-id="${escapeHtml(c.id)}"` : ""}>${tx("more")}</p>` : ""}
             ${c._later ? `<p class="hero-next-meta">⏳ ${tx("appears")} ${formatDateParts(c._later).day} ${formatDateParts(c._later).month}</p>` : ""}
           </div>
         </div>
+        ${x ? EventPlan.block(x) : ""}
         ${canManage() ? `<div class="hc-ctrl">
           <button class="hc-btn" data-hc="up" data-id="${escapeHtml(c.id)}" aria-label="${tx("up")}"${i === 0 ? " disabled" : ""}>▲</button>
           <button class="hc-btn" data-hc="edit" data-id="${escapeHtml(c.id)}" aria-label="${tx("edit")}">✎</button>
@@ -463,6 +472,8 @@ const HomeCards = (function () {
   document.addEventListener("click", function (ev) {
     const el = ev.target.closest && ev.target.closest("[data-hc]");
     if (!el) return;
+    const ep = ev.target.closest("[data-ep], .ep-body");
+    if (ep && ep !== el && el.contains(ep)) return; // нажатие относится к плану
     if ((el.dataset.hc === "open" || el.dataset.hc === "openev") && ev.target.closest("a")) return; // посилання на карту працює окремо
     switch (el.dataset.hc) {
       case "add": openEditor(""); break;

@@ -106,9 +106,10 @@ const Cal = (function () {
           <span class="sch-title">${escapeHtml(loc(e, "title"))}</span>
           <span class="sch-meta">${place ? "📍 " + escapeHtml(place) : ""}${dep ? (place ? " · " : "") + dep.icon + " " + escapeHtml(deptName(e)) : ""}${Repeat.isRepeating(e) ? " · 🔁" : ""}</span>
         </button>
-        ${open ? `<div class="sch-body">
+        ${open ? `<div class="sch-body" data-ep-wrap>
           ${hasDesc ? `<p class="event-desc">${escapeHtml(loc(e, "description"))}</p>` : ""}
           ${Dept.meetLine(e)}
+          ${EventPlan.block(EventPlan.fromEvent(e, date))}
           ${Dept.eventButtons(e)}
         </div>` : ""}
       </div>`;
@@ -141,13 +142,14 @@ const Cal = (function () {
     const dep = shown(deptById(e.department));
     const badge = e.visibility === "members" ? " · 👥 " + t("calendarMembers") : e.visibility === "leaders" ? " · 🔑 " + t("calendarLeaders") : "";
     return `
-      <div class="card cal-row" style="--cc:${colorOf(e)}">
+      <div class="card cal-row" data-ep-wrap style="--cc:${colorOf(e)}">
         <span class="event-time">${escapeHtml(e.time || "")}${badge}</span>
         <h3 class="event-title">${escapeHtml(loc(e, "title"))}</h3>
         <p class="event-meta">📍 ${escapeHtml(loc(e, "location"))}${dep ? " · " + dep.icon + " " + escapeHtml(dep.name.split(" (")[0]) : ""}</p>
         ${Dept.meetLine(e)}
         ${Repeat.isRepeating(e) ? `<p class="event-meta">${tx("repeat")}</p>` : ""}
         ${e.description || e.description_ru || e.description_ua ? `<p class="event-desc">${escapeHtml(loc(e, "description"))}</p>` : ""}
+        ${EventPlan.block(EventPlan.fromEvent(e, date))}
         ${Dept.eventButtons(e)}
       </div>`;
   }

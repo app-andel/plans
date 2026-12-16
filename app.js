@@ -1001,8 +1001,9 @@ function renderHome() {
     ${next && !(typeof HomeCards !== "undefined" && HomeCards.isPinned(next.id)) ? (() => {
         const parts = formatDateParts(next.date);
         const dep = shown(deptById(next.department));
+        const x = EventPlan.fromEvent(next, next.date), planned = EventPlan.has(x);
         return `
-    <section class="card hero-card hc-tap" data-hc="openev" data-event="${escapeHtml(next.id)}">
+    <section class="card hero-card hc-tap" data-ep-wrap ${planned ? EventPlan.tapAttrs(x) : `data-hc="openev" data-event="${escapeHtml(next.id)}"`}>
         <div class="hero-next">
           <div class="hero-ticket-date">
             <span class="hero-ticket-day">${parts.day}</span>
@@ -1014,6 +1015,7 @@ function renderHome() {
             <p class="hero-next-meta">📍 <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc(next, "location") || "")}" target="_blank" rel="noopener">${escapeHtml(loc(next, "location"))}</a>${dep ? " · " + dep.icon : ""}</p>
           </div>
         </div>
+        ${EventPlan.block(x)}
     </section>`;
     })() : ""}
 
@@ -1099,7 +1101,7 @@ function renderEventCard(e) {
   const already = people.find((p) => p.phone === u.phone && u.phone);
   const parts = formatDateParts(date);
   return `
-    <div class="card event-card">
+    <div class="card event-card" data-ep-wrap>
       <div class="date-chip">
         <span class="date-chip-day">${parts.day}</span>
         <span class="date-chip-month">${parts.month}</span>
@@ -1126,6 +1128,7 @@ function renderEventCard(e) {
               ${people.map((p) => `<li>${escapeHtml(tr(p.name))}${p.needTransport ? " 🚗" : ""}${p.canDrive ? " 🚙" : ""}</li>`).join("")}
             </ul>
           </details>` : ""}`}
+        ${EventPlan.block(EventPlan.fromEvent(e, date))}
         ${Dept.eventButtons(e)}
         ${canEditEvents() && !e.deptEvent ? `<button class="btn btn-ghost btn-sm" data-action="open-edit-event" data-event="${e.id}">✏️ ${t("editEvent")}</button>` : ""}
         ${canEditEvents() && !e.deptEvent ? `<button class="btn btn-ghost btn-sm" data-action="open-join-settings" data-event="${e.id}">⚙️ ${t("joinSettings")}</button>` : ""}

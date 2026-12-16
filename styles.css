@@ -1402,3 +1402,31 @@ textarea.input#hc-details { min-height: 70px; resize: vertical; }
 .rs-mine-day + .rs-mine-day { margin-top: 12px; }
 .rs-mine-date { margin: 0 0 6px; font-weight: 700; }
 .rs-mine .du-tag { margin: 4px 0 0; }
+
+/* ---- общий план служения (plan.js) ---- */
+.pl-part { padding: 14px 14px 10px; }
+.pl-part-title { margin: 0 0 8px; font-size: 15px; letter-spacing: .04em; color: var(--ink-soft, #475069); }
+.pl-item { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid rgba(0,0,0,.07); padding: 10px 0; font: inherit; color: inherit; }
+.pl-part-title + .pl-item { border-top: 0; }
+button.pl-item:active { background: rgba(0,0,0,.04); }
+.pl-title { display: block; font-weight: 700; font-size: 14px; letter-spacing: .02em; text-transform: uppercase; }
+.pl-person { display: block; margin: 3px 0 0 14px; font-size: 15px; }
+.pl-person::before { content: "• "; }
+.pl-q { color: #b45309; font-weight: 700; }
+.pl-text { display: block; margin: 4px 0 0 14px; font-size: 14px; color: var(--ink-soft, #475069); }
+.pl-part-head, .pl-trow { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.pl-trow { padding: 8px 0; border-top: 1px solid rgba(0,0,0,.07); }
+.pl-tname { font-size: 14px; } .pl-tname small { display: block; margin-top: 2px; color: #3d4ea8; font-size: 12px; }
+.pl-tools { flex: none; display: inline-flex; gap: 4px; }
+.pl-mini { min-width: 34px; height: 34px; border-radius: 10px; border: 1px solid rgba(0,0,0,.1); background: rgba(255,255,255,.7); font-size: 14px; }
+
+/* план события внутри карточки */
+[data-ep-wrap].hero-card, [data-ep-wrap].event-card { flex-wrap: wrap; }
+.ep-toggle { display: block; margin-top: 10px; min-height: 40px; padding: 8px 14px; border-radius: 12px; border: 1px solid rgba(0,0,0,.1); background: #fff; color: #1f2433; font: inherit; font-weight: 700; font-size: 14px; }
+.ep-toggle[aria-expanded="true"] .ep-arrow { display: inline-block; transform: rotate(180deg); }
+.ep-body { flex-basis: 100%; width: 100%; box-sizing: border-box; margin-top: 10px; padding: 6px 12px 12px; border-radius: 14px; background: #fff; color: #1f2433; text-align: left; cursor: auto; }
+.ep-body[hidden] { display: none; }
+.hero-card > .ep-toggle { margin: 10px 14px 12px; }
+.hero-card > .ep-body { margin-top: 0; }
+.ep-body .pl-part { padding: 8px 0 0; }
+#ep-own[hidden] { display: none; }

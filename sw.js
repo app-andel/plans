@@ -4,7 +4,7 @@
    без интернета и могло быть установлено на домашний экран.
    ========================================================================= */
 
-const CACHE_NAME = "church-app-cache-v78";
+const CACHE_NAME = "church-app-cache-v80";
 
 const APP_SHELL = [
   "./",
@@ -29,6 +29,8 @@ const APP_SHELL = [
   "./dept.js",
   "./duty.js",
   "./rosters.js",
+  "./plan.js",
+  "./eventplan.js",
   "./firebase-config.js",
   "./manifest.json",
   "./icon.svg",

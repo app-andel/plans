@@ -390,5 +390,5 @@ const Roster = (function () {
     add.textContent = `${tx("add")}: ${v}`;
   });
 
-  return { page, homeCard, watch, clear, visible, label: () => tx("nav"), assignmentsOn, busyFor };
+  return { page, homeCard, watch, clear, visible, label: () => tx("nav"), assignmentsOn, busyFor, slotOf: slot, roleList: (deptId) => roles(deptId).map((r) => ({ id: r.id, name: rName(r) })), deptShort };
 })();

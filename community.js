@@ -109,6 +109,8 @@ const Cloud = (function () {
     Dept.clear();
     Duty.clear();
     Roster.clear();
+    Plan.clear();
+    EventPlan.clear();
     Access.clear();
     unsubs = [];
   }
@@ -206,6 +208,7 @@ const Cloud = (function () {
     unsubs.push(...Dept.watch(cid));
     unsubs.push(...Duty.watch(cid));
     unsubs.push(...Roster.watch(cid));
+    unsubs.push(...Plan.watch(cid));
     unsubs.push(db.doc("communities/" + cid).onSnapshot((s) => {
       S.community = s.exists ? Object.assign({ id: s.id }, s.data()) : null;
       ping();
@@ -214,7 +217,7 @@ const Cloud = (function () {
       const prev = myRole();
       S.member = s.exists ? Object.assign({ id: s.id }, s.data()) : null;
       cu = null;
-      if (myRole() !== prev) { Prayers.watch(cid, myRole()); Dept.watchEvents(cid, myRole()); Access.watch(cid, myRole()); watchPeople(cid); }
+      if (myRole() !== prev) { Prayers.watch(cid, myRole()); Dept.watchEvents(cid, myRole()); EventPlan.watch(cid, myRole()); Access.watch(cid, myRole()); watchPeople(cid); }
       else if (S.member && S.member.role === "member") S.members = [S.member];
       ping();
     }, warn));
