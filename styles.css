@@ -1465,3 +1465,56 @@ body.pl-sorting .main-content * { -webkit-backdrop-filter: none !important; back
 
 /* «Вигляд учасника»: плашка для возврата к виду руководителя */
 .view-pill { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; padding: 9px 16px; border: 0; border-radius: 999px; background: rgba(40, 46, 80, .88); color: #fff; font: inherit; font-size: 13px; font-weight: 600; box-shadow: 0 8px 20px rgba(20, 24, 50, .3); cursor: pointer; white-space: nowrap; }
+
+/* =========================================================================
+   Единый стиль иконок и кнопок
+   ========================================================================= */
+.ui-ic { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.23em; flex-shrink: 0; }
+.ui-ic-heartFill { color: var(--danger); }
+
+.btn:not([hidden]):has(> .ui-ic) { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.btn-full:not([hidden]):has(> .ui-ic) { display: flex; }
+
+/* эмблемы отделов — одна плитка, один цвет */
+.dept-icon { color: var(--primary-deep); }
+.dept-icon .ui-ic { width: 54%; height: 54%; }
+.prayer-popup-icon { color: var(--primary-deep); }
+.th-chip .ui-ic, .dm-item .ui-ic { color: var(--primary-deep); }
+.th-chip.active .ui-ic { color: inherit; }
+
+/* маленькие служебные кнопки — одинаковые стеклянные кружки */
+.modal-close, .du-gear, .hc-btn, .ann-btn, .th-x, .icon-btn:not(.lang-btn) {
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%; color: var(--primary-deep);
+}
+.modal-close, .du-gear, .hc-btn, .ann-btn, .th-x {
+  background: var(--primary-glass); border: 1px solid var(--glass-border); padding: 0;
+}
+.modal-close, .du-gear { width: 36px; height: 36px; font-size: 15px; }
+.hc-btn, .ann-btn, .th-x { width: 30px; height: 30px; font-size: 13px; }
+.icon-btn > .ui-ic { width: 19px; height: 19px; }
+.th-send .ui-ic { width: 20px; height: 20px; }
+.photo-add-plus .ui-ic { width: 1em; height: 1em; }
+.hero-ticket-day .ui-ic { width: 1em; height: 1em; }
+
+/* стрелки и «ручка», которые были нарисованы символами */
+.home-actions .btn-quick::after, .pl-drag::after {
+  content: ""; width: 18px; height: 18px; background: currentColor;
+  -webkit-mask: var(--mask) center / contain no-repeat; mask: var(--mask) center / contain no-repeat;
+}
+.home-actions .btn-quick::after { --mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E"); }
+.pl-drag::after { --mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M5 8h14M5 12h14M5 16h14'/%3E%3C/svg%3E"); color: #9aa0b5; }
+
+/* режим «Вид участника» — компактная метка в шапке вместо полосы внизу */
+.header-actions .view-pill {
+  position: static; transform: none; margin: 0; width: auto; height: 38px; padding: 0 12px;
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; white-space: nowrap;
+  background: var(--accent-glass); color: var(--accent-deep); border: 1px solid var(--glass-border);
+  border-radius: var(--r-pill); box-shadow: none; font: 600 12px/1 var(--font-body); cursor: pointer;
+}
+.header-actions { align-items: center; }
+
+/* вкладки отдела: не помещаются в ряд — переносятся на вторую строку */
+.subtab-switch { flex-wrap: wrap; }
+.subtab-switch .switch-btn { flex: 1 1 30%; }
+.app-header:has(.view-pill) .app-title { font-size: 16px; }

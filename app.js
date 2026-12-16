@@ -845,9 +845,12 @@ function renderViewPill() {
   if (!el) {
     el = document.createElement("button");
     el.id = "view-pill"; el.type = "button"; el.className = "view-pill"; el.dataset.viewToggle = "off";
-    document.body.appendChild(el);
+    document.querySelector(".header-actions").prepend(el);
   }
-  el.textContent = lang() === "ua" ? "👁 Вигляд учасника · повернути" : "👁 Вид участника · вернуть";
+  el.textContent = lang() === "ua" ? "👁 Учасник ✕" : "👁 Участник ✕";
+  const hint = lang() === "ua" ? "Вигляд учасника. Натисніть, щоб повернутися" : "Вид участника. Нажмите, чтобы вернуться";
+  el.title = hint;
+  el.setAttribute("aria-label", hint);
 }
 document.addEventListener("click", (ev) => {
   const el = ev.target.closest && ev.target.closest("[data-view-toggle]");
