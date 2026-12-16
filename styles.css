@@ -1411,7 +1411,7 @@ textarea.input#hc-details { min-height: 70px; resize: vertical; }
 button.pl-item:active { background: rgba(0,0,0,.04); }
 .pl-title { display: block; font-weight: 700; font-size: 14px; letter-spacing: .02em; text-transform: uppercase; }
 /* комментарий — сразу под заголовком, тёплой «заметкой» */
-.pl-text { display: block; margin: 6px 0 2px; padding: 6px 10px 6px 11px; font-size: 14px; line-height: 1.35; color: #7a4a12; background: rgba(245, 158, 11, .13); border-left: 3px solid #e0952b; border-radius: 4px 10px 10px 4px; }
+.pl-text { display: block; margin: 4px 0 0 16px; font-size: 14px; line-height: 1.35; font-style: italic; color: #9a5b10; }
 .pl-tl { font-weight: 700; color: #9a5b10; }
 /* имена — фирменным синим, чтобы читались отдельно от заголовков */
 .pl-person { display: block; margin: 4px 0 0 2px; font-size: 15px; font-weight: 600; color: #3d4ea8; }

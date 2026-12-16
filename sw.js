@@ -4,7 +4,7 @@
    без интернета и могло быть установлено на домашний экран.
    ========================================================================= */
 
-const CACHE_NAME = "church-app-cache-v88";
+const CACHE_NAME = "church-app-cache-v90";
 
 const APP_SHELL = [
   "./",
@@ -61,24 +61,26 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-// Запросы: сначала отдаём из кэша (мгновенный старт), а свежую версию тихо докачиваем в фоне.
-// Новая версия файлов подхватится при следующем открытии приложения.
+// Запросы: сначала берём свежую версию из сети (так обновления видны сразу при открытии),
+// а если сети нет или она слишком медленная (>4 с) — отдаём сохранённую копию.
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   // запросы к Firebase/Google не кешируем и не перехватываем
   if (new URL(event.request.url).origin !== self.location.origin) return;
 
   event.respondWith(
-    caches.open(CACHE_NAME).then((cache) =>
-      cache.match(event.request, { ignoreSearch: true }).then((cached) => {
-        const fresh = fetch(event.request)
-          .then((response) => {
-            if (response && response.ok) cache.put(event.request, response.clone()).catch(() => {});
-            return response;
-          })
-          .catch(() => cached || cache.match("./index.html"));
-        return cached || fresh;
-      })
-    )
+    caches.open(CACHE_NAME).then(async (cache) => {
+      const cached = await cache.match(event.request, { ignoreSearch: true });
+      try {
+        const response = await Promise.race([
+          fetch(event.request),
+          new Promise((_, reject) => setTimeout(reject, 4000)),
+        ]);
+        if (response && response.ok) cache.put(event.request, response.clone()).catch(() => {});
+        return response;
+      } catch (e) {
+        return cached || cache.match("./index.html");
+      }
+    })
   );
 });
