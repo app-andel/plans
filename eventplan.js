@@ -8,14 +8,16 @@ const EventPlan = (function () {
   const L = {
     ru: { plan: "План", add: "＋ Добавить план", edit: "✏️ Изменить план", kind: "Какой план", service: "Общий план служения (имена из графиков)", own: "Свой план",
       text: "Пункты — по одному в строке", hint: "Строка с # — название части. Кто ведёт — после тире: Проповедь — Иван", ph: "# Первая часть\nПриветствие — Иван\nПесня",
-      prev: "Взять прошлый план этого события", base: "Заполнить из общего плана", save: "Сохранить", del: "Удалить план", sure: "Удалить план?", need: "Напишите хотя бы один пункт",
+      prev: "Взять прошлый план этого события", saved: "Сохранённые планы (по названию и дате)", pick: "— выбрать план —", sureFill: "Заменить текст выбранным планом?", base: "Заполнить из общего плана", save: "Сохранить", del: "Удалить план", sure: "Удалить план?", need: "Напишите хотя бы один пункт",
       saved: "Сохранено", fail: "Не сохранилось. Проверьте права и интернет.",
-      pencil: "✏️ Редактировать", done: "✓ Готово", drag: "Нажмите на пункт, чтобы изменить. Долгое нажатие — перетащить.", title: "Название пункта", who: "Кто проводит / комментарий", item: "＋ Пункт", delItem: "Удалить пункт", whole: "⚙️ Вид плана и весь текст" },
+      pencil: "✏️ Редактировать", done: "✓ Готово", drag: "Нажмите на пункт, чтобы изменить. Долгое нажатие — перетащить.", title: "Название пункта", who: "Кто проводит / комментарий", item: "＋ Пункт", delItem: "Удалить пункт", whole: "⚙️ Вид плана и весь текст",
+      addPart: "＋ Часть", editPart: "✏️ Часть", partTitle: "Название части (например, Первая часть 10:00)", noTitle: "без названия", up: "↑ Часть выше", delPart: "Удалить часть", sureDel: "Удалить часть вместе с пунктами?" },
     ua: { plan: "План", add: "＋ Додати план", edit: "✏️ Змінити план", kind: "Який план", service: "Загальний план служіння (імена з графіків)", own: "Свій план",
       text: "Пункти — по одному в рядку", hint: "Рядок із # — назва частини. Хто веде — після тире: Проповідь — Іван", ph: "# Перша частина\nПривітання — Іван\nПісня",
-      prev: "Взяти минулий план цієї події", base: "Заповнити із загального плану", save: "Зберегти", del: "Видалити план", sure: "Видалити план?", need: "Напишіть хоча б один пункт",
+      prev: "Взяти минулий план цієї події", saved: "Збережені плани (за назвою та датою)", pick: "— обрати план —", sureFill: "Замінити текст обраним планом?", base: "Заповнити із загального плану", save: "Зберегти", del: "Видалити план", sure: "Видалити план?", need: "Напишіть хоча б один пункт",
       saved: "Збережено", fail: "Не збереглося. Перевірте права та інтернет.",
-      pencil: "✏️ Редагувати", done: "✓ Готово", drag: "Натисніть на пункт, щоб змінити. Довге натискання — перетягнути.", title: "Назва пункту", who: "Хто проводить / коментар", item: "＋ Пункт", delItem: "Видалити пункт", whole: "⚙️ Вид плану та весь текст" },
+      pencil: "✏️ Редагувати", done: "✓ Готово", drag: "Натисніть на пункт, щоб змінити. Довге натискання — перетягнути.", title: "Назва пункту", who: "Хто проводить / коментар", item: "＋ Пункт", delItem: "Видалити пункт", whole: "⚙️ Вид плану та весь текст",
+      addPart: "＋ Частина", editPart: "✏️ Частина", partTitle: "Назва частини (наприклад, Перша частина 10:00)", noTitle: "без назви", up: "↑ Частину вище", delPart: "Видалити частину", sureDel: "Видалити частину разом з пунктами?" },
   };
   const tx = (k) => L[lang()][k];
   const esc = (s) => escapeHtml(String(s == null ? "" : s));
@@ -82,7 +84,9 @@ const EventPlan = (function () {
 
   function textHtml(x, text, edit) {
     const attr = `data-key="${esc(x.key)}"`;
-    return parse(text).map((p, pi) => `<div class="pl-part" data-part="${pi}">${p.title ? `<h3 class="pl-part-title">${esc(p.title)}</h3>` : ""}
+    return parse(text).map((p, pi) => `<div class="pl-part" data-part="${pi}">${edit
+      ? `<div class="pl-part-head"><h3 class="pl-part-title">${p.title ? esc(p.title) : `<i>${tx("noTitle")}</i>`}</h3><button type="button" class="btn btn-ghost btn-sm" data-ep="part" ${attr} data-at="${pi}">${tx("editPart")}</button></div>`
+      : p.title ? `<h3 class="pl-part-title">${esc(p.title)}</h3>` : ""}
       ${p.items.map((line, i) => {
         const m = split(line);
         const tap = edit ? ` pl-drag" role="button" data-drag="${pi}:${i}" data-ep="item" ${attr} data-at="${pi}:${i}` : "";
@@ -107,6 +111,7 @@ const EventPlan = (function () {
       const edit = ed && editing.has(x.key);
       body = `${edit ? `<p class="hint-text">${tx("drag")}</p>` : ""}
         <div ${edit ? `data-sortable="own" ${attr}` : ""}>${textHtml(x, p.text, edit)}</div>
+        ${edit ? `<div class="row-buttons"><button type="button" class="btn btn-ghost btn-sm" data-ep="part" ${attr} data-at="new">${tx("addPart")}</button></div>` : ""}
         ${edit ? whole : ""}
         ${ed ? `<button type="button" class="btn ${edit ? "btn-primary" : "btn-ghost"} btn-full pl-pencil" data-ep="mode" ${attr}>${tx(edit ? "done" : "pencil")}</button>` : ""}`;
     }
@@ -132,6 +137,23 @@ const EventPlan = (function () {
       </div>`);
   }
 
+  // название части: новая (at = "new") или существующая
+  function partEditor(x, at) {
+    const p = plans()[x.key];
+    if (!p || !canEdit(x)) return;
+    current = x;
+    const parts = parse(p.text), isNew = at === "new", part = isNew ? { title: "" } : parts[at];
+    if (!part) return;
+    openModal(`
+      <h2 class="modal-title">${esc(part.title || tx("addPart"))}</h2>
+      <div class="form-stack">
+        <label>${tx("partTitle")}<input class="input" id="ep-ptitle" maxlength="80" value="${esc(part.title)}"></label>
+        <button class="btn btn-primary btn-full" data-ep="part-save" data-key="${esc(x.key)}" data-at="${esc(at)}">${tx("save")}</button>
+        ${!isNew && Number(at) > 0 ? `<button class="btn btn-ghost btn-full" data-ep="part-up" data-key="${esc(x.key)}" data-at="${esc(at)}">${tx("up")}</button>` : ""}
+        ${isNew ? "" : `<button class="btn btn-ghost btn-full" data-ep="part-del" data-key="${esc(x.key)}" data-at="${esc(at)}">${tx("delPart")}</button>`}
+      </div>`);
+  }
+
   // изменить пункты своего плана и сохранить
   function change(x, fn) {
     const p = plans()[x.key];
@@ -150,6 +172,17 @@ const EventPlan = (function () {
     .filter((p) => p.eventId === x.eventId && p.kind === "own" && p.date !== x.date)
     .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
 
+  // все уже созданные свои планы: группы по названию, внутри — по дате (новые сверху)
+  function savedOptions(x) {
+    const list = Object.values(plans()).filter((p) => p.kind === "own" && p.text && p.eventId && !(p.eventId === x.eventId && p.date === x.date))
+      .sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 80);
+    if (!list.length) return "";
+    const groups = {};
+    list.forEach((p) => { const t = p.title || p.eventId; (groups[t] = groups[t] || []).push(p); });
+    return Object.keys(groups).sort((a, b) => a.localeCompare(b)).map((t) => `<optgroup label="${esc(t)}">${groups[t].map((p) =>
+      `<option value="${esc(p.eventId + "_" + p.date)}">${esc(t)} · ${p.date && p.date !== "0000-00-00" ? esc(formatDateHuman(p.date)) : "—"}</option>`).join("")}</optgroup>`).join("");
+  }
+
   function editor(x) {
     if (!canEdit(x)) return;
     current = x;
@@ -164,6 +197,7 @@ const EventPlan = (function () {
           ${x.date !== "0000-00-00" ? `<option value="service"${kind === "service" ? " selected" : ""}>${tx("service")}</option>` : ""}
           <option value="own"${kind === "own" ? " selected" : ""}>${tx("own")}</option></select></label>
         <div class="form-stack" id="ep-own"${kind === "own" ? "" : " hidden"}>
+          ${savedOptions(x) ? `<label>${tx("saved")}<select class="input" id="ep-saved"><option value="">${tx("pick")}</option>${savedOptions(x)}</select></label>` : ""}
           ${previous(x) ? `<button type="button" class="btn btn-ghost btn-sm" data-ep="prev">${tx("prev")}</button>` : ""}
           <button type="button" class="btn btn-ghost btn-sm" data-ep="base">${tx("base")}</button>
           <label>${tx("text")}<textarea class="input" id="ep-text" rows="10" maxlength="6000" placeholder="${esc(tx("ph"))}">${esc(p ? p.text || "" : "")}</textarea></label>
@@ -189,6 +223,12 @@ const EventPlan = (function () {
   }
 
   document.addEventListener("change", (ev) => {
+    if (ev.target.id === "ep-saved") {
+      const p = Object.values(plans()).find((q) => q.eventId + "_" + q.date === ev.target.value), ta = document.getElementById("ep-text");
+      if (p && ta && (!ta.value.trim() || window.confirm(tx("sureFill")))) ta.value = p.text || "";
+      ev.target.value = "";
+      return;
+    }
     if (ev.target.id !== "ep-kind") return;
     document.getElementById("ep-own").hidden = ev.target.value !== "own";
   });
@@ -211,6 +251,15 @@ const EventPlan = (function () {
     else if (action === "edit") editor(x);
     else if (action === "mode") { if (editing.has(x.key)) editing.delete(x.key); else editing.add(x.key); render(); }
     else if (action === "item") itemEditor(x, el.dataset.at);
+    else if (action === "part") partEditor(x, el.dataset.at);
+    else if (action === "part-save") {
+      const title = clean(document.getElementById("ep-ptitle").value).replace(/\s*\n\s*/g, " ").replace(/^#+\s*/, "");
+      if (!title) { toast(tx("need")); return; }
+      const at = el.dataset.at;
+      change(x, (parts) => { if (at === "new") parts.push({ title, items: [] }); else parts[at].title = title; });
+    }
+    else if (action === "part-up") { const i = Number(el.dataset.at); change(x, (parts) => { if (i > 0) parts.splice(i - 1, 0, parts.splice(i, 1)[0]); }); }
+    else if (action === "part-del") { if (window.confirm(tx("sureDel"))) change(x, (parts) => parts.splice(Number(el.dataset.at), 1)); }
     else if (action === "item-save") {
       const one = (id) => clean(document.getElementById(id).value).replace(/\s*\n\s*/g, ", ");
       const title = one("ep-ititle").replace(/^#+\s*/, ""), who = one("ep-iwho");
@@ -229,7 +278,7 @@ const EventPlan = (function () {
       const kind = document.getElementById("ep-kind").value === "service" ? "service" : "own";
       const text = kind === "own" ? clean(document.getElementById("ep-text").value) : "";
       if (kind === "own" && !text) { toast(tx("need")); return; }
-      store(x, { kind, text, eventId: x.eventId, date: x.date, visibility: x.visibility, dept: x.dept, updated: Date.now() });
+      store(x, { kind, text, title: x.title, eventId: x.eventId, date: x.date, visibility: x.visibility, dept: x.dept, updated: Date.now() });
     }
   });
 
