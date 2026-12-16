@@ -48,7 +48,7 @@ const I18N = {
     calendarMembers: "Для членов церкви",
     calendarLeaders: "Для руководителей",
     visLeaders: "Только для руководителей",
-    createEvent: "+ Создать мероприятие",
+    createEvent: "＋ Создать мероприятие",
     participate: "Принять участие",
     participantsList: "Записавшиеся",
     needTransport: "Нужен транспорт",
@@ -59,7 +59,7 @@ const I18N = {
     cancel: "Отмена",
     close: "Закрыть",
     departmentsTitle: "Отделы церкви",
-    newDepartment: "+ Новый отдел",
+    newDepartment: "＋ Новый отдел",
     tabSchedule: "График и задачи",
     tabChat: "Объявления и чат",
     tabTeam: "Команда",
@@ -86,7 +86,7 @@ const I18N = {
     role: "Роль",
     myDepartments: "Мои отделы",
     myUnavailable: "Мои даты недоступности",
-    addDate: "+ Добавить дату",
+    addDate: "＋ Добавить дату",
     notifSettings: "Настройки оповещений",
     language: "Язык интерфейса",
     gasUrlLabel: "URL базы данных (Google Apps Script)",
@@ -127,8 +127,8 @@ const I18N = {
     key: "Тональность",
     bpm: "Темп (BPM)",
     link: "Ссылка",
-    addSong: "+ Добавить песню",
-    addStep: "+ Добавить пункт плана",
+    addSong: "＋ Добавить песню",
+    addStep: "＋ Добавить пункт плана",
     time: "Время",
     stepTitle: "Пункт программы",
     deptApplications: "Заявки на вступление",
@@ -205,7 +205,7 @@ const I18N = {
     calendarMembers: "Для членів церкви",
     calendarLeaders: "Для керівників",
     visLeaders: "Тільки для керівників",
-    createEvent: "+ Створити захід",
+    createEvent: "＋ Створити захід",
     participate: "Взяти участь",
     participantsList: "Ті, хто записався",
     needTransport: "Потрібен транспорт",
@@ -216,7 +216,7 @@ const I18N = {
     cancel: "Скасувати",
     close: "Закрити",
     departmentsTitle: "Відділи церкви",
-    newDepartment: "+ Новий відділ",
+    newDepartment: "＋ Новий відділ",
     tabSchedule: "Графік і завдання",
     tabChat: "Оголошення і чат",
     tabTeam: "Команда",
@@ -243,7 +243,7 @@ const I18N = {
     role: "Роль",
     myDepartments: "Мої відділи",
     myUnavailable: "Мої дати недоступності",
-    addDate: "+ Додати дату",
+    addDate: "＋ Додати дату",
     notifSettings: "Налаштування сповіщень",
     language: "Мова інтерфейсу",
     gasUrlLabel: "URL бази даних (Google Apps Script)",
@@ -284,8 +284,8 @@ const I18N = {
     key: "Тональність",
     bpm: "Темп (BPM)",
     link: "Посилання",
-    addSong: "+ Додати пісню",
-    addStep: "+ Додати пункт плану",
+    addSong: "＋ Додати пісню",
+    addStep: "＋ Додати пункт плану",
     time: "Час",
     stepTitle: "Пункт програми",
     deptApplications: "Заявки на вступ",
@@ -1166,8 +1166,10 @@ function renderEventCard(e) {
           </details>` : ""}`}
         ${EventPlan.block(EventPlan.fromEvent(e, date))}
         ${Dept.eventButtons(e)}
+        <div class="row-buttons">
         ${canEditEvents() && !e.deptEvent ? `<button class="btn btn-ghost btn-sm" data-action="open-edit-event" data-event="${e.id}">✏️ ${t("editEvent")}</button>` : ""}
         ${canEditEvents() && !e.deptEvent ? `<button class="btn btn-ghost btn-sm" data-action="open-join-settings" data-event="${e.id}">⚙️ ${t("joinSettings")}</button>` : ""}
+        </div>
         ${typeof HomeCards !== "undefined" ? HomeCards.pinButton(e) : ""}
       </div>
     </div>
@@ -1227,12 +1229,9 @@ function renderDepartmentDetail(deptId) {
   const editBtn = String(Dept.editButton(dep.id) || "").trim();
   const photosHtml = Photos.block(dep.id, t("deptPhotos"));
   const canAddPhoto = /photo-add/.test(photosHtml);
-  const musicOrder = dep.id === "music" && isLeaderHere ? (dep.serviceOrders || []).slice(-1)[0] : null;
   const menuItems = [
     editBtn ? `<div class="dm-edit">${editBtn}</div>` : "",
     canAddPhoto ? `<button class="dm-item" data-dm="photo">📷 ${ua ? "Додати фото" : "Добавить фото"}</button>` : "",
-    musicOrder ? `<button class="dm-item" data-action="add-order-step" data-dept="${dep.id}" data-order="${musicOrder.id}">🕒 ${t("addStep")}</button>
-      <button class="dm-item" data-action="add-song" data-dept="${dep.id}" data-order="${musicOrder.id}">🎼 ${ua ? "Редагувати сет-ліст" : "Редактировать сет-лист"}</button>` : "",
   ].join("");
 
   return `
@@ -1262,7 +1261,6 @@ function renderDepartmentDetail(deptId) {
     ${sub === "chat" ? renderDeptChat(dep) : ""}
     ${sub === "team" ? `<div class="dept-teamwrap">${renderDeptTeam(dep)}</div>` : ""}
 
-    ${dep.id === "music" && sub !== "roster" ? renderMusicExtras(dep) : ""}
 
     <div class="dept-photos">${photosHtml}</div>
 
@@ -1364,30 +1362,6 @@ function renderDeptTeam(dep) {
           <span class="avail-badge ${m.available ? "avail-yes" : "avail-no"}">${m.available ? t("availability") : t("unavailableNow")}</span>
         </div>
       `).join("") : `<p class="empty-note">—</p>`}
-    </div>
-  `;
-}
-
-function renderMusicExtras(dep) {
-  const orders = dep.serviceOrders || [];
-  if (!orders.length) return "";
-  const order = orders[orders.length - 1];
-  const isLeaderHere = Dept.canManage(dep.id);
-  return `
-    <h3 class="section-subtitle">${t("serviceOrder")} · ${formatDateHuman(order.date)}</h3>
-    <div class="card">
-      <ol class="order-steps">
-        ${order.steps.map((s) => `<li><b>${s.time}</b> — ${escapeHtml(tr(s.title))}</li>`).join("")}
-      </ol>
-    </div>
-    <h3 class="section-subtitle">${t("setlist")}</h3>
-    <div class="stack">
-      ${order.setlist.map((song) => `
-        <div class="card song-card">
-          <p class="task-title">${escapeHtml(song.title)}</p>
-          <p class="task-sub">${t("key")}: ${escapeHtml(song.key)} · ${t("bpm")}: ${escapeHtml(song.bpm)}${song.link ? ` · <a href="${escapeHtml(song.link)}" target="_blank" rel="noopener">${t("link")}</a>` : ""}</p>
-        </div>
-      `).join("")}
     </div>
   `;
 }

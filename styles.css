@@ -1525,3 +1525,26 @@ body .hint-text.tip, body.has-bg #main-content .hint-text.tip {
   padding: 10px 14px; border-radius: var(--r-sm); transition: opacity .45s ease;
 }
 body .hint-text.tip.tip-out, body.has-bg #main-content .hint-text.tip.tip-out { opacity: 0; }
+
+/* панель графика: «Добавить день» и «Настроить» рядом */
+.rs-toolbar { display: flex; gap: 10px; margin: 10px 0; }
+.rs-toolbar .btn { margin: 0; min-height: 46px; white-space: nowrap; }
+.rs-toolbar .btn-primary { flex: 1; }
+.rs-toolbar .btn-ghost { background: var(--glass-strong); }
+.du-settings-btn {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; margin-bottom: 8px; padding: 9px 14px;
+  border: 1px solid var(--glass-border); border-radius: var(--r-pill); background: var(--glass-strong);
+  color: var(--primary-deep); font: 600 13px/1 var(--font-body); cursor: pointer;
+}
+
+/* единая панель действий: равные плитки, значок сверху, подпись снизу */
+.du-actions, .row-buttons { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; padding: 6px; margin-top: 10px;
+  background: var(--glass-strong); border: 1px solid var(--glass-border); border-radius: var(--r-md); }
+:is(.du-actions, .row-buttons):not(:has(button, a)) { display: none; }
+:is(.du-actions, .row-buttons) > .btn.btn:not([hidden]) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+  width: auto; min-width: 0; min-height: 56px; margin: 0; padding: 8px 4px; border: 0; border-radius: var(--r-sm); box-shadow: none;
+  background: transparent; color: var(--primary-deep); font-size: 12px; font-weight: 600; line-height: 1.2; text-align: center; }
+:is(.du-actions, .row-buttons) > .btn.btn:active { background: var(--primary-glass); }
+:is(.du-actions, .row-buttons) .ui-ic { width: 21px; height: 21px; }
+:is(.du-actions, .row-buttons) > :is([data-action$="del"], [data-action$="-del"]) .ui-ic { color: var(--danger); }
+.du-open > .du-actions { margin: 4px 8px 8px; }

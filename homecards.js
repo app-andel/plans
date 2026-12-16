@@ -8,7 +8,7 @@ const HomeCards = (function () {
   const COLORS = ["violet", "blue", "green", "orange", "red", "dark"];
   const T = {
     ru: {
-      add: "+ Добавить карточку", edit: "Изменить", newTitle: "Новая карточка", editTitle: "Карточка",
+      add: "＋ Добавить карточку", edit: "Изменить", newTitle: "Новая карточка", editTitle: "Карточка",
       label: "Подпись сверху (например: Ближайшее богослужение)", title: "Название", date: "Дата",
       time: "Время", place: "Место", weekly: "Повторять каждую неделю в этот день",
       visibility: "Кто видит", vPublic: "Все", vMembers: "Члены церкви", vLeaders: "Руководители",
@@ -21,7 +21,7 @@ const HomeCards = (function () {
       appears: "появится", sortDate: "↺ Сортировать по дате", up: "Выше", down: "Ниже", noDateHint: "Без даты — карточка просто закреплена на главной",
     },
     ua: {
-      add: "+ Додати картку", edit: "Змінити", newTitle: "Нова картка", editTitle: "Картка",
+      add: "＋ Додати картку", edit: "Змінити", newTitle: "Нова картка", editTitle: "Картка",
       label: "Підпис зверху (наприклад: Найближче богослужіння)", title: "Назва", date: "Дата",
       time: "Час", place: "Місце", weekly: "Повторювати щотижня в цей день",
       visibility: "Хто бачить", vPublic: "Усі", vMembers: "Члени церкви", vLeaders: "Керівники",

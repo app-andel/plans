@@ -201,7 +201,8 @@ const Roster = (function () {
       <div class="du-grid">${ro.map((r) => slotButton(deptId, date, r, asg)).join("")}</div>
       ${hasSongs(deptId) && songs.length ? `<h3 class="section-subtitle rs-songs-title">🎼 ${tx("songs")}</h3><ol class="rs-songs">${songs.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
       ${canEdit(deptId) ? `<div class="du-actions"><button class="btn btn-sm btn-ghost" data-action="rs-edit" data-dept="${esc(deptId)}" data-date="${date}">✏️ ${tx(hasSongs(deptId) ? "edit" : "editNote")}</button>
-        <button class="btn btn-sm btn-ghost" data-action="rs-del" data-dept="${esc(deptId)}" data-date="${date}">🗑 ${tx("delDay")}</button></div>` : ""}
+        <button class="btn btn-sm btn-ghost" data-action="rs-del" data-dept="${esc(deptId)}" data-date="${date}">🗑 ${tx("delDay")}</button>
+        <button class="btn btn-ghost" data-action="rs-settings" data-dept="${esc(deptId)}">⚙️ ${lang() === "ua" ? "Налаштувати" : "Настроить"}</button></div>` : ""}
     </div>`;
   }
 
@@ -211,17 +212,16 @@ const Roster = (function () {
     const up = list.find((k) => k >= today()) || list[0];
     if (S.open[deptId] === undefined) S.open[deptId] = up || "";
     return `
-      <div class="du-top">
-        <h2 class="section-title">${tx("title")}</h2>
-        ${ed ? `<button class="du-gear" data-action="rs-settings" data-dept="${esc(deptId)}" aria-label="${tx("settings")}">⚙️</button>` : ""}
-      </div>
       <div class="du-quarter card">
         <button data-action="rs-month" data-d="-1" aria-label="‹">‹</button><b>${esc(monthLabel())}</b><button data-action="rs-month" data-d="1" aria-label="›">›</button>
       </div>
-      ${ed ? `<button class="btn btn-primary btn-full" data-action="rs-add" data-dept="${esc(deptId)}">${tx("addDay")}</button>` : ""}
+      ${ed ? `<div class="rs-toolbar">
+        <button class="btn btn-primary" data-action="rs-add" data-dept="${esc(deptId)}">${tx("addDay")}</button>
+      </div>` : ""}
       <p class="hint-text tip">${tx(ed ? "hint" : "viewHint")}</p>
       ${list.length ? `<div class="stack">${list.map((k) => dayCard(deptId, k, S.open[deptId] === k)).join("")}</div>`
-        : `<div class="card du-empty"><p class="empty-note">${tx("empty")}</p></div>`}`;
+        : `<div class="card du-empty"><p class="empty-note">${tx("empty")}</p></div>`}
+      ${ed && !list.includes(S.open[deptId]) ? `<div class="du-actions du-actions-page"><button class="btn btn-ghost" data-action="rs-settings" data-dept="${esc(deptId)}">⚙️ ${lang() === "ua" ? "Налаштувати" : "Настроить"}</button></div>` : ""}`;
   }
 
   // карточка на главной: все мои роли за ближайшие 2 недели из всех графиков (отделы и субботняя школа)

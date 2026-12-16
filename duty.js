@@ -195,8 +195,8 @@ const Duty = (function () {
       ${d.topic ? `<p class="du-topic">«${esc(d.topic)}»</p>` : ""}
       <div class="du-grid">${list.map((r) => personButton(date, r)).join("")}</div>
       <div class="du-actions">
-        <button class="btn btn-sm btn-ghost" data-action="du-share" data-date="${date}">${tx("share")}</button>
-        ${canEdit() ? `<button class="btn btn-sm btn-ghost" data-action="du-lesson" data-date="${date}">${tx("lessonEdit")}</button>` : ""}
+        <button class="btn btn-sm btn-ghost" data-action="du-share" data-date="${date}">➤ ${tx("share")}</button>
+        ${canEdit() ? `<button class="btn btn-sm btn-ghost" data-action="du-lesson" data-date="${date}">✏️ ${tx("lessonEdit")}</button>` : ""}
       </div>
     </div>`;
   }
@@ -274,7 +274,6 @@ const Duty = (function () {
     return `
       <div class="du-top">
         <h2 class="section-title">${tx("title")}</h2>
-        ${isAdminUser() ? `<button class="du-gear" data-action="du-settings" aria-label="${tx("settings")}">⚙️</button>` : ""}
       </div>
       <div class="calendar-switch">${tab("week")}${tab("table")}${tab("mine")}${typeof Plan !== "undefined" ? tab("plan") : ""}</div>
       ${S.view === "plan" && typeof Plan !== "undefined" ? Plan.page() : S.view === "mine" ? mineView() : `
@@ -284,7 +283,10 @@ const Duty = (function () {
           <button data-action="du-q" data-d="1" aria-label="›">›</button>
         </div>
         ${!list.length ? empty : S.view === "table" ? tableView(list) : weekView(list)}
-        ${list.length && canEdit() ? `<button class="btn btn-ghost btn-sm du-paste" data-action="du-paste">${tx("paste")}</button>` : ""}`}`;
+        ${list.length && canEdit() || isAdminUser() ? `<div class="du-actions du-actions-page">
+          ${list.length && canEdit() ? `<button class="btn btn-ghost" data-action="du-paste">📋 ${tx("paste")}</button>` : ""}
+          ${isAdminUser() ? `<button class="btn btn-ghost" data-action="du-settings">⚙️ ${lang() === "ua" ? "Налаштувати" : "Настроить"}</button>` : ""}
+        </div>` : ""}`}`;
   }
 
   // перерисовка не должна сбрасывать прокрутку таблицы
