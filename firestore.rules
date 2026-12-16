@@ -86,6 +86,26 @@ service cloud.firestore {
         allow delete: if canDept(resource.data.deptId);
       }
 
+      // График субботней школы и проповеди: видят все участники; меняют администраторы,
+      // секретарь и те, кого администратор отметил в настройках графика
+      function dutyEditor() {
+        return exists(/databases/$(database)/documents/communities/$(cid)/dutyMeta/settings)
+          && request.auth.uid in get(/databases/$(database)/documents/communities/$(cid)/dutyMeta/settings).data.get('editors', []);
+      }
+      function canDuty() { return isMember(cid) && (isAdminLevel(cid) || myRole(cid) == 'secretary' || dutyEditor()); }
+      match /duty/{date} {
+        allow read: if isMember(cid);
+        allow create, update: if canDuty()
+          && date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && request.resource.data.keys().hasOnly(['lesson', 'note', 'slots', 'updated']);
+        allow delete: if canDuty();
+      }
+      match /dutyMeta/{id} {
+        allow read: if isMember(cid);
+        allow create, update: if isAdminLevel(cid) && id == 'settings'
+          && request.resource.data.keys().hasOnly(['roles', 'time', 'editors']);
+      }
+
       match /deptInfo/{deptId} {
         allow read: if isMember(cid);
         allow create, update: if canDept(deptId)

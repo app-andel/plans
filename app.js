@@ -1017,6 +1017,8 @@ function renderHome() {
     </section>`;
     })() : ""}
 
+    ${Duty.homeCard()}
+
     ${typeof HomeCards !== "undefined" ? HomeCards.render() : ""}
 
     ${assignments.length ? `
@@ -1457,6 +1459,11 @@ function render() {
   document.querySelector('.nav-btn[data-tab="profile"]').hidden = showTeam;
   if (AppState.tab === "team" && !showTeam) AppState.tab = "home";
 
+  // график субботней школы — только участникам общины
+  document.querySelector('.nav-btn[data-tab="duty"]').hidden = !Duty.visible();
+  document.getElementById("nav-duty-label").textContent = Duty.label();
+  if (AppState.tab === "duty" && !Duty.visible()) AppState.tab = "home";
+
   const nav = document.querySelectorAll(".nav-btn");
   nav.forEach((b) => b.classList.toggle("active", b.dataset.tab === AppState.tab));
   document.getElementById("nav-home-label").textContent = t("tabHome");
@@ -1468,6 +1475,7 @@ function render() {
   const main = document.getElementById("main-content");
   if (AppState.tab === "home") main.innerHTML = renderHome();
   else if (AppState.tab === "calendar") main.innerHTML = renderCalendar();
+  else if (AppState.tab === "duty") { main.innerHTML = Duty.render(); Duty.after(); }
   else if (AppState.tab === "departments") {
     if (AppState.activeDepartment) main.innerHTML = renderDepartmentDetail(AppState.activeDepartment);
     else main.innerHTML = renderDepartmentsList();

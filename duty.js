@@ -1,0 +1,509 @@
+/* =========================================================================
+   duty.js — вкладка «График»: субботняя школа и проповедь.
+   Отдельно от общего календаря. Одна запись на субботу.
+   Облако: communities/{cid}/duty/{ГГГГ-ММ-ДД}, настройки — dutyMeta/settings.
+   Смотрят все участники общины; меняют администраторы, секретарь и те,
+   кого администратор отметил в настройках графика (проверяет firestore.rules).
+   ========================================================================= */
+const Duty = (function () {
+  const L = {
+    ru: { nav: "График", title: "Субботняя школа и проповедь", week: "Субботы", table: "Таблица", mine: "Моё", q: "квартал",
+      lesson: "Урок", note: "Заметка", empty: "На этот квартал графика ещё нет.", create: "Создать все субботы квартала", paste: "Вставить из таблицы",
+      past: "Прошедшие", share: "Отправить в чат", copied: "Скопировано, вставьте в чат", edit: "Нажмите на имя или прочерк, чтобы изменить",
+      lessonEdit: "Урок и заметка", search: "Найти или написать имя", add: "Добавить", clear: "Убрать из графика", already: "уже",
+      who: "Кто вы в графике?", notMe: "Выберите своё имя", noMine: "В ближайшее время вас нет в графике.", remind: "Напоминания в телефон",
+      remindHint: "Откроется файл для календаря телефона. Напомнит за 3 дня и за день. После изменений в графике добавьте ещё раз.",
+      stale: "Ваш график изменился после добавления напоминаний.", removed: "Удалите вручную из календаря телефона", update: "Обновить напоминания",
+      google: "В Google Календарь", settings: "Настройки графика", editors: "Кто может менять график", editorsHint: "Администраторы и секретарь могут всегда.",
+      time: "Начало собрания", rows: "Названия строк", newRow: "Новая строка (например, детский класс)", save: "Сохранить",
+      pasteHint: "Выделите строки в Google Таблице, скопируйте и вставьте сюда. Порядок столбцов: дата, ведущий 1, представление, № урока, классы, ведущий 2, проповедующий. Год берётся из открытого квартала.",
+      load: "Загрузить", loaded: "Загружено суббот: {n}", noRows: "Не нашёл строк с датами вида 3.10", fail: "Не сохранилось. Проверьте права и интернет.",
+      yours: "Ваше служение", tableHint: "Листайте вбок. Нажмите на дату, чтобы открыть субботу.", tapName: "Нажмите на имя, чтобы подсветить все его даты." },
+    ua: { nav: "Графік", title: "Суботня школа та проповідь", week: "Суботи", table: "Таблиця", mine: "Моє", q: "квартал",
+      lesson: "Урок", note: "Примітка", empty: "На цей квартал графіка ще немає.", create: "Створити всі суботи кварталу", paste: "Вставити з таблиці",
+      past: "Минулі", share: "Надіслати в чат", copied: "Скопійовано, вставте в чат", edit: "Натисніть на імʼя або риску, щоб змінити",
+      lessonEdit: "Урок і примітка", search: "Знайти або написати імʼя", add: "Додати", clear: "Прибрати з графіка", already: "вже",
+      who: "Хто ви в графіку?", notMe: "Оберіть своє імʼя", noMine: "Найближчим часом вас немає в графіку.", remind: "Нагадування в телефон",
+      remindHint: "Відкриється файл для календаря телефона. Нагадає за 3 дні та за день. Після змін у графіку додайте ще раз.",
+      stale: "Ваш графік змінився після додавання нагадувань.", removed: "Видаліть вручну з календаря телефона", update: "Оновити нагадування",
+      google: "У Google Календар", settings: "Налаштування графіка", editors: "Хто може змінювати графік", editorsHint: "Адміністратори та секретар можуть завжди.",
+      time: "Початок зібрання", rows: "Назви рядків", newRow: "Новий рядок (наприклад, дитячий клас)", save: "Зберегти",
+      pasteHint: "Виділіть рядки в Google Таблиці, скопіюйте і вставте сюди. Порядок стовпців: дата, ведучий 1, представлення, № уроку, класи, ведучий 2, проповідуючий. Рік береться з відкритого кварталу.",
+      load: "Завантажити", loaded: "Завантажено субот: {n}", noRows: "Не знайшов рядків з датами виду 3.10", fail: "Не збереглося. Перевірте права та інтернет.",
+      yours: "Ваше служіння", tableHint: "Гортайте вбік. Натисніть на дату, щоб відкрити суботу.", tapName: "Натисніть на імʼя, щоб підсвітити всі його дати." },
+  };
+  const tx = (k) => L[lang()][k];
+  const locale = () => (lang() === "ua" ? "uk-UA" : "ru-RU");
+
+  // g — группа (цвет): lead ведущие, word слово, class классы
+  const DEFAULT_ROLES = [
+    { id: "lead1", g: "lead", ru: "Ведущий 1 части", ua: "Ведучий 1 частини", sru: "Ведущий 1", sua: "Ведучий 1" },
+    { id: "intro", g: "word", ru: "Представление СШ", ua: "Представлення СШ", sru: "Предст. СШ", sua: "Предст. СШ" },
+    { id: "c1", g: "class", ru: "Класс у рояля", ua: "Клас біля рояля", sru: "Рояль", sua: "Рояль" },
+    { id: "c2", g: "class", ru: "Класс в центре", ua: "Клас в центрі", sru: "Центр", sua: "Центр" },
+    { id: "c3", g: "class", ru: "Класс у кухни", ua: "Клас біля кухні", sru: "Кухня", sua: "Кухня" },
+    { id: "youth", g: "class", ru: "Молодёжный класс", ua: "Молодіжний клас", sru: "Молодёжь", sua: "Молодь" },
+    { id: "lead2", g: "lead", ru: "Ведущий 2 части", ua: "Ведучий 2 частини", sru: "Ведущий 2", sua: "Ведучий 2" },
+    { id: "preacher", g: "word", ru: "Проповедующий", ua: "Проповідуючий", sru: "Проповедь", sua: "Проповідь" },
+  ];
+
+  const S = { view: "week", q: null, open: null, hl: "", past: false, scroll: 0 };
+  let cloudDays = {}, cloudMeta = {};
+
+  /* ---------------- данные ---------------- */
+  const clean = (v) => String(v == null ? "" : v).replace(/[<>"]/g, "").trim().slice(0, 200);
+  const local = () => { const d = Data.get(); d.duty = d.duty || { days: {}, meta: {} }; return d.duty; };
+  const days = () => (cloudOn() ? cloudDays : local().days);
+  const meta = () => (cloudOn() ? cloudMeta : local().meta);
+  const roles = () => (Array.isArray(meta().roles) && meta().roles.length ? meta().roles : DEFAULT_ROLES);
+  const rName = (r) => r[lang()] || r.ru || r.ua || "";
+  const rShort = (r) => r["s" + lang()] || rName(r);
+  const slot = (date, id) => (((days()[date] || {}).slots) || {})[id] || null;
+  const ref = (path) => firebase.firestore().doc(`communities/${Cloud.S.community ? Cloud.S.community.id : Cloud.CID}/${path}`);
+
+  function ping() {
+    const a = document.activeElement;
+    if (a && ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName)) return;
+    render();
+  }
+  function watch(cid) {
+    const base = firebase.firestore().collection(`communities/${cid}/duty`);
+    const warn = (e) => console.warn("График:", e);
+    return [
+      base.onSnapshot((s) => { cloudDays = {}; s.docs.forEach((d) => { cloudDays[d.id] = d.data(); }); ping(); }, warn),
+      firebase.firestore().doc(`communities/${cid}/dutyMeta/settings`).onSnapshot((s) => { cloudMeta = s.exists ? s.data() : {}; ping(); }, warn),
+    ];
+  }
+  function clear() { cloudDays = {}; cloudMeta = {}; }
+
+  const visible = () => (cloudOn() ? !!Cloud.S.member : currentUser().role !== "guest");
+  function canEdit() {
+    if (!visible()) return false;
+    if (isAdminUser() || currentUser().role === "secretary") return true;
+    return (meta().editors || []).includes(currentUser().id);
+  }
+
+  // patch: { lesson, note, slots: { id: {n,u} | null } }
+  function save(date, patch) {
+    if (!canEdit()) return;
+    if (cloudOn()) {
+      const data = Object.assign({}, patch, { updated: Date.now() });
+      if (patch.slots) {
+        data.slots = {};
+        Object.keys(patch.slots).forEach((k) => { data.slots[k] = patch.slots[k] || firebase.firestore.FieldValue.delete(); });
+        if (!Object.keys(data.slots).length) delete data.slots;
+      }
+      // без await: без интернета запись уйдёт позже, а экран обновится сразу
+      ref("duty/" + date).set(data, { merge: true }).catch((e) => { console.warn(e); toast(tx("fail")); });
+    } else {
+      const d = local().days[date] = local().days[date] || { slots: {} };
+      Object.keys(patch).forEach((k) => { if (k !== "slots") d[k] = patch[k]; });
+      Object.entries(patch.slots || {}).forEach(([k, v]) => { d.slots = d.slots || {}; if (v) d.slots[k] = v; else delete d.slots[k]; });
+      Data.save();
+      render();
+    }
+  }
+  function saveMeta(patch) {
+    if (!isAdminUser()) return;
+    if (cloudOn()) ref("dutyMeta/settings").set(patch, { merge: true }).catch((e) => { console.warn(e); toast(tx("fail")); });
+    else { Object.assign(local().meta, patch); Data.save(); render(); }
+  }
+
+  /* ---------------- даты ---------------- */
+  const pad = (n) => String(n).padStart(2, "0");
+  const key = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const today = () => key(new Date());
+  const toDate = (k) => new Date(k + "T12:00:00");
+  const fmt = (k, o) => toDate(k).toLocaleDateString(locale(), o || { day: "numeric", month: "long" });
+  const short = (k) => `${toDate(k).getDate()}.${pad(toDate(k).getMonth() + 1)}`;
+  function nextSaturday() { const d = new Date(); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7)); return d; }
+  function quarter() {
+    if (!S.q) { const d = nextSaturday(); S.q = { y: d.getFullYear(), n: Math.floor(d.getMonth() / 3) }; }
+    return S.q;
+  }
+  function saturdays({ y, n }) {
+    const out = [], d = new Date(y, n * 3, 1, 12);
+    d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7));
+    while (d.getMonth() < n * 3 + 3 && d.getFullYear() === y) { out.push(key(d)); d.setDate(d.getDate() + 7); }
+    return out;
+  }
+  const inQuarter = () => { const { y, n } = quarter(); return Object.keys(days()).filter((k) => toDate(k).getFullYear() === y && Math.floor(toDate(k).getMonth() / 3) === n).sort(); };
+
+  /* ---------------- «это я» ---------------- */
+  // порядок слов, мягкий знак и апострофы не важны
+  const norm = (s) => String(s || "").toLowerCase().replace(/[ʼ'’ь]/g, "").replace(/ё/g, "е").split(/\s+/).filter(Boolean).sort().join(" ");
+  const myKey = () => "duty_me_" + currentUser().id;
+  const chosen = () => { try { return localStorage.getItem(myKey()) || ""; } catch (e) { return ""; } };
+  function isMe(p) {
+    if (!p) return false;
+    const u = currentUser();
+    if (p.u && p.u === u.id) return true;
+    const n = norm(p.n);
+    return n === norm(chosen()) || (!p.u && n === norm(u.name));
+  }
+  const myRoles = (date) => roles().filter((r) => isMe(slot(date, r.id)));
+  const myDates = () => Object.keys(days()).filter((k) => k >= today() && myRoles(k).length).sort();
+
+  // все имена: из графика и из списка участников
+  function people(roleId) {
+    const map = new Map();
+    const put = (n, u, w) => {
+      if (!n) return;
+      const k = norm(n), x = map.get(k) || { n, u: u || "", w: 0 };
+      x.u = x.u || u || ""; x.w += w; map.set(k, x);
+    };
+    Object.values(days()).forEach((d) => Object.entries(d.slots || {}).forEach(([id, p]) => put(p.n, p.u, id === roleId ? 100 : 1)));
+    allUsers().filter((u) => u.role !== "guest").forEach((u) => put(tr(u.name), u.id, 0));
+    return [...map.values()].sort((a, b) => b.w - a.w || a.n.localeCompare(b.n, "uk"));
+  }
+
+  /* ---------------- отрисовка ---------------- */
+  const esc = (s) => escapeHtml(String(s == null ? "" : s));
+  const two = (n) => { const i = n.indexOf(" "); return i < 0 ? `<b>${esc(n)}</b>` : `<small>${esc(n.slice(0, i))}</small><b>${esc(n.slice(i + 1))}</b>`; };
+
+  function personButton(date, r) {
+    const p = slot(date, r.id), ed = canEdit();
+    return `<button class="du-slot du-${r.g}${isMe(p) ? " du-me" : ""}" ${ed ? `data-action="du-pick" data-date="${date}" data-role="${esc(r.id)}"` : "disabled"}>
+      <span>${esc(rName(r))}</span><b class="${p ? "" : "du-none"}">${p ? esc(p.n) : "—"}</b></button>`;
+  }
+
+  function dayCard(date, open) {
+    const d = days()[date] || {};
+    const preacher = slot(date, "preacher");
+    const mine = myRoles(date).length;
+    const head = `<button class="du-head" data-action="du-toggle" data-date="${date}" aria-expanded="${open}">
+      <span class="du-date"><b>${toDate(date).getDate()}</b><small>${esc(toDate(date).toLocaleDateString(locale(), { month: "short" }).replace(".", ""))}</small></span>
+      <span class="du-sum"><b>${d.lesson ? tx("lesson") + " " + esc(d.lesson) : esc(fmt(date, { weekday: "long" }))}</b>
+        <span>${esc([preacher && preacher.n, d.note].filter(Boolean).join(", ") || "—")}</span></span>
+      ${mine ? `<span class="du-dot" title="${tx("yours")}"></span>` : ""}<span class="du-chev">${open ? "▴" : "▾"}</span></button>`;
+    if (!open) return `<div class="du-day card${date < today() ? " du-old" : ""}">${head}</div>`;
+    const list = roles();
+    return `<div class="du-day du-open card">${head}
+      <div class="du-grid">${list.map((r) => personButton(date, r)).join("")}</div>
+      <div class="du-actions">
+        <button class="btn btn-sm btn-ghost" data-action="du-share" data-date="${date}">${tx("share")}</button>
+        ${canEdit() ? `<button class="btn btn-sm btn-ghost" data-action="du-lesson" data-date="${date}">${tx("lessonEdit")}</button>` : ""}
+      </div>
+    </div>`;
+  }
+
+  function weekView(list) {
+    const past = list.filter((k) => k < today()), future = list.filter((k) => k >= today());
+    if (S.open === null) S.open = future[0] || "";
+    const pastOpen = S.past || !future.length;
+    return `${canEdit() ? `<p class="hint-text">${tx("edit")}</p>` : ""}
+      ${past.length && future.length ? `<button class="btn btn-ghost btn-sm du-past" data-action="du-past">${pastOpen ? "▴" : "▾"} ${tx("past")} (${past.length})</button>` : ""}
+      <div class="stack">${(pastOpen ? past : []).concat(future).map((k) => dayCard(k, S.open === k)).join("")}</div>`;
+  }
+
+  function tableView(list) {
+    const rs = roles();
+    return `<div class="du-scroll card"><table class="du-table">
+      <thead><tr><th></th>${rs.map((r) => `<th class="du-${r.g}">${esc(rShort(r))}</th>`).join("")}</tr></thead>
+      <tbody>${list.map((k) => {
+        const d = days()[k];
+        return `<tr class="${k < today() ? "du-old" : ""}${k === list.find((x) => x >= today()) ? " du-next" : ""}">
+          <th><button data-action="du-goto" data-date="${k}">${short(k)}${d.lesson ? `<small>№${esc(d.lesson)}</small>` : ""}</button></th>
+          ${rs.map((r) => {
+            const p = slot(k, r.id), hl = p && S.hl && norm(p.n) === S.hl;
+            const act = canEdit() ? `data-action="du-pick" data-date="${k}" data-role="${esc(r.id)}"` : p ? `data-action="du-hl" data-name="${esc(p.n)}"` : "";
+            return `<td class="${isMe(p) ? "du-me" : ""}${hl ? " du-hl" : ""}"><button ${act}>${p ? two(p.n) : "<b class='du-none'>—</b>"}</button></td>`;
+          }).join("")}</tr>`;
+      }).join("")}</tbody></table></div>
+      <p class="hint-text">${tx("tableHint")}${canEdit() ? "" : " " + tx("tapName")}</p>`;
+  }
+
+  // что именно ушло в календарь телефона — чтобы заметить изменения
+  const sentKey = () => "duty_sent_" + currentUser().id;
+  const sent = () => { try { return JSON.parse(localStorage.getItem(sentKey()) || "null"); } catch (e) { return null; } };
+  const signature = () => Object.fromEntries(myDates().map((k) => [k, myRoles(k).map((r) => r.id).join(",") + "|" + (days()[k].lesson || "")]));
+  function staleInfo() {
+    const old = sent();
+    if (!old) return null;
+    const now = signature();
+    const removed = Object.keys(old).filter((k) => k >= today() && !now[k]);
+    const changed = Object.keys(now).some((k) => now[k] !== old[k]);
+    return removed.length || changed ? { removed } : null;
+  }
+
+  function mineView() {
+    const names = people("").map((p) => p.n).sort((a, b) => a.localeCompare(b, "uk"));
+    const list = myDates(), st = staleInfo();
+    return `<label class="du-who">${tx("who")}
+        <select class="input" id="du-me"><option value="">${tx("notMe")}</option>
+        ${names.map((n) => `<option value="${esc(n)}" ${norm(n) === norm(chosen()) ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
+      ${st ? `<div class="card du-stale">${tx("stale")}${st.removed.length ? ` ${tx("removed")}: ${st.removed.map(short).join(", ")}.` : ""}</div>` : ""}
+      ${list.length ? `<div class="stack">${list.map((k) => `
+        <div class="card du-mine">
+          <p class="du-mine-date">${esc(fmt(k))}${days()[k].lesson ? ` <small>${tx("lesson")} ${esc(days()[k].lesson)}</small>` : ""}</p>
+          ${myRoles(k).map((r) => `<p class="du-tag du-${r.g}">${esc(rName(r))}</p>`).join("")}
+          <a class="map-link" href="${esc(googleUrl(k))}" target="_blank" rel="noopener">${tx("google")}</a>
+        </div>`).join("")}</div>
+        <button class="btn btn-primary btn-full du-remind" data-action="du-ics">⏰ ${tx(st ? "update" : "remind")}</button>
+        <p class="hint-text">${tx("remindHint")}</p>`
+      : `<p class="empty-note">${tx("noMine")}</p>`}`;
+  }
+
+  function page() {
+    const { y, n } = quarter();
+    const list = inQuarter();
+    const tab = (v) => `<button class="switch-btn ${S.view === v ? "active" : ""}" data-action="du-view" data-view="${v}">${tx(v)}</button>`;
+    const empty = `<div class="card du-empty"><p class="empty-note">${tx("empty")}</p>
+      ${canEdit() ? `<button class="btn btn-primary btn-full" data-action="du-create">${tx("create")}</button>
+      <button class="btn btn-ghost btn-full" data-action="du-paste">${tx("paste")}</button>` : ""}</div>`;
+    return `
+      <div class="du-top">
+        <h2 class="section-title">${tx("title")}</h2>
+        ${isAdminUser() ? `<button class="du-gear" data-action="du-settings" aria-label="${tx("settings")}">⚙️</button>` : ""}
+      </div>
+      <div class="calendar-switch">${tab("week")}${tab("table")}${tab("mine")}</div>
+      ${S.view === "mine" ? mineView() : `
+        <div class="du-quarter card">
+          <button data-action="du-q" data-d="-1" aria-label="‹">‹</button>
+          <b>${["I", "II", "III", "IV"][n]} ${tx("q")} ${y}</b>
+          <button data-action="du-q" data-d="1" aria-label="›">›</button>
+        </div>
+        ${!list.length ? empty : S.view === "table" ? tableView(list) : weekView(list)}
+        ${list.length && canEdit() ? `<button class="btn btn-ghost btn-sm du-paste" data-action="du-paste">${tx("paste")}</button>` : ""}`}`;
+  }
+
+  // перерисовка не должна сбрасывать прокрутку таблицы
+  function after() {
+    const box = document.querySelector(".du-scroll");
+    if (!box) return;
+    box.scrollLeft = S.scroll;
+    box.addEventListener("scroll", () => { S.scroll = box.scrollLeft; }, { passive: true });
+  }
+
+  function homeCard() {
+    if (!visible()) return "";
+    const limit = new Date(); limit.setDate(limit.getDate() + 14);
+    const k = myDates()[0], st = staleInfo();
+    if (!st && (!k || k > key(limit))) return "";
+    return `<button class="card du-home" data-action="du-open">
+      <span>${tx("yours")}${k ? ", " + esc(fmt(k)) : ""}</span>
+      <b>${k ? myRoles(k).map((r) => esc(rName(r))).join(", ") : ""}</b>
+      ${st ? `<small>${tx("stale")}</small>` : ""}</button>`;
+  }
+
+  /* ---------------- напоминания ---------------- */
+  const startTime = () => (/^\d\d:\d\d$/.test(meta().time) ? meta().time : "10:00");
+  const stamp = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+  function eventOf(k) {
+    const start = new Date(`${k}T${startTime()}:00`);
+    const d = days()[k];
+    return {
+      start: stamp(start), end: stamp(new Date(start.getTime() + 2 * 3600000)),
+      title: "⛪ " + myRoles(k).map(rName).join(", "),
+      text: [d.lesson ? tx("lesson") + " " + d.lesson : "", d.note || ""].filter(Boolean).join(". "),
+    };
+  }
+  function googleUrl(k) {
+    const e = eventOf(k);
+    return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(e.title) +
+      "&dates=" + e.start + "/" + e.end + "&details=" + encodeURIComponent(e.text);
+  }
+  function downloadIcs() {
+    const x = (s) => String(s).replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+    const now = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//church-app//duty//UA"];
+    myDates().forEach((k) => {
+      const e = eventOf(k);
+      lines.push("BEGIN:VEVENT", "UID:duty-" + k + "@church-app", "DTSTAMP:" + now, "SEQUENCE:" + Math.floor(Date.now() / 1000),
+        "DTSTART:" + e.start, "DTEND:" + e.end, "SUMMARY:" + x(e.title), "DESCRIPTION:" + x(e.text));
+      ["-P3D", "-P1D"].forEach((t0) => lines.push("BEGIN:VALARM", "TRIGGER:" + t0, "ACTION:DISPLAY", "DESCRIPTION:" + x(e.title), "END:VALARM"));
+      lines.push("END:VEVENT");
+    });
+    lines.push("END:VCALENDAR");
+    const url = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = "schedule.ics";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+    try { localStorage.setItem(sentKey(), JSON.stringify(signature())); } catch (e) { /* без отметки */ }
+  }
+
+  async function share(date) {
+    const d = days()[date] || {};
+    const text = [`${tx("title")}, ${fmt(date)}${d.lesson ? ". " + tx("lesson") + " " + d.lesson : ""}`]
+      .concat(roles().filter((r) => slot(date, r.id)).map((r) => `${rName(r)}: ${slot(date, r.id).n}`), d.note ? [d.note] : []).join("\n");
+    try {
+      if (navigator.share) await navigator.share({ text });
+      else { await navigator.clipboard.writeText(text); toast(tx("copied")); }
+    } catch (e) { /* человек закрыл окно отправки */ }
+  }
+
+  /* ---------------- окна редактирования ---------------- */
+  function pickModal(date, roleId) {
+    const r = roles().find((x) => x.id === roleId);
+    if (!r || !canEdit()) return;
+    const cur = slot(date, roleId);
+    const busy = (n) => roles().filter((x) => x.id !== roleId && slot(date, x.id) && norm(slot(date, x.id).n) === norm(n)).map(rShort).join(", ");
+    openModal(`
+      <h2 class="modal-title">${esc(rName(r))}</h2>
+      <p class="modal-sub">${esc(fmt(date))}</p>
+      <input class="input" id="du-search" placeholder="${tx("search")}" autocomplete="off" maxlength="80">
+      <button class="btn btn-primary btn-full" id="du-add" data-action="du-set" data-date="${date}" data-role="${esc(roleId)}" hidden></button>
+      <div class="du-people">${people(roleId).map((p) => `
+        <button class="du-person${cur && norm(cur.n) === norm(p.n) ? " on" : ""}" data-action="du-set" data-date="${date}" data-role="${esc(roleId)}" data-name="${esc(p.n)}" data-uid="${esc(p.u)}">
+          ${esc(p.n)}${busy(p.n) ? `<small>${tx("already")}: ${esc(busy(p.n))}</small>` : ""}</button>`).join("")}</div>
+      ${cur ? `<button class="btn btn-ghost btn-full" data-action="du-set" data-date="${date}" data-role="${esc(roleId)}" data-name="">${tx("clear")}</button>` : ""}`);
+  }
+
+  function lessonModal(date) {
+    const d = days()[date] || {};
+    openModal(`
+      <h2 class="modal-title">${esc(fmt(date))}</h2>
+      <div class="form-stack">
+        <label>${tx("lesson")}<input class="input" id="du-lesson" inputmode="numeric" maxlength="10" value="${esc(d.lesson || "")}"></label>
+        <label>${tx("note")}<input class="input" id="du-note" maxlength="200" value="${esc(d.note || "")}"></label>
+        <button class="btn btn-primary btn-full" data-action="du-lesson-save" data-date="${date}">${tx("save")}</button>
+      </div>`);
+  }
+
+  function pasteModal() {
+    openModal(`
+      <h2 class="modal-title">${tx("paste")}</h2>
+      <p class="modal-sub">${tx("pasteHint")}</p>
+      <textarea class="input du-area" id="du-text" rows="8"></textarea>
+      <button class="btn btn-primary btn-full" data-action="du-load">${tx("load")}</button>`);
+  }
+
+  // строки из таблицы (через Tab). Порядок столбцов как в графике общины, номер урока — третьим после даты
+  function parse(text, q) {
+    const cols = roles().map((r) => r.id);
+    cols.splice(2, 0, "lesson");
+    const known = new Map(people("").map((p) => [norm(p.n), p]));
+    const out = {};
+    String(text).split(/\r?\n/).forEach((line) => {
+      const cells = line.split("\t").map((c) => clean(c.replace(/\s+/g, " ")));
+      const m = /^(\d{1,2})\.(\d{1,2})(?:\.(\d{4}))?$/.exec(cells[0]);
+      if (!m || +m[2] < 1 || +m[2] > 12) return;
+      const date = `${m[3] || q.y}-${pad(+m[2])}-${pad(+m[1])}`;
+      if (key(toDate(date)) !== date) return;
+      const day = { lesson: "", note: "", slots: {} };
+      cols.forEach((id, i) => {
+        let v = cells[i + 1] || "";
+        if (!v || v === "-" || v === "—") return;
+        if (id === "lesson") { day.lesson = v.slice(0, 10); return; }
+        const extra = /\s*\(([^)]*)\)\s*$/.exec(v);
+        if (extra) { day.note = extra[1]; v = v.slice(0, extra.index); }
+        const p = known.get(norm(v));
+        day.slots[id] = { n: v.slice(0, 80), u: (p && p.u) || "" };
+      });
+      out[date] = day;
+    });
+    return out;
+  }
+
+  function load() {
+    const found = parse(document.getElementById("du-text").value, quarter());
+    const dates = Object.keys(found).sort();
+    if (!dates.length) { toast(tx("noRows")); return; }
+    dates.forEach((date) => {
+      const slots = {};
+      roles().forEach((r) => { slots[r.id] = found[date].slots[r.id] || null; });
+      save(date, { lesson: found[date].lesson, note: found[date].note, slots });
+    });
+    const first = toDate(dates[0]);
+    S.q = { y: first.getFullYear(), n: Math.floor(first.getMonth() / 3) };
+    S.open = null;
+    closeModal();
+    render();
+    toast(tx("loaded").replace("{n}", dates.length));
+  }
+
+  function settingsModal() {
+    if (!isAdminUser()) return;
+    const eds = meta().editors || [];
+    const users = allUsers().filter((u) => !["guest", "owner", "admin", "pastor", "presbyter", "secretary"].includes(u.role));
+    openModal(`
+      <h2 class="modal-title">${tx("settings")}</h2>
+      <div class="form-stack">
+        <label>${tx("time")}<input class="input" type="time" id="du-time" value="${startTime()}"></label>
+        <p class="section-subtitle">${tx("editors")}</p>
+        <p class="hint-text">${tx("editorsHint")}</p>
+        <div class="du-checks">${users.map((u) => `<label class="checkbox-row"><input type="checkbox" class="du-ed" value="${esc(u.id)}" ${eds.includes(u.id) ? "checked" : ""}> ${esc(tr(u.name))}</label>`).join("")}</div>
+        <p class="section-subtitle">${tx("rows")}</p>
+        ${roles().map((r) => `<input class="input du-row" data-id="${esc(r.id)}" maxlength="40" value="${esc(rName(r))}">`).join("")}
+        <input class="input" id="du-newrow" maxlength="40" placeholder="${tx("newRow")}">
+        <button class="btn btn-primary btn-full" data-action="du-settings-save">${tx("save")}</button>
+      </div>`);
+  }
+
+  function saveSettings() {
+    const cur = roles(), other = lang() === "ua" ? "ru" : "ua";
+    // пустое название убирает строку; короткий заголовок переименованной строки = новое название
+    const next = [...document.querySelectorAll(".du-row")].map((input) => {
+      const r = cur.find((x) => x.id === input.dataset.id), name = clean(input.value);
+      if (!name) return null;
+      if (name === rName(r)) return r;
+      return { id: r.id, g: r.g, [lang()]: name, [other]: r[other] || name, ["s" + lang()]: name, ["s" + other]: r["s" + other] || name };
+    }).filter(Boolean);
+    const extra = clean(document.getElementById("du-newrow").value);
+    if (extra) next.push({ id: "r" + Date.now().toString(36), g: "class", ru: extra, ua: extra, sru: extra, sua: extra });
+    saveMeta({ roles: next, time: document.getElementById("du-time").value, editors: [...document.querySelectorAll(".du-ed:checked")].map((c) => c.value) });
+    closeModal();
+    toast(t("savedOk"));
+  }
+
+  /* ---------------- события ---------------- */
+  document.addEventListener("click", (ev) => {
+    const el = ev.target.closest('[data-action^="du-"]');
+    if (!el) return;
+    const { action, date, role, view, name, uid, d } = el.dataset;
+    if (action === "du-view") { S.view = view; render(); }
+    else if (action === "du-q") {
+      const q = quarter(), n = q.n + Number(d);
+      S.q = { y: q.y + Math.floor(n / 4), n: (n + 4) % 4 };
+      S.open = null; S.past = false; S.scroll = 0; render();
+    }
+    else if (action === "du-toggle") { S.open = S.open === date ? "" : date; render(); }
+    else if (action === "du-past") { S.past = !S.past; render(); }
+    else if (action === "du-goto") { S.view = "week"; S.open = date; S.past = date < today(); render(); }
+    else if (action === "du-hl") { S.hl = S.hl === norm(name) ? "" : norm(name); render(); }
+    else if (action === "du-open") { AppState.tab = "duty"; AppState.activeDepartment = null; S.view = "mine"; render(); }
+    else if (action === "du-pick") pickModal(date, role);
+    else if (action === "du-set") {
+      const n = el.id === "du-add" ? clean(document.getElementById("du-search").value) : clean(name);
+      const known = people(role).find((p) => norm(p.n) === norm(n));
+      closeModal();
+      save(date, { slots: { [role]: n ? { n, u: uid || (known && known.u) || "" } : null } });
+    }
+    else if (action === "du-lesson") lessonModal(date);
+    else if (action === "du-lesson-save") {
+      const patch = { lesson: clean(document.getElementById("du-lesson").value), note: clean(document.getElementById("du-note").value) };
+      closeModal();
+      save(date, patch);
+    }
+    else if (action === "du-create") saturdays(quarter()).forEach((k, i) => save(k, { lesson: String(i + 1), note: "", slots: {} }));
+    else if (action === "du-paste") pasteModal();
+    else if (action === "du-load") load();
+    else if (action === "du-share") share(date);
+    else if (action === "du-ics") { downloadIcs(); render(); }
+    else if (action === "du-settings") settingsModal();
+    else if (action === "du-settings-save") saveSettings();
+  });
+
+  document.addEventListener("input", (ev) => {
+    if (ev.target.id !== "du-search") return;
+    const v = clean(ev.target.value), q = v.toLowerCase();
+    let exact = false;
+    document.querySelectorAll(".du-person").forEach((b) => {
+      b.hidden = !!q && !b.dataset.name.toLowerCase().includes(q);
+      if (norm(b.dataset.name) === norm(v)) exact = true;
+    });
+    const add = document.getElementById("du-add");
+    add.hidden = !v || exact;
+    add.textContent = `${tx("add")}: ${v}`;
+  });
+
+  document.addEventListener("change", (ev) => {
+    if (ev.target.id !== "du-me") return;
+    try { localStorage.setItem(myKey(), ev.target.value); } catch (e) { /* не запомнится */ }
+    ev.target.blur();
+    render();
+  });
+
+  return { render: page, after, homeCard, watch, clear, visible, label: () => tx("nav") };
+})();

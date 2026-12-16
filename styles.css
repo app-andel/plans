@@ -1305,3 +1305,80 @@ textarea.input#hc-details { min-height: 70px; resize: vertical; }
   margin-left: 6px; padding: 2px 8px; border-radius: 8px; border: 1px solid var(--line, rgba(0,0,0,0.15));
   background: rgba(255, 255, 255, 0.6); color: var(--primary-deep); font-size: 12px; cursor: pointer; vertical-align: middle;
 }
+
+/* ---------- график: субботняя школа и проповедь ----------
+   Цвета групп как в привычной таблице: ведущие — зелёный, слово — индиго, классы — глина */
+.du-lead { --du: var(--success); --du-bg: var(--success-bg); }
+.du-word { --du: var(--primary-deep); --du-bg: var(--primary-glass); }
+.du-class { --du: var(--accent-deep); --du-bg: var(--accent-glass); }
+
+.du-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.du-top .section-title { margin-top: 4px; }
+.du-gear { border: 1px solid var(--glass-border); background: var(--glass); border-radius: 50%; width: 36px; height: 36px; flex-shrink: 0; margin-bottom: 8px; cursor: pointer; }
+.du-quarter { display: flex; align-items: center; justify-content: space-between; padding: 4px; margin-bottom: 10px; }
+.du-quarter b { font-family: var(--font-display); font-weight: 600; font-size: 16px; }
+.du-quarter button { border: 0; background: transparent; color: var(--primary-deep); font-size: 26px; width: 48px; height: 40px; cursor: pointer; }
+
+.du-day { padding: 0; overflow: hidden; }
+.du-old { opacity: .66; }
+.du-open { opacity: 1; }
+.du-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+.du-date { display: flex; flex-direction: column; align-items: center; width: 38px; flex-shrink: 0; line-height: 1.1; }
+.du-date b { font-family: var(--font-display); font-size: 22px; font-weight: 600; }
+.du-date small { font-size: 11px; color: var(--ink-muted); }
+.du-sum { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.du-sum b { font-size: 14px; }
+.du-sum span { font-size: 12.5px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.du-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+.du-chev { color: var(--ink-muted); font-size: 12px; }
+.du-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0 8px; }
+.du-slot { display: flex; flex-direction: column; justify-content: center; gap: 1px; min-width: 0; min-height: 50px; padding: 7px 10px; border: 0; border-left: 3px solid var(--du); border-radius: 10px; background: var(--du-bg); color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.du-slot:disabled { cursor: default; }
+.du-slot span { font-size: 11px; color: var(--ink-muted); }
+.du-slot b { font-size: 13.5px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.du-slot.du-me { background: var(--du); color: #fff; }
+.du-slot.du-me span { color: #fff; }
+.du-none { color: var(--ink-muted); font-weight: 400; }
+.du-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; }
+.du-past { margin-bottom: 8px; }
+.du-paste { margin-top: 10px; }
+
+.du-scroll { padding: 0; overflow-x: auto; }
+.du-table { border-collapse: separate; border-spacing: 0; font-size: 12px; }
+.du-table th, .du-table td { border-bottom: 1px solid var(--line); padding: 0; }
+.du-table thead th { padding: 8px 6px; font-size: 11px; white-space: nowrap; color: var(--du); border-bottom: 2px solid var(--du, var(--line)); }
+.du-table th:first-child { position: sticky; left: 0; z-index: 1; background: #fbf6ea; min-width: 46px; }
+.du-table td { min-width: 74px; text-align: center; }
+.du-table button { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 40px; padding: 3px 5px; border: 0; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+.du-table td small, .du-table th small { display: block; font-size: 10px; font-weight: 500; color: var(--ink-muted); line-height: 1.15; }
+.du-table td b { font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.du-table td b.du-none { font-weight: 400; }
+.du-table .du-next th { background: var(--accent); }
+.du-table .du-next th :is(button, small) { color: #fff; }
+.du-table .du-next td { background: var(--accent-glass); }
+.du-table td.du-hl { background: rgba(232, 196, 92, .45); }
+.du-table td.du-me { background: var(--primary-glass-strong); }
+.du-table td.du-me :is(button, small) { color: #fff; }
+.du-table tr.du-old { opacity: 1; }
+.du-table tr.du-old td b { color: var(--ink-muted); }
+
+.du-who { display: block; font-size: 13px; color: var(--ink-muted); }
+.du-mine p { margin: 0 0 6px; }
+.du-mine-date { font-family: var(--font-display); font-size: 17px; font-weight: 600; }
+.du-mine-date small { font-family: var(--font-body); font-size: 12px; font-weight: 500; color: var(--ink-muted); }
+.du-tag { display: inline-block; margin-right: 6px !important; padding: 4px 10px; border-radius: var(--r-pill); background: var(--du-bg); color: var(--du); font-size: 12.5px; font-weight: 700; }
+.du-mine .map-link { display: block; font-size: 13px; }
+.du-remind { margin-top: 12px; }
+.du-stale { margin-bottom: 10px; font-size: 13px; background: var(--warn-bg); }
+.du-home { display: flex; flex-direction: column; gap: 3px; width: 100%; margin-top: 12px; text-align: left; color: var(--ink); font: inherit; cursor: pointer; border-left: 4px solid var(--accent); }
+.du-home span { font-size: 12.5px; color: var(--ink-muted); }
+.du-home small { color: var(--accent-deep); font-weight: 600; }
+.du-people { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 40vh; overflow-y: auto; margin-bottom: 10px; }
+.du-person { min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: 600 13px var(--font-body); text-align: left; cursor: pointer; }
+.du-person[hidden] { display: none; }
+.du-person.on { border-color: var(--primary-deep); background: var(--primary-glass); }
+.du-person small { display: block; font-size: 10.5px; font-weight: 500; color: var(--accent-deep); }
+#du-add[hidden] { display: none; }
+#du-add { margin-bottom: 10px; }
+.du-checks { max-height: 180px; overflow-y: auto; }
+.du-area { font-size: 12px; white-space: pre; }

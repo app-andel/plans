@@ -106,6 +106,7 @@ const Cloud = (function () {
     Photos.clear();
     Prayers.clear();
     Dept.clear();
+    Duty.clear();
     Access.clear();
     unsubs = [];
   }
@@ -201,6 +202,7 @@ const Cloud = (function () {
     watchContent(cid);
     unsubs.push(Photos.watch(cid));
     unsubs.push(...Dept.watch(cid));
+    unsubs.push(...Duty.watch(cid));
     unsubs.push(db.doc("communities/" + cid).onSnapshot((s) => {
       S.community = s.exists ? Object.assign({ id: s.id }, s.data()) : null;
       ping();
