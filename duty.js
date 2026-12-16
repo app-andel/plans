@@ -9,9 +9,9 @@ const Duty = (function () {
   const L = {
     ru: { nav: "График", title: "Субботняя школа и проповедь", week: "Субботы", table: "Таблица", mine: "Моё", q: "квартал",
       lesson: "Урок", note: "Заметка", empty: "На этот квартал графика ещё нет.", create: "Создать все субботы квартала", paste: "Вставить из таблицы",
-      past: "Прошедшие", share: "Отправить в чат", copied: "Скопировано, вставьте в чат", edit: "Нажмите на имя или прочерк, чтобы изменить",
+      past: "Прошедшие", share: "Поделиться картинкой", send: "Отправить в чат", keep: "Сохранить картинку", nobody: "В этой субботе пока никого нет", noShot: "Не получилось сделать картинку", edit: "Нажмите на имя или прочерк, чтобы изменить",
       lessonEdit: "Урок и заметка", search: "Найти или написать имя", add: "Добавить", clear: "Убрать из графика", already: "уже",
-      who: "Кто вы в графике?", notMe: "Выберите своё имя", noMine: "В ближайшее время вас нет в графике.", remind: "Напоминания в телефон",
+      who: "Кто вы в графике?", you: "Вы в графике", change: "Изменить", notMe: "Выберите своё имя", noMine: "В ближайшее время вас нет в графике.", remind: "Напоминания в телефон",
       remindHint: "Откроется файл для календаря телефона. Напомнит за 3 дня и за день. После изменений в графике добавьте ещё раз.",
       stale: "Ваш график изменился после добавления напоминаний.", removed: "Удалите вручную из календаря телефона", update: "Обновить напоминания",
       google: "В Google Календарь", settings: "Настройки графика", editors: "Кто может менять график", editorsHint: "Администраторы и секретарь могут всегда.",
@@ -21,9 +21,9 @@ const Duty = (function () {
       yours: "Ваше служение", tableHint: "Листайте вбок. Нажмите на дату, чтобы открыть субботу.", tapName: "Нажмите на имя, чтобы подсветить все его даты." },
     ua: { nav: "Графік", title: "Суботня школа та проповідь", week: "Суботи", table: "Таблиця", mine: "Моє", q: "квартал",
       lesson: "Урок", note: "Примітка", empty: "На цей квартал графіка ще немає.", create: "Створити всі суботи кварталу", paste: "Вставити з таблиці",
-      past: "Минулі", share: "Надіслати в чат", copied: "Скопійовано, вставте в чат", edit: "Натисніть на імʼя або риску, щоб змінити",
+      past: "Минулі", share: "Поділитися картинкою", send: "Надіслати в чат", keep: "Зберегти картинку", nobody: "У цій суботі поки нікого немає", noShot: "Не вдалося зробити картинку", edit: "Натисніть на імʼя або риску, щоб змінити",
       lessonEdit: "Урок і примітка", search: "Знайти або написати імʼя", add: "Додати", clear: "Прибрати з графіка", already: "вже",
-      who: "Хто ви в графіку?", notMe: "Оберіть своє імʼя", noMine: "Найближчим часом вас немає в графіку.", remind: "Нагадування в телефон",
+      who: "Хто ви в графіку?", you: "Ви в графіку", change: "Змінити", notMe: "Оберіть своє імʼя", noMine: "Найближчим часом вас немає в графіку.", remind: "Нагадування в телефон",
       remindHint: "Відкриється файл для календаря телефона. Нагадає за 3 дні та за день. Після змін у графіку додайте ще раз.",
       stale: "Ваш графік змінився після додавання нагадувань.", removed: "Видаліть вручну з календаря телефона", update: "Оновити нагадування",
       google: "У Google Календар", settings: "Налаштування графіка", editors: "Хто може змінювати графік", editorsHint: "Адміністратори та секретар можуть завжди.",
@@ -47,7 +47,7 @@ const Duty = (function () {
     { id: "preacher", g: "word", ru: "Проповедующий", ua: "Проповідуючий", sru: "Проповедь", sua: "Проповідь" },
   ];
 
-  const S = { view: "week", q: null, open: null, hl: "", past: false, scroll: 0 };
+  const S = { view: "week", q: null, open: null, hl: "", past: false, scroll: 0, rename: false };
   let cloudDays = {}, cloudMeta = {};
 
   /* ---------------- данные ---------------- */
@@ -133,13 +133,26 @@ const Duty = (function () {
   // порядок слов, мягкий знак и апострофы не важны
   const norm = (s) => String(s || "").toLowerCase().replace(/[ʼ'’ь]/g, "").replace(/ё/g, "е").split(/\s+/).filter(Boolean).sort().join(" ");
   const myKey = () => "duty_me_" + currentUser().id;
-  const chosen = () => { try { return localStorage.getItem(myKey()) || ""; } catch (e) { return ""; } };
+  function chosen() {
+    const cloud = cloudOn() && Cloud.S.profile && Cloud.S.profile.dutyName;
+    if (cloud) return cloud;
+    try { return localStorage.getItem(myKey()) || ""; } catch (e) { return ""; }
+  }
+  function remember(name) {
+    try { localStorage.setItem(myKey(), name); } catch (e) { /* не запомнится на устройстве */ }
+    if (!cloudOn()) return;
+    if (Cloud.S.profile) Cloud.S.profile.dutyName = name;
+    firebase.firestore().doc("users/" + currentUser().id).set({ dutyName: name }, { merge: true })
+      .catch((e) => { console.warn(e); toast(tx("fail")); });
+  }
   function isMe(p) {
     if (!p) return false;
     const u = currentUser();
     if (p.u && p.u === u.id) return true;
     const n = norm(p.n);
-    return n === norm(chosen()) || (!p.u && n === norm(u.name));
+    const own = chosen();
+    // имя выбрано — ищем по нему, пока не выбрано — по имени в профиле
+    return own ? n === norm(own) : !p.u && n === norm(u.name);
   }
   const myRoles = (date) => roles().filter((r) => isMe(slot(date, r.id)));
   const myDates = () => Object.keys(days()).filter((k) => k >= today() && myRoles(k).length).sort();
@@ -189,7 +202,7 @@ const Duty = (function () {
 
   function weekView(list) {
     const past = list.filter((k) => k < today()), future = list.filter((k) => k >= today());
-    if (S.open === null) S.open = future[0] || "";
+    if (S.open === null && future[0]) S.open = future[0];
     const pastOpen = S.past || !future.length;
     return `${canEdit() ? `<p class="hint-text">${tx("edit")}</p>` : ""}
       ${past.length && future.length ? `<button class="btn btn-ghost btn-sm du-past" data-action="du-past">${pastOpen ? "▴" : "▾"} ${tx("past")} (${past.length})</button>` : ""}
@@ -229,9 +242,14 @@ const Duty = (function () {
   function mineView() {
     const names = people("").map((p) => p.n).sort((a, b) => a.localeCompare(b, "uk"));
     const list = myDates(), st = staleInfo();
-    return `<label class="du-who">${tx("who")}
+    const auto = names.find((n) => Object.values(days()).some((d) => Object.values(d.slots || {}).some((p) => norm(p.n) === norm(n) && isMe(p))));
+    const own = chosen() || auto || "";
+    const who = own && !S.rename
+      ? `<p class="hint-text du-who">${tx("you")}: <b>${esc(own)}</b> <button class="du-change" data-action="du-rename">${tx("change")}</button></p>`
+      : `<label class="du-who">${tx("who")}
         <select class="input" id="du-me"><option value="">${tx("notMe")}</option>
-        ${names.map((n) => `<option value="${esc(n)}" ${norm(n) === norm(chosen()) ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
+        ${names.map((n) => `<option value="${esc(n)}" ${norm(n) === norm(own) ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>`;
+    return `${who}
       ${st ? `<div class="card du-stale">${tx("stale")}${st.removed.length ? ` ${tx("removed")}: ${st.removed.map(short).join(", ")}.` : ""}</div>` : ""}
       ${list.length ? `<div class="stack">${list.map((k) => `
         <div class="card du-mine">
@@ -241,7 +259,7 @@ const Duty = (function () {
         </div>`).join("")}</div>
         <button class="btn btn-primary btn-full du-remind" data-action="du-ics">⏰ ${tx(st ? "update" : "remind")}</button>
         <p class="hint-text">${tx("remindHint")}</p>`
-      : `<p class="empty-note">${tx("noMine")}</p>`}`;
+      : `<div class="card"><p class="empty-note">${tx("noMine")}</p></div>`}`;
   }
 
   function page() {
@@ -323,14 +341,118 @@ const Duty = (function () {
     try { localStorage.setItem(sentKey(), JSON.stringify(signature())); } catch (e) { /* без отметки */ }
   }
 
-  async function share(date) {
+  /* ---------------- картинка для чата ---------------- */
+  const W = 1080, PAD = 56, GAP = 20;
+  const SERIF = 'Fraunces, Georgia, serif', SANS = 'Inter, Roboto, sans-serif';
+  const TONE = { lead: ["#e3efe8", "#5e9078"], word: ["#e6e8f5", "#515c8c"], class: ["#f4e9df", "#8c6341"] };
+
+  function box(c, x, y, w, h, r, fill) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r);
+    c.closePath(); c.fillStyle = fill; c.fill();
+  }
+  // длинный текст уменьшаем, пока не поместится в ширину
+  function write(c, text, x, y, max, size, weight, color, family) {
+    c.fillStyle = color;
+    do { c.font = `${weight} ${size}px ${family || SANS}`; } while (c.measureText(text).width > max && --size > 18);
+    c.fillText(text, x, y, max);
+  }
+
+  async function picture(date) {
     const d = days()[date] || {};
-    const text = [`${tx("title")}, ${fmt(date)}${d.lesson ? ". " + tx("lesson") + " " + d.lesson : ""}`]
-      .concat(roles().filter((r) => slot(date, r.id)).map((r) => `${rName(r)}: ${slot(date, r.id).n}`), d.note ? [d.note] : []).join("\n");
+    const filled = roles().filter((r) => slot(date, r.id));
+    // классы — парами в два столбца, остальное — широкими строками, порядок как в графике
+    const blocks = [];
+    let grid = null;
+    filled.forEach((r) => {
+      if (r.g !== "class") blocks.push({ r });
+      else if (grid) grid.list.push(r);
+      else blocks.push(grid = { list: [r] });
+    });
+    const ROW = 132, CELL = 150, HEAD = 390;
+    const heightOf = (b) => (b.r ? ROW : Math.ceil(b.list.length / 2) * (CELL + GAP) - GAP);
+    const H = HEAD + 40 + blocks.reduce((sum, b) => sum + heightOf(b) + GAP, 0) + 40;
+
+    const sample = "Суббота Проповідь Církev 0123456789";
+    if (document.fonts) {
+      await Promise.race([
+        Promise.all(["600 96px Fraunces", "500 30px Inter", "700 44px Inter"].map((f) => document.fonts.load(f, sample))).catch(() => {}),
+        new Promise((done) => setTimeout(done, 1500)),
+      ]);
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = W; canvas.height = H;
+    const c = canvas.getContext("2d");
+    c.textBaseline = "alphabetic";
+    c.fillStyle = "#f4f1ec"; c.fillRect(0, 0, W, H);
+
+    // шапка
+    const sky = c.createLinearGradient(0, 0, W, HEAD);
+    sky.addColorStop(0, "#515c8c"); sky.addColorStop(1, "#8b86b4");
+    c.fillStyle = sky; c.fillRect(0, 0, W, HEAD);
+    c.textAlign = "center";
+    const full = W - PAD * 2;
+    const appName = (document.getElementById("app-title") || {}).textContent || t("appName");
+    write(c, appName, W / 2, 74, full, 32, 500, "rgba(255,255,255,.82)");
+    write(c, tx("title"), W / 2, 142, full, 48, 600, "#fff", SERIF);
+    write(c, fmt(date), W / 2, 260, full, 100, 600, "#fff", SERIF);
+    const sub = [d.lesson ? tx("lesson") + " " + d.lesson : "", d.note || ""].filter(Boolean).join(" · ");
+    if (sub) {
+      c.font = `700 32px ${SANS}`;
+      const w = Math.min(c.measureText(sub).width + 64, full);
+      box(c, (W - w) / 2, 298, w, 58, 29, "#c99670");
+      write(c, sub, W / 2, 338, w - 48, 32, 700, "#fff");
+    }
+
+    // участники
+    const cell = (r, x, y, w, h) => {
+      const main = r.id === "preacher";
+      const [bg, ink] = TONE[r.g] || TONE.class;
+      box(c, x, y, w, h, 26, main ? "#515c8c" : bg);
+      if (!main) box(c, x + 18, y + 26, 8, h - 52, 4, ink);
+      const tx0 = x + w / 2, max = w - 76;
+      write(c, rName(r), tx0, y + h / 2 - 18, max, 28, 500, main ? "rgba(255,255,255,.8)" : ink);
+      write(c, slot(date, r.id).n, tx0, y + h / 2 + 34, max, 44, 700, main ? "#fff" : "#2a2e45");
+    };
+    let y = HEAD + 40;
+    blocks.forEach((b) => {
+      if (b.r) cell(b.r, PAD, y, full, ROW);
+      else b.list.forEach((r, i) => {
+        const alone = i === b.list.length - 1 && i % 2 === 0; // нечётный последний — во всю ширину
+        const half = (full - GAP) / 2;
+        cell(r, PAD + (i % 2) * (half + GAP), y + Math.floor(i / 2) * (CELL + GAP), alone ? full : half, CELL);
+      });
+      y += heightOf(b) + GAP;
+    });
+    return new Promise((done, fail) => canvas.toBlob((blob) => (blob ? done(blob) : fail(new Error("canvas"))), "image/png"));
+  }
+
+  // сначала показываем картинку: так человек видит, что отправляет, а окно отправки открывается по нажатию
+  let shot = null;
+  async function share(date) {
+    if (!roles().some((r) => slot(date, r.id))) { toast(tx("nobody")); return; }
     try {
-      if (navigator.share) await navigator.share({ text });
-      else { await navigator.clipboard.writeText(text); toast(tx("copied")); }
-    } catch (e) { /* человек закрыл окно отправки */ }
+      const blob = await picture(date);
+      if (shot) URL.revokeObjectURL(shot.url);
+      shot = { url: URL.createObjectURL(blob), name: `grafik-${date}.png`, file: null };
+      try { shot.file = new File([blob], shot.name, { type: "image/png" }); } catch (e) { /* только сохранение */ }
+      const canSend = !!(shot.file && navigator.canShare && navigator.canShare({ files: [shot.file] }));
+      openModal(`
+        <img class="du-shot" src="${shot.url}" alt="${esc(tx("title") + ", " + fmt(date))}">
+        ${canSend ? `<button class="btn btn-primary btn-full" data-action="du-send">${tx("send")}</button>` : ""}
+        <button class="btn btn-ghost btn-full" data-action="du-save">${tx("keep")}</button>`);
+    } catch (e) { console.warn(e); toast(tx("noShot")); }
+  }
+  async function send() {
+    try { await navigator.share({ files: [shot.file] }); closeModal(); }
+    catch (e) { if (e.name !== "AbortError") { console.warn(e); download(); } }
+  }
+  function download() {
+    const a = document.createElement("a");
+    a.href = shot.url; a.download = shot.name;
+    document.body.appendChild(a); a.click(); a.remove();
   }
 
   /* ---------------- окна редактирования ---------------- */
@@ -453,6 +575,7 @@ const Duty = (function () {
     if (!el) return;
     const { action, date, role, view, name, uid, d } = el.dataset;
     if (action === "du-view") { S.view = view; render(); }
+    else if (action === "du-rename") { S.rename = true; render(); }
     else if (action === "du-q") {
       const q = quarter(), n = q.n + Number(d);
       S.q = { y: q.y + Math.floor(n / 4), n: (n + 4) % 4 };
@@ -480,6 +603,8 @@ const Duty = (function () {
     else if (action === "du-paste") pasteModal();
     else if (action === "du-load") load();
     else if (action === "du-share") share(date);
+    else if (action === "du-send") send();
+    else if (action === "du-save") download();
     else if (action === "du-ics") { downloadIcs(); render(); }
     else if (action === "du-settings") settingsModal();
     else if (action === "du-settings-save") saveSettings();
@@ -500,7 +625,8 @@ const Duty = (function () {
 
   document.addEventListener("change", (ev) => {
     if (ev.target.id !== "du-me") return;
-    try { localStorage.setItem(myKey(), ev.target.value); } catch (e) { /* не запомнится */ }
+    remember(ev.target.value);
+    S.rename = false;
     ev.target.blur();
     render();
   });
