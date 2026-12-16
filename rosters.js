@@ -220,8 +220,7 @@ const Roster = (function () {
       </div>` : ""}
       <p class="hint-text tip">${tx(ed ? "hint" : "viewHint")}</p>
       ${list.length ? `<div class="stack">${list.map((k) => dayCard(deptId, k, S.open[deptId] === k)).join("")}</div>`
-        : `<div class="card du-empty"><p class="empty-note">${tx("empty")}</p></div>`}
-      ${ed && !list.includes(S.open[deptId]) ? `<div class="du-actions du-actions-page"><button class="btn btn-ghost" data-action="rs-settings" data-dept="${esc(deptId)}">⚙️ ${lang() === "ua" ? "Налаштувати" : "Настроить"}</button></div>` : ""}`;
+        : `<div class="card du-empty"><p class="empty-note">${tx("empty")}</p></div>`}`;
   }
 
   // карточка на главной: все мои роли за ближайшие 2 недели из всех графиков (отделы и субботняя школа)
