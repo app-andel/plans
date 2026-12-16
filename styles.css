@@ -1385,3 +1385,5 @@ textarea.input#hc-details { min-height: 70px; resize: vertical; }
 #du-add[hidden] { display: none; }
 #du-add { margin-bottom: 10px; }
 .du-shot { display: block; width: 100%; max-height: 56vh; object-fit: contain; margin: 22px 0 12px; border-radius: var(--r-sm); }
+.du-topic { margin: 0 0 8px; padding: 0 12px; font-family: var(--font-display); font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.du-mine .du-topic { padding: 0; }
