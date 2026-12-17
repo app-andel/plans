@@ -268,5 +268,13 @@ const TeamHub = (function () {
     chipsLeft = strip.scrollLeft;
   }).observe(main, { childList: true });
 
-  return { tab };
+  // тот же чат на экране отдела (доступен всей команде, не только руководителям)
+  function deptChat(id) {
+    st.dept = id;
+    const html = chatView(id);
+    setTimeout(() => { const box = document.getElementById("th-msgs"); if (box) box.scrollTop = box.scrollHeight; }, 0);
+    return html;
+  }
+
+  return { tab, deptChat };
 })();

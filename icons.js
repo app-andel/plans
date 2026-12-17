@@ -51,6 +51,7 @@
     coin: c(12, 12, 8.500) + p("M14.500 9c-.5-1-1.500-1.500-2.500-1.500-1.500 0-2.500.8-2.500 2.200 0 3 5 1.600 5 4.600 0 1.400-1 2.200-2.500 2.200-1.200 0-2.200-.6-2.700-1.600M12 6v1.500M12 16.500V18"),
     warning: p("M12 4 21 19.500H3L12 4ZM12 10v4M12 17h.01"),
     wave: p("M8 13V6.500a1.500 1.500 0 0 1 3 0V11V4.500a1.500 1.500 0 0 1 3 0V11V6a1.500 1.500 0 0 1 3 0v8c0 4-2.500 6.500-6 6.500-3 0-4.500-2-7-6.500-.8-1.600 1.200-2.600 2.500-1L8 14"),
+    chat: p("M4 5h16v11H10l-5 4v-4H4V5Z"),
     drag: p("M5 8h14M5 12h14M5 16h14")
   };
   var M = {
@@ -62,7 +63,7 @@
     "📷": "camera", "🖼": "image", "🎥": "video", "🎼": "music", "🎸": "music", "📧": "mail", "📣": "megaphone",
     "➤": "send", "📋": "copy", "🔁": "repeat", "↺": "reset", "🏛": "building", "⛪": "church", "🏠": "home",
     "🚗": "car", "🚙": "car", "🎨": "palette", "⭐": "star", "★": "star", "📚": "book", "🔥": "flame",
-    "🤝": "hands", "💰": "coin", "⚠": "warning", "👋": "wave", "👨‍👩‍👧": "users"
+    "🤝": "hands", "💬": "chat", "💰": "coin", "⚠": "warning", "👋": "wave", "👨‍👩‍👧": "users"
   };
   var keys = Object.keys(M).sort(function (a, b) { return b.length - a.length; });
   var RX = new RegExp("(" + keys.join("|") + ")\\uFE0F?", "g");

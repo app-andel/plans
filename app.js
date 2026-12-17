@@ -1301,6 +1301,7 @@ function renderDeptSchedule(dep) {
 }
 
 function renderDeptChat(dep) {
+  if (cloudOn()) return TeamHub.deptChat(dep.id); // общий чат команды, тот же, что во вкладке «Команда»
   const isLeaderHere = Dept.canManage(dep.id);
   const items = (dep.announcements || []).slice().sort((a, b) => new Date(b.date) - new Date(a.date));
   return `
@@ -1520,6 +1521,7 @@ function render() {
   main.scrollTop = 0;
   Prayers.refresh();
   Access.refresh();
+  Notify.refresh();
   renderViewPill();
 }
 

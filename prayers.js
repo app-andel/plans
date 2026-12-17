@@ -202,5 +202,5 @@ const Prayers = (function () {
     }
   });
 
-  return { watch, clear, block, openForm, refresh, count: () => waiting().length };
+  return { watch, clear, block, openForm, refresh, waiting, count: () => waiting().length };
 })();

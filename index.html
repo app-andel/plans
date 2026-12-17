@@ -27,7 +27,7 @@
 @keyframes splash-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.94);opacity:.8}}
 @media (prefers-reduced-motion:reduce){#splash img{animation:none}}
 </style>
-<link rel="stylesheet" href="styles.css?v=109">
+<link rel="stylesheet" href="styles.css?v=110">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><img src="icon-192.png" alt=""></div>
@@ -53,6 +53,9 @@
     <a class="icon-btn" id="header-instagram" href="#" target="_blank" rel="noopener" title="Instagram" aria-label="Instagram" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="0.9" fill="currentColor" stroke="none"/></svg>
     </a>
+    <button type="button" class="icon-btn" id="header-bell" title="Уведомления" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15L6 16.5Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>
+    </button>
     <button class="icon-btn" data-action="open-login" title="Вход">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/><path d="M4.5 20c1.4-3.6 4.3-5.5 7.5-5.5s6.1 1.9 7.5 5.5"/></svg>
     </button>
@@ -126,30 +129,31 @@ window.addEventListener("error", function (e) {
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script defer src="firebase-config.js?v=109"></script>
-<script defer src="community.js?v=109"></script>
-<script defer src="admin.js?v=109"></script>
-<script defer src="photos.js?v=109"></script>
-<script defer src="repeat.js?v=109"></script>
-<script defer src="prayers.js?v=109"></script>
-<script defer src="calendar.js?v=109"></script>
-<script defer src="sheet.js?v=109"></script>
-<script defer src="badge.js?v=109"></script>
-<script defer src="qr.js?v=109"></script>
-<script defer src="access.js?v=109"></script>
-<script defer src="gcal.js?v=109"></script>
-<script defer src="dept.js?v=109"></script>
-<script defer src="team.js?v=109"></script>
-<script defer src="teamhub.js?v=109"></script>
-<script defer src="support.js?v=109"></script>
-<script defer src="profile.js?v=109"></script>
-<script defer src="homecards.js?v=109"></script>
-<script defer src="duty.js?v=109"></script>
-<script defer src="rosters.js?v=109"></script>
-<script defer src="plan.js?v=109"></script>
-<script defer src="eventplan.js?v=109"></script>
-<script defer src="dragsort.js?v=109"></script>
-<script defer src="app.js?v=109"></script>
-<script defer src="icons.js?v=109"></script>
+<script defer src="firebase-config.js?v=110"></script>
+<script defer src="community.js?v=110"></script>
+<script defer src="admin.js?v=110"></script>
+<script defer src="photos.js?v=110"></script>
+<script defer src="repeat.js?v=110"></script>
+<script defer src="prayers.js?v=110"></script>
+<script defer src="calendar.js?v=110"></script>
+<script defer src="sheet.js?v=110"></script>
+<script defer src="badge.js?v=110"></script>
+<script defer src="qr.js?v=110"></script>
+<script defer src="access.js?v=110"></script>
+<script defer src="gcal.js?v=110"></script>
+<script defer src="dept.js?v=110"></script>
+<script defer src="team.js?v=110"></script>
+<script defer src="teamhub.js?v=110"></script>
+<script defer src="support.js?v=110"></script>
+<script defer src="profile.js?v=110"></script>
+<script defer src="homecards.js?v=110"></script>
+<script defer src="duty.js?v=110"></script>
+<script defer src="rosters.js?v=110"></script>
+<script defer src="plan.js?v=110"></script>
+<script defer src="eventplan.js?v=110"></script>
+<script defer src="dragsort.js?v=110"></script>
+<script defer src="notify.js?v=110"></script>
+<script defer src="app.js?v=110"></script>
+<script defer src="icons.js?v=110"></script>
 </body>
 </html>
