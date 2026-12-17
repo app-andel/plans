@@ -16,7 +16,8 @@ const Materials = (function () {
   function embedUrl(u) {
     u = u || "";
     let x = /^https:\/\/drive\.google\.com\/file\/(?:u\/\d+\/)?d\/([\w-]+)/.exec(u) || /^https:\/\/drive\.google\.com\/(?:open|uc)\?(?:[^#]*&)?id=([\w-]+)/.exec(u);
-    if (x) return `https://drive.google.com/file/d/${x[1]}/preview`;
+    // через публичный просмотрщик: он скачивает файл анонимно и не зависит от того, в каких аккаунтах Google вошёл телефон
+    if (x) return "https://docs.google.com/viewer?embedded=true&url=" + encodeURIComponent("https://drive.google.com/uc?export=download&id=" + x[1]);
     x = /^https:\/\/docs\.google\.com\/(document|spreadsheets|presentation)\/(?:u\/\d+\/)?d\/([\w-]+)/.exec(u);
     return x ? `https://docs.google.com/${x[1]}/d/${x[2]}/preview` : "";
   }
