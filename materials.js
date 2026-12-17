@@ -92,6 +92,8 @@ const Materials = (function () {
         ${frame}
         ${!src && /^https:\/\//i.test(item.link) ? `<a class="btn btn-primary btn-full" href="${esc(item.link)}" target="_blank" rel="noopener">${tx("open")}</a>` : ""}
       </div>`);
+    const sheet = document.querySelector("#modal-root .modal-sheet");
+    if (sheet) sheet.classList.add("mt-full"); // окно материала — на весь экран
   }
 
   function form(deptId, item) {
