@@ -230,12 +230,18 @@ const Cloud = (function () {
 
     async function joinByCode(code) {
       const name = (Access.typedName() || (S.profile && S.profile.name) || user.displayName || email.split("@")[0]).slice(0, 130);
+      const codeRef = db.doc(`communities/${CID}/inviteCodes/${code}`);
       const batch = db.batch();
-      batch.set(memberRef, { name, email, role: "member", departments: [], unavailable: [], joinedAt: serverTs(), inviteCode: code });
-      batch.update(db.doc(`communities/${CID}/inviteCodes/${code}`), { usedBy: user.uid, usedAt: serverTs() });
+      batch.update(codeRef, { usedBy: user.uid, usedAt: serverTs() });
       if (request && request.uid === user.uid) batch.delete(requestRef);
       batch.set(db.doc("users/" + user.uid), { email, name, communityId: CID }, { merge: true });
-      try { await batch.commit(); Access.clearCode(); }
+      try {
+        // роль записана в самом коде, правила не дадут взять другую
+        const { role, departments } = (await codeRef.get()).data();
+        batch.set(memberRef, { name, email, role, departments, unavailable: [], joinedAt: serverTs(), inviteCode: code });
+        await batch.commit();
+        Access.clearCode();
+      }
       catch (e) { console.warn(e); Access.clearCode(); toast(Access.t("codeFail")); decide(); }
     }
 

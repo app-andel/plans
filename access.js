@@ -29,7 +29,7 @@ const Access = (function () {
       role_member: "Член общины", role_volunteer: "Служитель", role_leader: "Руководитель отдела",
       role_secretary: "Секретарь", role_pastor: "Пастор", role_presbyter: "Пресвитер", role_admin: "Администратор",
       newReq: "Новая заявка на вступление", open: "Открыть",
-      allowedTitle: "Приглашения", allowedAdd: "Пригласить", share: "Поделиться ссылкой", mailLang: "ru", qrBtn: "QR-код", codeBtn: "QR для нового человека", codeHint: "Покажите человеку лично. Код для одного человека, действует 1 час. Он войдёт как член общины.", codeErr: "Не удалось создать код. Проверьте, что новые правила опубликованы.", codeFail: "QR-код уже использован или просрочен. Попросите новый.", qrHint: "Пусть человек наведёт камеру телефона на код.", inviteTitle: "Вас пригласили", inviteHint: "Выберите, как войти. Ваш адрес:", register: "Зарегистрироваться", haveAcc: "У меня уже есть пароль", shareText: "Приглашение в приложение общины. Войдите через Google или зарегистрируйтесь по паролю и подтвердите письмо. Ваш адрес:", shareCopied: "Текст со ссылкой скопирован", linkCopied: "Приглашение сохранено, ссылка на приложение скопирована. Отправьте её человеку.", already: "Этот человек уже в общине", remove: "Убрать", sureRemove: "Убрать это приглашение?", allowedAdded: "Приглашение сохранено. Отправьте человеку ссылку на приложение.",
+      allowedTitle: "Приглашения", allowedAdd: "Пригласить", share: "Поделиться ссылкой", mailLang: "ru", qrBtn: "QR-код", codeBtn: "QR для нового человека", codeHint: "Покажите человеку лично. Код для одного человека, действует 1 час. Он получит эту роль.", codeErr: "Не удалось создать код. Проверьте, что новые правила опубликованы.", codeRole: "По QR можно выдать только роль: член общины, волонтёр или руководитель. Остальные — приглашением по email.", codeFail: "QR-код уже использован или просрочен. Попросите новый.", qrHint: "Пусть человек наведёт камеру телефона на код.", inviteTitle: "Вас пригласили", inviteHint: "Выберите, как войти. Ваш адрес:", register: "Зарегистрироваться", haveAcc: "У меня уже есть пароль", shareText: "Приглашение в приложение общины. Войдите через Google или зарегистрируйтесь по паролю и подтвердите письмо. Ваш адрес:", shareCopied: "Текст со ссылкой скопирован", linkCopied: "Приглашение сохранено, ссылка на приложение скопирована. Отправьте её человеку.", already: "Этот человек уже в общине", remove: "Убрать", sureRemove: "Убрать это приглашение?", allowedAdded: "Приглашение сохранено. Отправьте человеку ссылку на приложение.",
       allowedHint: "Добавьте email и отправьте человеку ссылку на приложение. Доступ откроется с этой ролью без вашего подтверждения: через Google сразу, по паролю после нажатия ссылки в письме. Приглашение одноразовое.",
       allowedClaimed: "Использовано", allowedPending: "Ожидает входа", syncNow: "Синхронизировать с таблицей сейчас",
       syncDone: "Готово: подхвачено из таблицы — {n}", noSheet: "Таблица не подключена (sheetUrl в firebase-config.js)", syncSkipped: "пропущено",
@@ -58,7 +58,7 @@ const Access = (function () {
       role_member: "Член громади", role_volunteer: "Служитель", role_leader: "Керівник відділу",
       role_secretary: "Секретар", role_pastor: "Пастор", role_presbyter: "Пресвітер", role_admin: "Адміністратор",
       newReq: "Нова заявка на вступ", open: "Відкрити",
-      allowedTitle: "Запрошення", allowedAdd: "Запросити", share: "Поділитися посиланням", mailLang: "uk", qrBtn: "QR-код", codeBtn: "QR для нової людини", codeHint: "Покажіть людині особисто. Код для однієї людини, діє 1 годину. Вона увійде як член громади.", codeErr: "Не вдалося створити код. Перевірте, що нові правила опубліковані.", codeFail: "QR-код уже використаний або прострочений. Попросіть новий.", qrHint: "Нехай людина наведе камеру телефона на код.", inviteTitle: "Вас запросили", inviteHint: "Оберіть, як увійти. Ваша адреса:", register: "Зареєструватися", haveAcc: "У мене вже є пароль", shareText: "Запрошення в застосунок громади. Увійдіть через Google або зареєструйтесь із паролем і підтвердьте лист. Ваша адреса:", shareCopied: "Текст із посиланням скопійовано", linkCopied: "Запрошення збережено, посилання на застосунок скопійовано. Надішліть його людині.", already: "Ця людина вже в громаді", remove: "Прибрати", sureRemove: "Прибрати це запрошення?", allowedAdded: "Запрошення збережено. Надішліть людині посилання на застосунок.",
+      allowedTitle: "Запрошення", allowedAdd: "Запросити", share: "Поділитися посиланням", mailLang: "uk", qrBtn: "QR-код", codeBtn: "QR для нової людини", codeHint: "Покажіть людині особисто. Код для однієї людини, діє 1 годину. Вона отримає цю роль.", codeErr: "Не вдалося створити код. Перевірте, що нові правила опубліковані.", codeRole: "За QR можна видати лише роль: член громади, волонтер або керівник. Інші — запрошенням на email.", codeFail: "QR-код уже використаний або прострочений. Попросіть новий.", qrHint: "Нехай людина наведе камеру телефона на код.", inviteTitle: "Вас запросили", inviteHint: "Оберіть, як увійти. Ваша адреса:", register: "Зареєструватися", haveAcc: "У мене вже є пароль", shareText: "Запрошення в застосунок громади. Увійдіть через Google або зареєструйтесь із паролем і підтвердьте лист. Ваша адреса:", shareCopied: "Текст із посиланням скопійовано", linkCopied: "Запрошення збережено, посилання на застосунок скопійовано. Надішліть його людині.", already: "Ця людина вже в громаді", remove: "Прибрати", sureRemove: "Прибрати це запрошення?", allowedAdded: "Запрошення збережено. Надішліть людині посилання на застосунок.",
       allowedHint: "Додайте email і надішліть людині посилання на застосунок. Доступ відкриється з цією роллю без вашого підтвердження: через Google одразу, за паролем після натискання посилання в листі. Запрошення одноразове.",
       allowedClaimed: "Використано", allowedPending: "Очікує входу", syncNow: "Синхронізувати з таблицею зараз",
       syncDone: "Готово: підхоплено з таблиці — {n}", noSheet: "Таблицю не підключено (sheetUrl у firebase-config.js)", syncSkipped: "пропущено",
@@ -193,15 +193,25 @@ const Access = (function () {
   const typedName = () => regName;
 
   async function showCodeQr() {
+    // роль и отдел берутся из тех же списков, что и для приглашения по email
+    const role = document.getElementById("ac-ae-role").value;
+    if (!["member", "volunteer", "leader"].includes(role)) { toast(tx("codeRole")); return; }
+    let departments = [];
+    if (role === "leader") {
+      const dsel = document.getElementById("ac-ae-dept");
+      if (!dsel || !dsel.value) { toast(tx("deptRequired")); return; }
+      departments = [dsel.value];
+    }
+    const roleText = tx("role_" + role) + (departments[0] ? " · " + deptLabel(departments[0]) : "");
     const code = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
     try {
       await db().doc(`communities/${cid()}/inviteCodes/${code}`).set({
-        createdBy: Cloud.S.user.uid, createdAt: new Date(), expiresAt: new Date(Date.now() + 3600000),
+        role, departments, createdBy: Cloud.S.user.uid, createdAt: new Date(), expiresAt: new Date(Date.now() + 3600000),
       });
     } catch (e) { console.warn(e); toast(tx("codeErr")); return; }
     openModal(`
       <h2 class="modal-title">${tx("codeBtn")}</h2>
-      <p class="hint-text">${tx("codeHint")}</p>
+      <p class="hint-text"><b>${esc(roleText)}</b>. ${tx("codeHint")}</p>
       ${QR.svg(`${location.origin}${location.pathname}#code=${code}`)}`);
   }
 
