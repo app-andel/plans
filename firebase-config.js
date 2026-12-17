@@ -11,5 +11,7 @@ window.FIREBASE_CONFIG = {
   communityId: "0qQeGhJgeucTGPvdwJNv",
   // Адрес скрипта Google Таблицы (https://script.google.com/macros/s/.../exec) — см. SETUP.md, шаг 3.
   // Нужен для таблицы с email и автоперевода. Пусто — таблица не подключена, остальное работает.
+  // Адрес скрипта загрузки на Диск церкви (drive-script.gs), см. SETUP.md. Пусто — кнопка скрыта.
+  driveScriptUrl: "",
   sheetUrl: "https://script.google.com/macros/s/AKfycbwziSPBnVOVjolSiGII_eCjbz5492XMNPD0N4r-LssdYdyqNlIHjFX2wd1g54GELQI0/exec"
 };
