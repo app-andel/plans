@@ -12,8 +12,14 @@ const Materials = (function () {
   };
   const tx = (k) => L[lang()][k];
   const esc = (s) => escapeHtml(String(s == null ? "" : s));
-  // файл с Google Диска показываем внутри приложения: ссылка из приложения Диск на Android спрашивает аккаунт
-  const driveId = (u) => { const x = /^https:\/\/drive\.google\.com\/file\/d\/([\w-]+)/.exec(u || ""); return x ? x[1] : ""; };
+  // файл с Google Диска/Документов показываем внутри приложения: ссылка из приложения Диск на Android спрашивает аккаунт
+  function embedUrl(u) {
+    u = u || "";
+    let x = /^https:\/\/drive\.google\.com\/file\/(?:u\/\d+\/)?d\/([\w-]+)/.exec(u) || /^https:\/\/drive\.google\.com\/(?:open|uc)\?(?:[^#]*&)?id=([\w-]+)/.exec(u);
+    if (x) return `https://drive.google.com/file/d/${x[1]}/preview`;
+    x = /^https:\/\/docs\.google\.com\/(document|spreadsheets|presentation)\/(?:u\/\d+\/)?d\/([\w-]+)/.exec(u);
+    return x ? `https://docs.google.com/${x[1]}/d/${x[2]}/preview` : "";
+  }
   const MAX_LINK = 300000; // ссылка из студии может быть очень длинной
 
   let subKey = "", unsubs = [], parts = [], editing = null;
@@ -57,7 +63,7 @@ const Materials = (function () {
     const card = (m) => {
       const head = `<span class="mt-title">${esc(m.title)}</span><span class="mt-date">${new Date(m.ts).toLocaleDateString(lang() === "ua" ? "uk-UA" : "ru-RU", { day: "numeric", month: "short" })}${m.audience === "all" ? " · " + tx("all") : ""}</span>`;
       // только ссылка, без текста — сразу открываем её; есть текст — открываем окно с материалом
-      const main = isLink(m) && !m.text && !driveId(m.link)
+      const main = isLink(m) && !m.text && !embedUrl(m.link)
         ? `<a class="mt-main" href="${esc(m.link)}" target="_blank" rel="noopener">${head}</a>`
         : `<button type="button" class="mt-main" data-mt="view" data-id="${esc(m.id)}">${head}</button>`;
       return `
@@ -75,15 +81,15 @@ const Materials = (function () {
   }
 
   function view(item) {
-    const id = driveId(item.link);
-    const frame = id ? `<iframe class="mt-frame" src="https://drive.google.com/file/d/${esc(id)}/preview" allow="autoplay; fullscreen" loading="lazy"></iframe>
+    const src = embedUrl(item.link);
+    const frame = src ? `<iframe class="mt-frame" src="${esc(src)}" allow="autoplay; fullscreen" loading="lazy"></iframe>
         <p class="hint-text mt-fallback"><a href="${esc(item.link)}" target="_blank" rel="noopener">${tx("inDrive")}</a></p>` : "";
     openModal(`
       <h2 class="modal-title">${esc(item.title)}</h2>
       <div class="form-stack">
         ${item.text ? `<p class="mt-text">${esc(item.text)}</p>` : ""}
         ${frame}
-        ${!id && /^https:\/\//i.test(item.link) ? `<a class="btn btn-primary btn-full" href="${esc(item.link)}" target="_blank" rel="noopener">${tx("open")}</a>` : ""}
+        ${!src && /^https:\/\//i.test(item.link) ? `<a class="btn btn-primary btn-full" href="${esc(item.link)}" target="_blank" rel="noopener">${tx("open")}</a>` : ""}
       </div>`);
   }
 
