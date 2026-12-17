@@ -6,8 +6,8 @@
    ========================================================================= */
 const Notify = (function () {
   const L = {
-    ru: { title: "Уведомления", empty: "Пока ничего нового.", chat: "Чат", prayer: "Просят о молитве", anon: "Аноним", join: "Заявка на вступление", wish: "Пожелание", ann: "Объявление", event: "Мероприятие" },
-    ua: { title: "Сповіщення", empty: "Поки нічого нового.", chat: "Чат", prayer: "Просять про молитву", anon: "Анонім", join: "Заявка на вступ", wish: "Побажання", ann: "Оголошення", event: "Захід" },
+    ru: { title: "Уведомления", empty: "Пока ничего нового.", chat: "Чат", prayer: "Просят о молитве", anon: "Аноним", join: "Заявка на вступление", wish: "Пожелание", ann: "Объявление", material: "Материал", event: "Мероприятие" },
+    ua: { title: "Сповіщення", empty: "Поки нічого нового.", chat: "Чат", prayer: "Просять про молитву", anon: "Анонім", join: "Заявка на вступ", wish: "Побажання", ann: "Оголошення", material: "Матеріал", event: "Захід" },
   };
   const tx = (k) => L[lang()][k];
   const KEY = "church_app_notify_v1:";
@@ -77,6 +77,7 @@ const Notify = (function () {
       const count = chats[dep].filter((m) => m.uid !== uid && m.ts > state.read).length;
       out.push({ icon: "💬", head: `${tx("chat")}: ${deptName(dep)}${count > 1 ? " (" + count + ")" : ""}`, text: `${last.name}: ${last.text}`, ts: last.ts, attr: `data-nt="chat" data-dept="${esc(dep)}"` });
     });
+    Materials.all().filter((m) => m.by !== uid).slice(0, 10).forEach((m) => out.push({ icon: "📚", head: `${tx("material")}: ${deptName(m.dept)}`, text: m.title, ts: m.ts, attr: `data-nt="material" data-dept="${esc(m.dept)}"` }));
     Prayers.waiting().forEach((p) => out.push({ icon: "🙏", head: tx("prayer"), text: `${p.name || tx("anon")}: ${p.text}`, ts: p.created, attr: 'data-nt="home"' }));
     joins.forEach((r) => out.push({ icon: "👋", head: tx("join"), text: `${r.first || ""} ${r.last || ""}`, ts: r.created, attr: 'data-action="ac-open-profile"' }));
     wishes.forEach((w) => out.push({ icon: "💡", head: tx("wish"), text: `${w.anonymous ? tx("anon") : w.name}: ${w.text}`, ts: w.ts, attr: 'data-sp="wishes"' }));
@@ -146,10 +147,10 @@ const Notify = (function () {
     const row = ev.target.closest("[data-nt]");
     if (!row) return;
     closeModal();
-    if (row.dataset.nt === "chat") {
+    if (row.dataset.nt === "chat" || row.dataset.nt === "material") {
       AppState.tab = "departments";
       AppState.activeDepartment = row.dataset.dept;
-      AppState.deptSubtab = "chat";
+      AppState.deptSubtab = row.dataset.nt === "chat" ? "chat" : "materials";
     } else {
       AppState.tab = row.dataset.nt;
       AppState.activeDepartment = null;

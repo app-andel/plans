@@ -1250,6 +1250,7 @@ function renderDepartmentDetail(deptId) {
         ${dep.id === "homegroups" ? `<button class="switch-btn ${sub === "catalog" ? "active" : ""}" data-action="set-dept-subtab" data-sub="catalog">${t("tabCatalog")}</button>` : ""}
         <button class="switch-btn ${sub === "schedule" ? "active" : ""}" data-action="set-dept-subtab" data-sub="schedule">${t("tabSchedule")}</button>
         ${Roster.visible() ? `<button class="switch-btn ${sub === "roster" ? "active" : ""}" data-action="set-dept-subtab" data-sub="roster">${Roster.label()}</button>` : ""}
+        <button class="switch-btn ${sub === "materials" ? "active" : ""}" data-action="set-dept-subtab" data-sub="materials">${Materials.label()}</button>
         <button class="switch-btn ${sub === "chat" ? "active" : ""}" data-action="set-dept-subtab" data-sub="chat">${t("tabChat")}</button>
         <button class="switch-btn ${sub === "team" ? "active" : ""}" data-action="set-dept-subtab" data-sub="team">${t("tabTeam")}</button>
       </div>
@@ -1258,6 +1259,7 @@ function renderDepartmentDetail(deptId) {
     ${sub === "catalog" && dep.id === "homegroups" ? renderHomeGroups() : ""}
     ${sub === "schedule" ? renderDeptSchedule(dep) : ""}
     ${sub === "roster" ? Roster.page(dep.id) : ""}
+    ${sub === "materials" ? Materials.page(dep.id) : ""}
     ${sub === "chat" ? renderDeptChat(dep) : ""}
     ${sub === "team" ? `<div class="dept-teamwrap">${renderDeptTeam(dep)}</div>` : ""}
 
@@ -1521,6 +1523,7 @@ function render() {
   main.scrollTop = 0;
   Prayers.refresh();
   Access.refresh();
+  Materials.refresh();
   Notify.refresh();
   renderViewPill();
 }

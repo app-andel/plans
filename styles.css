@@ -1568,3 +1568,13 @@ body .hint-text.tip.tip-out, body.has-bg #main-content .hint-text.tip.tip-out { 
 .nt-when { font-size: 11px; opacity: .65; }
 .nt-row.fresh .nt-icon { background: var(--accent-glass); color: var(--accent-deep); }
 .nt-row.fresh .nt-head::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--danger); }
+
+/* ---------- материалы отдела ---------- */
+.mt-card summary { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; cursor: pointer; list-style: none; }
+.mt-title { font-weight: 600; overflow-wrap: anywhere; }
+.mt-date { flex-shrink: 0; font-size: 11px; opacity: .65; }
+.mt-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; }
+.mt-card .row-buttons { margin-top: 10px; }
+.mt-card a.btn, .stack > a.btn { text-decoration: none; text-align: center; }
+.subtab-switch { overflow-x: auto; }
+.subtab-switch .switch-btn { flex: 1 0 auto; }

@@ -231,6 +231,24 @@ service cloud.firestore {
         allow delete: if isMember(cid) && (resource.data.uid == request.auth.uid || isAdminLevel(cid));
       }
 
+      // Материалы отделов: план текстом и ссылка. Пишут руководитель отдела и администраторы
+      function materialValid() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['dept', 'title', 'section', 'text', 'link', 'audience', 'by', 'ts'])
+          && d.dept is string && d.title is string && d.title.size() > 0 && d.title.size() <= 150
+          && d.section is string && d.section.size() <= 60
+          && d.text is string && d.text.size() <= 10000
+          && d.link is string && d.link.size() <= 300000 && (d.link == '' || d.link.matches('https://.*'))
+          && d.audience in ['team', 'all'] && d.by == request.auth.uid && d.ts is number;
+      }
+      match /materials/{id} {
+        allow read: if isMember(cid)
+          && (resource.data.audience == 'all' || isAdminLevel(cid) || inDeptTeam(resource.data.dept));
+        allow create: if canDept(request.resource.data.dept) && materialValid();
+        allow update: if canDept(resource.data.dept) && canDept(request.resource.data.dept) && materialValid();
+        allow delete: if canDept(resource.data.dept);
+      }
+
       // Молитвенные просьбы: автор выбирает, видит вся община или только служители и руководство
       function inTeam() { return myRole(cid) in ['volunteer', 'leader', 'secretary', 'admin', 'owner', 'pastor', 'presbyter']; }
       match /prayers/{id} {
