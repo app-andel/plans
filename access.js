@@ -29,7 +29,7 @@ const Access = (function () {
       role_member: "Член общины", role_volunteer: "Служитель", role_leader: "Руководитель отдела",
       role_secretary: "Секретарь", role_pastor: "Пастор", role_presbyter: "Пресвитер", role_admin: "Администратор",
       newReq: "Новая заявка на вступление", open: "Открыть",
-      allowedTitle: "Приглашения", allowedAdd: "Пригласить", share: "Поделиться ссылкой", mailLang: "ru", qrBtn: "QR-код", qrHint: "Пусть человек наведёт камеру телефона на код.", inviteTitle: "Вас пригласили", inviteHint: "Выберите, как войти. Ваш адрес:", register: "Зарегистрироваться", haveAcc: "У меня уже есть пароль", shareText: "Приглашение в приложение общины. Войдите через Google или зарегистрируйтесь по паролю и подтвердите письмо. Ваш адрес:", shareCopied: "Текст со ссылкой скопирован", linkCopied: "Приглашение сохранено, ссылка на приложение скопирована. Отправьте её человеку.", already: "Этот человек уже в общине", remove: "Убрать", sureRemove: "Убрать это приглашение?", allowedAdded: "Приглашение сохранено. Отправьте человеку ссылку на приложение.",
+      allowedTitle: "Приглашения", allowedAdd: "Пригласить", share: "Поделиться ссылкой", mailLang: "ru", qrBtn: "QR-код", codeBtn: "QR для нового человека", codeHint: "Покажите человеку лично. Код для одного человека, действует 1 час. Он войдёт как член общины.", codeErr: "Не удалось создать код. Проверьте, что новые правила опубликованы.", codeFail: "QR-код уже использован или просрочен. Попросите новый.", qrHint: "Пусть человек наведёт камеру телефона на код.", inviteTitle: "Вас пригласили", inviteHint: "Выберите, как войти. Ваш адрес:", register: "Зарегистрироваться", haveAcc: "У меня уже есть пароль", shareText: "Приглашение в приложение общины. Войдите через Google или зарегистрируйтесь по паролю и подтвердите письмо. Ваш адрес:", shareCopied: "Текст со ссылкой скопирован", linkCopied: "Приглашение сохранено, ссылка на приложение скопирована. Отправьте её человеку.", already: "Этот человек уже в общине", remove: "Убрать", sureRemove: "Убрать это приглашение?", allowedAdded: "Приглашение сохранено. Отправьте человеку ссылку на приложение.",
       allowedHint: "Добавьте email и отправьте человеку ссылку на приложение. Доступ откроется с этой ролью без вашего подтверждения: через Google сразу, по паролю после нажатия ссылки в письме. Приглашение одноразовое.",
       allowedClaimed: "Использовано", allowedPending: "Ожидает входа", syncNow: "Синхронизировать с таблицей сейчас",
       syncDone: "Готово: подхвачено из таблицы — {n}", noSheet: "Таблица не подключена (sheetUrl в firebase-config.js)", syncSkipped: "пропущено",
@@ -58,7 +58,7 @@ const Access = (function () {
       role_member: "Член громади", role_volunteer: "Служитель", role_leader: "Керівник відділу",
       role_secretary: "Секретар", role_pastor: "Пастор", role_presbyter: "Пресвітер", role_admin: "Адміністратор",
       newReq: "Нова заявка на вступ", open: "Відкрити",
-      allowedTitle: "Запрошення", allowedAdd: "Запросити", share: "Поділитися посиланням", mailLang: "uk", qrBtn: "QR-код", qrHint: "Нехай людина наведе камеру телефона на код.", inviteTitle: "Вас запросили", inviteHint: "Оберіть, як увійти. Ваша адреса:", register: "Зареєструватися", haveAcc: "У мене вже є пароль", shareText: "Запрошення в застосунок громади. Увійдіть через Google або зареєструйтесь із паролем і підтвердьте лист. Ваша адреса:", shareCopied: "Текст із посиланням скопійовано", linkCopied: "Запрошення збережено, посилання на застосунок скопійовано. Надішліть його людині.", already: "Ця людина вже в громаді", remove: "Прибрати", sureRemove: "Прибрати це запрошення?", allowedAdded: "Запрошення збережено. Надішліть людині посилання на застосунок.",
+      allowedTitle: "Запрошення", allowedAdd: "Запросити", share: "Поділитися посиланням", mailLang: "uk", qrBtn: "QR-код", codeBtn: "QR для нової людини", codeHint: "Покажіть людині особисто. Код для однієї людини, діє 1 годину. Вона увійде як член громади.", codeErr: "Не вдалося створити код. Перевірте, що нові правила опубліковані.", codeFail: "QR-код уже використаний або прострочений. Попросіть новий.", qrHint: "Нехай людина наведе камеру телефона на код.", inviteTitle: "Вас запросили", inviteHint: "Оберіть, як увійти. Ваша адреса:", register: "Зареєструватися", haveAcc: "У мене вже є пароль", shareText: "Запрошення в застосунок громади. Увійдіть через Google або зареєструйтесь із паролем і підтвердьте лист. Ваша адреса:", shareCopied: "Текст із посиланням скопійовано", linkCopied: "Запрошення збережено, посилання на застосунок скопійовано. Надішліть його людині.", already: "Ця людина вже в громаді", remove: "Прибрати", sureRemove: "Прибрати це запрошення?", allowedAdded: "Запрошення збережено. Надішліть людині посилання на застосунок.",
       allowedHint: "Додайте email і надішліть людині посилання на застосунок. Доступ відкриється з цією роллю без вашого підтвердження: через Google одразу, за паролем після натискання посилання в листі. Запрошення одноразове.",
       allowedClaimed: "Використано", allowedPending: "Очікує входу", syncNow: "Синхронізувати з таблицею зараз",
       syncDone: "Готово: підхоплено з таблиці — {n}", noSheet: "Таблицю не підключено (sheetUrl у firebase-config.js)", syncSkipped: "пропущено",
@@ -181,13 +181,37 @@ const Access = (function () {
     catch (e) { console.warn(e); }
     history.replaceState(null, "", location.pathname + location.search);
   }
+  // код переживает вход через Google и перезагрузку, пока открыта вкладка
+  const codeHash = /^#code=([0-9a-f]{32})$/.exec(location.hash);
+  if (codeHash) {
+    sessionStorage.setItem("joinCode", codeHash[1]);
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+  const pendingCode = () => sessionStorage.getItem("joinCode");
+  const clearCode = () => sessionStorage.removeItem("joinCode");
+  let regName = "";
+  const typedName = () => regName;
+
+  async function showCodeQr() {
+    const code = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+    try {
+      await db().doc(`communities/${cid()}/inviteCodes/${code}`).set({
+        createdBy: Cloud.S.user.uid, createdAt: new Date(), expiresAt: new Date(Date.now() + 3600000),
+      });
+    } catch (e) { console.warn(e); toast(tx("codeErr")); return; }
+    openModal(`
+      <h2 class="modal-title">${tx("codeBtn")}</h2>
+      <p class="hint-text">${tx("codeHint")}</p>
+      ${QR.svg(`${location.origin}${location.pathname}#code=${code}`)}`);
+  }
+
   let inviteShown = false;
   function openInvite() {
-    if (!invited || inviteShown) return;
+    if ((!invited && !pendingCode()) || inviteShown) return;
     inviteShown = true;
     openModal(`
       <h2 class="modal-title">${tx("inviteTitle")}</h2>
-      <p class="hint-text">${tx("inviteHint")} <b>${esc(invited)}</b></p>
+      ${invited ? `<p class="hint-text">${tx("inviteHint")} <b>${esc(invited)}</b></p>` : ""}
       <div class="form-stack">
         <button class="btn btn-primary btn-full" data-action="ac-google">${tx("byGoogle")}</button>
         <button class="btn btn-ghost btn-full" data-action="ac-request-email">${tx("byEmail")}</button>
@@ -205,7 +229,7 @@ const Access = (function () {
   function openRequestForm() {
     const already = !!Cloud.S.user;
     const email = already ? Cloud.S.user.email : invited;
-    const inv = !already && !!invited;
+    const inv = !already && (!!invited || !!pendingCode());
     const known = already ? String((Cloud.S.profile && Cloud.S.profile.name) || Cloud.S.user.displayName || "").trim() : "";
     openModal(`
       <h2 class="modal-title">${tx(inv ? "inviteTitle" : "requestTitle")}</h2>
@@ -247,6 +271,8 @@ const Access = (function () {
       if (pass.length < 6) { toast(tx("pwShort")); return; }
     }
     const fName = first.replace(/[<>"]/g, ""), lName = last.replace(/[<>"]/g, "");
+    const viaCode = !!pendingCode();
+    regName = `${fName} ${lName}`.trim();
     try {
       let uid;
       if (already) {
@@ -257,11 +283,13 @@ const Access = (function () {
         remember("password");
         await cred.user.updateProfile({ displayName: `${fName} ${lName}`.trim() }).catch((e) => console.warn(e));
         auth().languageCode = tx("mailLang");
-        await cred.user.sendEmailVerification().catch((e) => console.warn(e));
+        if (!viaCode) await cred.user.sendEmailVerification().catch((e) => console.warn(e));
         // имя сохраняем сразу, чтобы оно не потерялось в гонке с созданием профиля при входе
         await db().doc("users/" + uid).set({ email, name: `${fName} ${lName}`.trim(), communityId: null, pwSet: true }, { merge: true });
         if (Cloud.S.profile) Cloud.S.profile = Object.assign({}, Cloud.S.profile, { name: `${fName} ${lName}`.trim(), pwSet: true });
       }
+      // по QR-коду заявка не нужна: вступление уже идёт
+      if (viaCode) { closeModal(); return; }
       // приглашённому заявка не нужна: доступ откроется после подтверждения email
       const invite = await db().doc(`communities/${cid()}/allowedEmails/${email}`).get().catch(() => null);
       if (invite && invite.exists && !invite.data().claimedUid) { closeModal(); return; }
@@ -382,6 +410,7 @@ const Access = (function () {
           <select class="input" id="ac-ae-dept">${deptOptions()}</select>
         </div>
         <button class="btn btn-primary btn-full" data-action="ac-ae-add">${tx("allowedAdd")}</button>
+        <button class="btn btn-primary btn-full" data-action="ac-code-qr">${tx("codeBtn")}</button>
         <button class="btn btn-ghost btn-full" data-action="ac-ae-sync">${tx("syncNow")}</button>
       </div>
       ${allowed.filter((a) => !a.claimedUid && !Cloud.S.members.some((m) => String(m.email).toLowerCase() === a.id)).map((a) => `
@@ -678,6 +707,7 @@ const Access = (function () {
       else if (a === "ac-approve") { el.disabled = true; await approve(el.dataset.id); }
       else if (a === "ac-reject") { if (confirm(tx("sureReject"))) await reject(el.dataset.id); }
       else if (a === "ac-ae-add") { el.disabled = true; try { await addAllowed(); } finally { el.disabled = false; } }
+      else if (a === "ac-code-qr") await showCodeQr();
       else if (a === "ac-ae-qr") showQr(el.dataset.id);
       else if (a === "ac-open-login") openLogin();
       else if (a === "ac-ae-share") await shareInvite(el.dataset.id);
@@ -699,5 +729,5 @@ const Access = (function () {
     }
   });
 
-  return { count: () => reqs.length, takeJoin, autoRequest, openLogin, openInvite, watch, clear, requests, allowedEmails: allowedEmailsSection, security, refresh, t: tx };
+  return { count: () => reqs.length, takeJoin, autoRequest, openLogin, openInvite, pendingCode, clearCode, typedName, watch, clear, requests, allowedEmails: allowedEmailsSection, security, refresh, t: tx };
 })();

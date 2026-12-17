@@ -313,6 +313,20 @@ service cloud.firestore {
           && get(aedoc(cid, request.auth.token.email.lower())).data.role == request.resource.data.role
           && get(aedoc(cid, request.auth.token.email.lower())).data.departments == request.resource.data.departments;
 
+        // Вступление по QR-коду: код не использован, не просрочен и гасится той же операцией
+        allow create: if signedIn() && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'departments', 'unavailable', 'joinedAt', 'inviteCode'])
+          && request.resource.data.role == 'member'
+          && request.resource.data.departments == []
+          && request.resource.data.unavailable == []
+          && request.resource.data.email == request.auth.token.email.lower()
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 130
+          && request.resource.data.inviteCode is string
+          && get(/databases/$(database)/documents/communities/$(cid)/inviteCodes/$(request.resource.data.inviteCode)).data.get('usedBy', null) == null
+          && get(/databases/$(database)/documents/communities/$(cid)/inviteCodes/$(request.resource.data.inviteCode)).data.expiresAt > request.time
+          && getAfter(/databases/$(database)/documents/communities/$(cid)/inviteCodes/$(request.resource.data.inviteCode)).data.usedBy == request.auth.uid;
+
         // Сам о себе — только имя и недоступные даты, роль менять нельзя
         allow update: if signedIn() && uid == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'unavailable', 'calendarSync'])
@@ -414,6 +428,24 @@ service cloud.firestore {
 
       // Список заранее разрешённых email (дублируется в Google Таблице функциями из push-backend).
       // Одноразовые приглашения: вход с подтверждённым email открывает доступ с этой ролью.
+      // Приглашение по QR при личной встрече: одноразовый код, действует час, роль только «член общины».
+      // Email здесь не подтверждается: доступ даёт сам код, который администратор показал лично.
+      match /inviteCodes/{code} {
+        allow get: if signedIn();
+        allow list, delete: if isAdminLevel(cid);
+        allow create: if isAdminLevel(cid) && code.size() >= 32
+          && request.resource.data.keys().hasOnly(['createdBy', 'createdAt', 'expiresAt'])
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.expiresAt is timestamp
+          && request.resource.data.expiresAt < request.time + duration.value(2, 'h');
+        allow update: if signedIn()
+          && resource.data.get('usedBy', null) == null
+          && resource.data.expiresAt > request.time
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy', 'usedAt'])
+          && request.resource.data.usedBy == request.auth.uid
+          && getAfter(mdoc(cid, request.auth.uid)).data.inviteCode == code;
+      }
+
       match /allowedEmails/{email} {
         allow get: if isAdminLevel(cid) || (signedIn() && request.auth.token.email.lower() == email);
         allow list: if isAdminLevel(cid);

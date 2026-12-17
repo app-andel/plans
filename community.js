@@ -188,6 +188,7 @@ const Cloud = (function () {
       const usable = !!invite && !invite.claimedUid && user.emailVerified;
       if (member) {
         Access.takeJoin();
+        Access.clearCode();
         if (!attached) { attached = true; attach(CID); }
         // приглашение одноразовое: гасим, чтобы удалённый участник не вернулся по нему сам
         if (usable && !joinTried) inviteRef.update(claim()).catch((e) => console.warn(e));
@@ -196,6 +197,8 @@ const Cloud = (function () {
       if (attached) { attached = false; dropCommunity(); }
       if (invite === undefined || request === undefined) return;
       if (usable && !joinTried) { joinTried = true; join(); return; }
+      const code = Access.pendingCode();
+      if (code && !joinTried) { joinTried = true; joinByCode(code); return; }
       // приглашён, но вошёл по паролю: ждём подтверждения email по письму, админ не нужен
       if (invite && !invite.claimedUid) {
         const first = S.access !== "verify";
@@ -223,6 +226,17 @@ const Cloud = (function () {
       batch.set(db.doc("users/" + user.uid), { email, name, communityId: CID }, { merge: true });
       try { await batch.commit(); }
       catch (e) { console.warn(e); S.message = () => errMsg(e); decide(); }
+    }
+
+    async function joinByCode(code) {
+      const name = (Access.typedName() || (S.profile && S.profile.name) || user.displayName || email.split("@")[0]).slice(0, 130);
+      const batch = db.batch();
+      batch.set(memberRef, { name, email, role: "member", departments: [], unavailable: [], joinedAt: serverTs(), inviteCode: code });
+      batch.update(db.doc(`communities/${CID}/inviteCodes/${code}`), { usedBy: user.uid, usedAt: serverTs() });
+      if (request && request.uid === user.uid) batch.delete(requestRef);
+      batch.set(db.doc("users/" + user.uid), { email, name, communityId: CID }, { merge: true });
+      try { await batch.commit(); Access.clearCode(); }
+      catch (e) { console.warn(e); Access.clearCode(); toast(Access.t("codeFail")); decide(); }
     }
 
     listen(memberRef, (v) => { member = v; });
