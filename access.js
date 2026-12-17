@@ -618,30 +618,43 @@ const Access = (function () {
     render();
   }
 
-  async function unlock() {
+  let asking = false;
+  // auto = запрос сразу при открытии: если не вышло (или отменили), тихо показываем кнопки
+  async function unlock(auto) {
+    if (asking) return;
+    asking = true;
     try {
       await navigator.credentials.get({ publicKey: {
         challenge: rand(), userVerification: "required", timeout: 60000,
-        allowCredentials: [{ type: "public-key", id: unb64(localStorage.getItem(bioKey())) }],
+        allowCredentials: [{ type: "public-key", id: unb64(localStorage.getItem(bioKey())), transports: ["internal"] }],
       } });
       unlocked = true;
       removeLock();
-    } catch (e) { console.warn(e); toast(tx("unlockFail")); }
+    } catch (e) {
+      console.warn(e);
+      revealLock();
+      if (!auto) toast(tx("unlockFail"));
+    } finally { asking = false; }
   }
+  function revealLock() { const el = document.getElementById("ac-lock"); if (el) el.classList.remove("is-auto"); }
   function removeLock() { const el = document.getElementById("ac-lock"); if (el) el.remove(); }
   function showLock() {
     if (document.getElementById("ac-lock")) return;
     const el = document.createElement("div");
     el.id = "ac-lock";
-    el.className = "ac-lock";
+    el.className = "ac-lock is-auto"; // сначала только значок приложения и системный запрос отпечатка
     el.innerHTML = `
+      <img class="ac-lock-logo" src="icon-192.png" alt="">
       <div class="ac-lock-box">
         <div class="prayer-popup-icon">🔒</div>
         <h2 class="modal-title">${tx("locked")}</h2>
         <button class="btn btn-primary btn-full" data-action="ac-unlock">${tx("unlock")}</button>
         <button class="btn btn-ghost btn-full" data-action="ac-logout">${tx("logout")}</button>
       </div>`;
+    el.addEventListener("click", revealLock); // запасной путь: касание экрана показывает кнопки
     document.body.appendChild(el);
+    if (window.Splash) window.Splash.hide();
+    if (!document.hidden) unlock(true);
   }
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) hiddenAt = Date.now();
@@ -728,7 +741,7 @@ const Access = (function () {
       else if (a === "ac-set-pw") { el.disabled = true; try { await setPassword(); } finally { el.disabled = false; } }
       else if (a === "ac-bio-on") await enableBio();
       else if (a === "ac-bio-off") disableBio();
-      else if (a === "ac-unlock") await unlock();
+      else if (a === "ac-unlock") await unlock(false);
       else if (a === "ac-logout") { removeLock(); await Cloud.logout(); }
       else if (a === "ac-close") closeModal();
       else if (a === "ac-open-profile") { closeModal(); AppState.tab = "profile"; AppState.activeDepartment = null; render(); }

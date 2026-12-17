@@ -723,6 +723,9 @@ a { color: var(--primary-deep); }
 /* ---------- блокировка приложения (отпечаток / Face ID) ---------- */
 .ac-lock { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 24px;
   background: var(--bg-base); }
+.ac-lock-logo { display: none; width: 96px; height: 96px; border-radius: 22px; }
+.ac-lock.is-auto .ac-lock-logo { display: block; }
+.ac-lock.is-auto .ac-lock-box { display: none; }
 .ac-lock-box { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 12px; text-align: center; }
 
 
