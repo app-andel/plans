@@ -29,9 +29,9 @@ const Access = (function () {
       role_member: "Член общины", role_volunteer: "Служитель", role_leader: "Руководитель отдела",
       role_secretary: "Секретарь", role_pastor: "Пастор", role_presbyter: "Пресвитер", role_admin: "Администратор",
       newReq: "Новая заявка на вступление", open: "Открыть",
-      allowedTitle: "Приглашения", allowedAdd: "Пригласить", linkCopied: "Приглашение сохранено, ссылка на приложение скопирована. Отправьте её человеку.", already: "Этот человек уже в общине", remove: "Убрать", sureRemove: "Убрать это приглашение?", allowedAdded: "Приглашение сохранено. Отправьте человеку ссылку на приложение.",
-      allowedHint: "Добавьте email и отправьте человеку ссылку на приложение. Когда он войдёт через Google, доступ откроется с этой ролью. Приглашение одноразовое. Кто входит по паролю, подаёт заявку.",
-      allowedClaimed: "Использовано", allowedPending: "Ожидает входа через Google", syncNow: "Синхронизировать с таблицей сейчас",
+      allowedTitle: "Приглашения", allowedAdd: "Пригласить", share: "Поделиться ссылкой", mailLang: "ru", shareText: "Приглашение в приложение общины. Войдите через Google или зарегистрируйтесь по паролю и подтвердите письмо. Ваш адрес:", shareCopied: "Текст со ссылкой скопирован", linkCopied: "Приглашение сохранено, ссылка на приложение скопирована. Отправьте её человеку.", already: "Этот человек уже в общине", remove: "Убрать", sureRemove: "Убрать это приглашение?", allowedAdded: "Приглашение сохранено. Отправьте человеку ссылку на приложение.",
+      allowedHint: "Добавьте email и отправьте человеку ссылку на приложение. Доступ откроется с этой ролью без вашего подтверждения: через Google сразу, по паролю после нажатия ссылки в письме. Приглашение одноразовое.",
+      allowedClaimed: "Использовано", allowedPending: "Ожидает входа", syncNow: "Синхронизировать с таблицей сейчас",
       syncDone: "Готово: подхвачено из таблицы — {n}", noSheet: "Таблица не подключена (sheetUrl в firebase-config.js)", syncSkipped: "пропущено",
       setPwTitle: "Придумайте пароль", setPwHint: "Он нужен, чтобы входить по email. Минимум 6 символов.", pw1: "Новый пароль", pw2: "Повторите пароль",
       pwShort: "Пароль — минимум 6 символов", pwDiff: "Пароли не совпадают", pwSaved: "Пароль сохранён", pwNextApp: "Здесь, в браузере, вы уже вошли. Если приложение установлено на главный экран, откройте его и войдите там с email и этим паролем.", pwRecent: "Для смены пароля выйдите и воспользуйтесь «Забыли пароль?».", save: "Сохранить",
@@ -58,9 +58,9 @@ const Access = (function () {
       role_member: "Член громади", role_volunteer: "Служитель", role_leader: "Керівник відділу",
       role_secretary: "Секретар", role_pastor: "Пастор", role_presbyter: "Пресвітер", role_admin: "Адміністратор",
       newReq: "Нова заявка на вступ", open: "Відкрити",
-      allowedTitle: "Запрошення", allowedAdd: "Запросити", linkCopied: "Запрошення збережено, посилання на застосунок скопійовано. Надішліть його людині.", already: "Ця людина вже в громаді", remove: "Прибрати", sureRemove: "Прибрати це запрошення?", allowedAdded: "Запрошення збережено. Надішліть людині посилання на застосунок.",
-      allowedHint: "Додайте email і надішліть людині посилання на застосунок. Коли вона увійде через Google, доступ відкриється з цією роллю. Запрошення одноразове. Хто входить за паролем, подає заявку.",
-      allowedClaimed: "Використано", allowedPending: "Очікує входу через Google", syncNow: "Синхронізувати з таблицею зараз",
+      allowedTitle: "Запрошення", allowedAdd: "Запросити", share: "Поділитися посиланням", mailLang: "uk", shareText: "Запрошення в застосунок громади. Увійдіть через Google або зареєструйтесь із паролем і підтвердьте лист. Ваша адреса:", shareCopied: "Текст із посиланням скопійовано", linkCopied: "Запрошення збережено, посилання на застосунок скопійовано. Надішліть його людині.", already: "Ця людина вже в громаді", remove: "Прибрати", sureRemove: "Прибрати це запрошення?", allowedAdded: "Запрошення збережено. Надішліть людині посилання на застосунок.",
+      allowedHint: "Додайте email і надішліть людині посилання на застосунок. Доступ відкриється з цією роллю без вашого підтвердження: через Google одразу, за паролем після натискання посилання в листі. Запрошення одноразове.",
+      allowedClaimed: "Використано", allowedPending: "Очікує входу", syncNow: "Синхронізувати з таблицею зараз",
       syncDone: "Готово: підхоплено з таблиці — {n}", noSheet: "Таблицю не підключено (sheetUrl у firebase-config.js)", syncSkipped: "пропущено",
       setPwTitle: "Придумайте пароль", setPwHint: "Він потрібен, щоб входити за email. Мінімум 6 символів.", pw1: "Новий пароль", pw2: "Повторіть пароль",
       pwShort: "Пароль — мінімум 6 символів", pwDiff: "Паролі не збігаються", pwSaved: "Пароль збережено", pwNextApp: "Тут, у браузері, ви вже увійшли. Якщо застосунок встановлено на головний екран, відкрийте його й увійдіть там з email і цим паролем.", pwRecent: "Щоб змінити пароль, вийдіть і скористайтеся «Забули пароль?».", save: "Зберегти",
@@ -224,10 +224,16 @@ const Access = (function () {
         const cred = await auth().createUserWithEmailAndPassword(email, pass);
         uid = cred.user.uid;
         remember("password");
+        await cred.user.updateProfile({ displayName: `${fName} ${lName}`.trim() }).catch((e) => console.warn(e));
+        auth().languageCode = tx("mailLang");
+        await cred.user.sendEmailVerification().catch((e) => console.warn(e));
         // имя сохраняем сразу, чтобы оно не потерялось в гонке с созданием профиля при входе
         await db().doc("users/" + uid).set({ email, name: `${fName} ${lName}`.trim(), communityId: null, pwSet: true }, { merge: true });
         if (Cloud.S.profile) Cloud.S.profile = Object.assign({}, Cloud.S.profile, { name: `${fName} ${lName}`.trim(), pwSet: true });
       }
+      // приглашённому заявка не нужна: доступ откроется после подтверждения email
+      const invite = await db().doc(`communities/${cid()}/allowedEmails/${email}`).get().catch(() => null);
+      if (invite && invite.exists && !invite.data().claimedUid) { closeModal(); return; }
       const ref = db().doc(`communities/${cid()}/joinRequests/${email}`);
       // после отказа старую заявку нужно убрать, потом создать новую
       if (already && Cloud.S.access === "rejected") await ref.delete();
@@ -351,6 +357,7 @@ const Access = (function () {
         <div class="card">
           <p class="task-sub">${esc(a.id)} · ${esc(tx("role_" + a.role))}${a.departments && a.departments[0] ? " · " + esc(deptLabel(a.departments[0])) : ""}</p>
           <p class="task-sub">${a.claimedUid ? tx("allowedClaimed") : tx("allowedPending")}</p>
+          <button class="btn btn-primary btn-sm" data-action="ac-ae-share" data-id="${esc(a.id)}">${tx("share")}</button>
           <button class="btn btn-ghost btn-sm" data-action="ac-ae-remove" data-id="${esc(a.id)}">${tx("remove")}</button>
         </div>`).join("")}
     `;
@@ -378,6 +385,18 @@ const Access = (function () {
     });
     document.getElementById("ac-ae-email").value = "";
     toast(tx((await copied) ? "linkCopied" : "allowedAdded"));
+  }
+
+  // открывает меню «Поделиться» телефона; если его нет, копирует текст
+  async function shareInvite(email) {
+    const url = location.origin + location.pathname;
+    const text = `${tx("shareText")} ${email}`;
+    if (navigator.share) {
+      try { await navigator.share({ text, url }); return; }
+      catch (e) { if (e.name === "AbortError") return; console.warn(e); }
+    }
+    try { await navigator.clipboard.writeText(`${text}\n${url}`); toast(tx("shareCopied")); }
+    catch (e) { console.warn(e); prompt(tx("share"), url); }
   }
 
   async function removeAllowed(email) {
@@ -627,6 +646,7 @@ const Access = (function () {
       else if (a === "ac-approve") { el.disabled = true; await approve(el.dataset.id); }
       else if (a === "ac-reject") { if (confirm(tx("sureReject"))) await reject(el.dataset.id); }
       else if (a === "ac-ae-add") { el.disabled = true; try { await addAllowed(); } finally { el.disabled = false; } }
+      else if (a === "ac-ae-share") await shareInvite(el.dataset.id);
       else if (a === "ac-ae-remove") { if (confirm(tx("sureRemove"))) await removeAllowed(el.dataset.id); }
       else if (a === "ac-ae-sync") { el.disabled = true; try { await syncNow(); } finally { el.disabled = false; } }
       else if (a === "ac-open-pw") openSetPassword();

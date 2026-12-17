@@ -27,7 +27,7 @@ const Cloud = (function () {
       loginBtn: "Войти",
       onlyInvite: "Войдите через Google или по email и паролю. Если вас здесь ещё нет — подайте заявку.",
       wait_none: "Вы вошли, но ещё не в общине. Отправьте заявку, и администратор её подтвердит.",
-      wait_pending: "Заявка отправлена. Как только администратор её подтвердит, доступ откроется здесь сам.",
+      wait_verify: "Вас пригласили. Подтвердите email: откройте письмо и нажмите ссылку (проверьте «Спам»), затем вернитесь сюда.", resend: "Отправить письмо ещё раз", verified: "Я подтвердил email", resent: "Письмо отправлено", notVerified: "Email ещё не подтверждён", wait_pending: "Заявка отправлена. Как только администратор её подтвердит, доступ откроется здесь сам.",
       wait_rejected: "Заявку отклонили. Если это ошибка, свяжитесь с администратором или отправьте заявку снова.",
       createTitle: "Создать общину", namePh: "Название общины", create: "Создать",
       rename: "Переименовать", save: "Сохранить", yourName: "Ваше имя",
@@ -50,7 +50,7 @@ const Cloud = (function () {
       loginBtn: "Увійти",
       onlyInvite: "Увійдіть через Google або за email і паролем. Якщо вас тут ще немає — подайте заявку.",
       wait_none: "Ви увійшли, але ще не в громаді. Надішліть заявку, і адміністратор її підтвердить.",
-      wait_pending: "Заявку надіслано. Щойно адміністратор її підтвердить, доступ відкриється тут сам.",
+      wait_verify: "Вас запросили. Підтвердьте email: відкрийте лист і натисніть посилання (перевірте «Спам»), потім поверніться сюди.", resend: "Надіслати лист ще раз", verified: "Я підтвердив email", resent: "Лист надіслано", notVerified: "Email ще не підтверджено", wait_pending: "Заявку надіслано. Щойно адміністратор її підтвердить, доступ відкриється тут сам.",
       wait_rejected: "Заявку відхилили. Якщо це помилка, зв'яжіться з адміністратором або надішліть заявку знову.",
       createTitle: "Створити громаду", namePh: "Назва громади", create: "Створити",
       rename: "Перейменувати", save: "Зберегти", yourName: "Ваше ім'я",
@@ -146,6 +146,27 @@ const Cloud = (function () {
     }, (e) => console.warn(e)));
   }
 
+  // Firebase сам не узнаёт, что ссылку в письме нажали: перечитываем аккаунт и берём новый токен
+  async function checkVerified(silent) {
+    const u = auth.currentUser;
+    if (!u) return;
+    try {
+      await u.reload();
+      if (!auth.currentUser.emailVerified) { if (!silent) toast(c("notVerified")); return; }
+      await auth.currentUser.getIdToken(true);
+      location.reload();
+    } catch (e) { console.warn(e); }
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && S.access === "verify") checkVerified(true); });
+  document.addEventListener("click", async (ev) => {
+    const el = ev.target.closest('[data-action="cm-verified"], [data-action="cm-resend"]');
+    if (!el) return;
+    if (el.dataset.action === "cm-verified") { checkVerified(false); return; }
+    el.disabled = true;
+    try { await auth.currentUser.sendEmailVerification(); toast(c("resent")); }
+    catch (e) { console.warn(e); toast(errMsg(e)); el.disabled = false; }
+  });
+
   function watchAccess(user) {
     if (!CID) { S.access = "none"; return; }
     const email = (user.email || "").toLowerCase();
@@ -174,6 +195,15 @@ const Cloud = (function () {
       if (attached) { attached = false; dropCommunity(); }
       if (invite === undefined || request === undefined) return;
       if (usable && !joinTried) { joinTried = true; join(); return; }
+      // приглашён, но вошёл по паролю: ждём подтверждения email по письму, админ не нужен
+      if (invite && !invite.claimedUid) {
+        const first = S.access !== "verify";
+        S.access = "verify";
+        Access.takeJoin();
+        ping();
+        if (first) checkVerified(true);
+        return;
+      }
       S.access = !request ? "none" : request.status === "rejected" ? "rejected" : "pending";
       ping();
       if (Access.takeJoin() && S.access === "none") Access.autoRequest();
@@ -541,7 +571,8 @@ const Cloud = (function () {
           <p>${esc(S.user.email)}</p>
           <p>${c("wait_" + state)}</p>
           ${msg}
-          ${state === "pending" ? "" : `<button class="btn btn-primary btn-full" data-action="ac-open-request">${Access.t("requestBtn")}</button>`}
+          ${state === "verify" ? `<button class="btn btn-primary btn-full" data-action="cm-verified">${c("verified")}</button>
+          <button class="btn btn-ghost btn-full" data-action="cm-resend">${c("resend")}</button>` : state === "pending" ? "" : `<button class="btn btn-primary btn-full" data-action="ac-open-request">${Access.t("requestBtn")}</button>`}
         </div>
         <button class="btn btn-ghost btn-full" data-action="cm-logout">${c("logout")}</button>`;
     }
