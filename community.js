@@ -131,6 +131,7 @@ const Cloud = (function () {
       watchAccess(user);
     }
     ping();
+    if (!user) setTimeout(() => Access.openInvite(), 300);
   }
 
   // Профиль хранит только имя и настройки. На доступ он не влияет.

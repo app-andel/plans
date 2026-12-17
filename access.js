@@ -29,7 +29,7 @@ const Access = (function () {
       role_member: "Член общины", role_volunteer: "Служитель", role_leader: "Руководитель отдела",
       role_secretary: "Секретарь", role_pastor: "Пастор", role_presbyter: "Пресвитер", role_admin: "Администратор",
       newReq: "Новая заявка на вступление", open: "Открыть",
-      allowedTitle: "Приглашения", allowedAdd: "Пригласить", share: "Поделиться ссылкой", mailLang: "ru", shareText: "Приглашение в приложение общины. Войдите через Google или зарегистрируйтесь по паролю и подтвердите письмо. Ваш адрес:", shareCopied: "Текст со ссылкой скопирован", linkCopied: "Приглашение сохранено, ссылка на приложение скопирована. Отправьте её человеку.", already: "Этот человек уже в общине", remove: "Убрать", sureRemove: "Убрать это приглашение?", allowedAdded: "Приглашение сохранено. Отправьте человеку ссылку на приложение.",
+      allowedTitle: "Приглашения", allowedAdd: "Пригласить", share: "Поделиться ссылкой", mailLang: "ru", qrBtn: "QR-код", qrHint: "Пусть человек наведёт камеру телефона на код.", inviteTitle: "Вас пригласили", inviteHint: "Выберите, как войти. Ваш адрес:", register: "Зарегистрироваться", haveAcc: "У меня уже есть пароль", shareText: "Приглашение в приложение общины. Войдите через Google или зарегистрируйтесь по паролю и подтвердите письмо. Ваш адрес:", shareCopied: "Текст со ссылкой скопирован", linkCopied: "Приглашение сохранено, ссылка на приложение скопирована. Отправьте её человеку.", already: "Этот человек уже в общине", remove: "Убрать", sureRemove: "Убрать это приглашение?", allowedAdded: "Приглашение сохранено. Отправьте человеку ссылку на приложение.",
       allowedHint: "Добавьте email и отправьте человеку ссылку на приложение. Доступ откроется с этой ролью без вашего подтверждения: через Google сразу, по паролю после нажатия ссылки в письме. Приглашение одноразовое.",
       allowedClaimed: "Использовано", allowedPending: "Ожидает входа", syncNow: "Синхронизировать с таблицей сейчас",
       syncDone: "Готово: подхвачено из таблицы — {n}", noSheet: "Таблица не подключена (sheetUrl в firebase-config.js)", syncSkipped: "пропущено",
@@ -58,7 +58,7 @@ const Access = (function () {
       role_member: "Член громади", role_volunteer: "Служитель", role_leader: "Керівник відділу",
       role_secretary: "Секретар", role_pastor: "Пастор", role_presbyter: "Пресвітер", role_admin: "Адміністратор",
       newReq: "Нова заявка на вступ", open: "Відкрити",
-      allowedTitle: "Запрошення", allowedAdd: "Запросити", share: "Поділитися посиланням", mailLang: "uk", shareText: "Запрошення в застосунок громади. Увійдіть через Google або зареєструйтесь із паролем і підтвердьте лист. Ваша адреса:", shareCopied: "Текст із посиланням скопійовано", linkCopied: "Запрошення збережено, посилання на застосунок скопійовано. Надішліть його людині.", already: "Ця людина вже в громаді", remove: "Прибрати", sureRemove: "Прибрати це запрошення?", allowedAdded: "Запрошення збережено. Надішліть людині посилання на застосунок.",
+      allowedTitle: "Запрошення", allowedAdd: "Запросити", share: "Поділитися посиланням", mailLang: "uk", qrBtn: "QR-код", qrHint: "Нехай людина наведе камеру телефона на код.", inviteTitle: "Вас запросили", inviteHint: "Оберіть, як увійти. Ваша адреса:", register: "Зареєструватися", haveAcc: "У мене вже є пароль", shareText: "Запрошення в застосунок громади. Увійдіть через Google або зареєструйтесь із паролем і підтвердьте лист. Ваша адреса:", shareCopied: "Текст із посиланням скопійовано", linkCopied: "Запрошення збережено, посилання на застосунок скопійовано. Надішліть його людині.", already: "Ця людина вже в громаді", remove: "Прибрати", sureRemove: "Прибрати це запрошення?", allowedAdded: "Запрошення збережено. Надішліть людині посилання на застосунок.",
       allowedHint: "Додайте email і надішліть людині посилання на застосунок. Доступ відкриється з цією роллю без вашого підтвердження: через Google одразу, за паролем після натискання посилання в листі. Запрошення одноразове.",
       allowedClaimed: "Використано", allowedPending: "Очікує входу", syncNow: "Синхронізувати з таблицею зараз",
       syncDone: "Готово: підхоплено з таблиці — {n}", noSheet: "Таблицю не підключено (sheetUrl у firebase-config.js)", syncSkipped: "пропущено",
@@ -172,20 +172,51 @@ const Access = (function () {
       </div>`);
   }
 
+  // ссылка из QR-кода или «Поделиться»: email стоит после #, на сервер он не уходит
+  const inviteLink = (email) => `${location.origin}${location.pathname}#join=${encodeURIComponent(email)}`;
+  let invited = "";
+  const fromHash = /^#join=([^&]+)/.exec(location.hash);
+  if (fromHash) {
+    try { const e = decodeURIComponent(fromHash[1]).toLowerCase(); if (/^[^@\s<>"']+@[^@\s<>"']+\.[^@\s<>"']+$/.test(e)) invited = e; }
+    catch (e) { console.warn(e); }
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+  let inviteShown = false;
+  function openInvite() {
+    if (!invited || inviteShown) return;
+    inviteShown = true;
+    openModal(`
+      <h2 class="modal-title">${tx("inviteTitle")}</h2>
+      <p class="hint-text">${tx("inviteHint")} <b>${esc(invited)}</b></p>
+      <div class="form-stack">
+        <button class="btn btn-primary btn-full" data-action="ac-google">${tx("byGoogle")}</button>
+        <button class="btn btn-ghost btn-full" data-action="ac-request-email">${tx("byEmail")}</button>
+        <button class="btn btn-ghost btn-sm" data-action="ac-open-login">${tx("haveAcc")}</button>
+      </div>`);
+  }
+
+  function showQr(email) {
+    openModal(`
+      <h2 class="modal-title">${tx("qrBtn")}</h2>
+      <p class="hint-text">${esc(email)}. ${tx("qrHint")}</p>
+      ${QR.svg(inviteLink(email))}`);
+  }
+
   function openRequestForm() {
     const already = !!Cloud.S.user;
-    const email = already ? Cloud.S.user.email : "";
+    const email = already ? Cloud.S.user.email : invited;
+    const inv = !already && !!invited;
     const known = already ? String((Cloud.S.profile && Cloud.S.profile.name) || Cloud.S.user.displayName || "").trim() : "";
     openModal(`
-      <h2 class="modal-title">${tx("requestTitle")}</h2>
-      <p class="hint-text">${tx("requestHint")}</p>
+      <h2 class="modal-title">${tx(inv ? "inviteTitle" : "requestTitle")}</h2>
+      ${inv ? "" : `<p class="hint-text">${tx("requestHint")}</p>`}
       <div class="form-stack">
         <input class="input" id="ac-name" maxlength="120" autocomplete="name" placeholder="${tx("fullName")}" value="${esc(known)}">
         <input class="input" id="ac-remail" type="email" maxlength="120" autocomplete="email" placeholder="${tx("email")}" value="${esc(email)}" ${already ? "readonly" : ""}>
         ${already ? "" : `
         <input class="input" id="ac-rpass" type="password" autocomplete="new-password" placeholder="${tx("pw1")}">
         <label class="hint-text"><input type="checkbox" onchange="document.getElementById('ac-rpass').type = this.checked ? 'text' : 'password'"> ${tx("showPw")}</label>`}
-        <button class="btn btn-primary btn-full" data-action="ac-send-request">${tx("send")}</button>
+        <button class="btn btn-primary btn-full" data-action="ac-send-request">${tx(inv ? "register" : "send")}</button>
         ${!already && method() === "password" ? otherWayBtn("request") : ""}
       </div>`);
   }
@@ -357,6 +388,7 @@ const Access = (function () {
         <div class="card">
           <p class="task-sub">${esc(a.id)} · ${esc(tx("role_" + a.role))}${a.departments && a.departments[0] ? " · " + esc(deptLabel(a.departments[0])) : ""}</p>
           <p class="task-sub">${a.claimedUid ? tx("allowedClaimed") : tx("allowedPending")}</p>
+          <button class="btn btn-primary btn-sm" data-action="ac-ae-qr" data-id="${esc(a.id)}">${tx("qrBtn")}</button>
           <button class="btn btn-primary btn-sm" data-action="ac-ae-share" data-id="${esc(a.id)}">${tx("share")}</button>
           <button class="btn btn-ghost btn-sm" data-action="ac-ae-remove" data-id="${esc(a.id)}">${tx("remove")}</button>
         </div>`).join("")}
@@ -389,7 +421,7 @@ const Access = (function () {
 
   // открывает меню «Поделиться» телефона; если его нет, копирует текст
   async function shareInvite(email) {
-    const url = location.origin + location.pathname;
+    const url = inviteLink(email);
     const text = `${tx("shareText")} ${email}`;
     if (navigator.share) {
       try { await navigator.share({ text, url }); return; }
@@ -646,6 +678,8 @@ const Access = (function () {
       else if (a === "ac-approve") { el.disabled = true; await approve(el.dataset.id); }
       else if (a === "ac-reject") { if (confirm(tx("sureReject"))) await reject(el.dataset.id); }
       else if (a === "ac-ae-add") { el.disabled = true; try { await addAllowed(); } finally { el.disabled = false; } }
+      else if (a === "ac-ae-qr") showQr(el.dataset.id);
+      else if (a === "ac-open-login") openLogin();
       else if (a === "ac-ae-share") await shareInvite(el.dataset.id);
       else if (a === "ac-ae-remove") { if (confirm(tx("sureRemove"))) await removeAllowed(el.dataset.id); }
       else if (a === "ac-ae-sync") { el.disabled = true; try { await syncNow(); } finally { el.disabled = false; } }
@@ -665,5 +699,5 @@ const Access = (function () {
     }
   });
 
-  return { count: () => reqs.length, takeJoin, autoRequest, openLogin, watch, clear, requests, allowedEmails: allowedEmailsSection, security, refresh, t: tx };
+  return { count: () => reqs.length, takeJoin, autoRequest, openLogin, openInvite, watch, clear, requests, allowedEmails: allowedEmailsSection, security, refresh, t: tx };
 })();
