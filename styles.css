@@ -1578,8 +1578,10 @@ body .hint-text.tip.tip-out, body.has-bg #main-content .hint-text.tip.tip-out { 
 .mt-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; }
 .mt-card .row-buttons { margin-top: 10px; }
 .mt-card a.btn, .stack > a.btn { text-decoration: none; text-align: center; }
-.subtab-switch { overflow-x: auto; }
-.subtab-switch .switch-btn { flex: 1 0 auto; }
+/* вкладки отдела: одинаковые кнопки с тонким контуром, по 3 в ряд, неполный ряд по центру */
+.subtab-switch { overflow: visible; flex-wrap: wrap; justify-content: center; gap: 8px; background: none; border: 0; padding: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.subtab-switch .switch-btn { flex: 0 0 calc((100% - 16px) / 3); box-sizing: border-box; min-height: 46px; padding: 6px 4px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 13px; line-height: 1.15; overflow-wrap: anywhere; border: 1px solid rgba(90, 100, 150, .35); border: 1px solid color-mix(in srgb, var(--ink-muted) 40%, transparent); background: var(--glass); }
+.subtab-switch .switch-btn.active { background: var(--primary); color: #fff; border-color: transparent; }
 
 /* ---------- календарь: простая сетка с чёткими линиями ---------- */
 .cal-month .cal-grid:not(.cal-names) { gap: 0; padding: 0; border-top: 1px solid rgba(60, 64, 88, 0.38); border-left: 1px solid rgba(60, 64, 88, 0.38); border-radius: 0; }

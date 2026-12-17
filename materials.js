@@ -68,7 +68,6 @@ const Materials = (function () {
     return `
       <div class="stack">
         ${manage ? `<button class="btn btn-primary btn-full" data-mt="add" data-dept="${esc(deptId)}">＋ ${tx("add")}</button>` : ""}
-        <a class="btn btn-ghost btn-full" href="${STUDIO}" target="_blank" rel="noopener">📚 ${tx("studio")}</a>
         ${names.length ? names.map((n) => (n ? `<h3 class="section-subtitle">${esc(n)}</h3>` : "") + groups[n].map(card).join("")).join("") : `<p class="empty-note">${tx("empty")}</p>`}
       </div>`;
   }
