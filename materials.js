@@ -51,16 +51,19 @@ const Materials = (function () {
     const manage = Dept.canManage(deptId);
     const groups = {};
     all().filter((m) => m.dept === deptId).forEach((m) => (groups[m.section || ""] = groups[m.section || ""] || []).push(m));
-    const card = (m) => `
-      <details class="card mt-card">
-        <summary><span class="mt-title">${esc(m.title)}</span><span class="mt-date">${new Date(m.ts).toLocaleDateString(lang() === "ua" ? "uk-UA" : "ru-RU", { day: "numeric", month: "short" })}${m.audience === "all" ? " · " + tx("all") : ""}</span></summary>
-        ${m.text ? `<p class="mt-text">${esc(m.text)}</p>` : ""}
-        <div class="row-buttons">
-          ${/^https:\/\//i.test(m.link) ? `<a class="btn btn-primary btn-sm" href="${esc(m.link)}" target="_blank" rel="noopener">${tx("open")}</a>` : ""}
-          ${manage ? `<button class="btn btn-ghost btn-sm" data-mt="edit" data-id="${esc(m.id)}">${tx("edit")}</button>
-          <button class="btn btn-ghost btn-sm" data-mt="del" data-id="${esc(m.id)}">${tx("del")}</button>` : ""}
-        </div>
-      </details>`;
+    const isLink = (m) => /^https:\/\//i.test(m.link);
+    const card = (m) => {
+      const head = `<span class="mt-title">${esc(m.title)}</span><span class="mt-date">${new Date(m.ts).toLocaleDateString(lang() === "ua" ? "uk-UA" : "ru-RU", { day: "numeric", month: "short" })}${m.audience === "all" ? " · " + tx("all") : ""}</span>`;
+      // только ссылка, без текста — сразу открываем её; есть текст — открываем окно с материалом
+      const main = isLink(m) && !m.text
+        ? `<a class="mt-main" href="${esc(m.link)}" target="_blank" rel="noopener">${head}</a>`
+        : `<button type="button" class="mt-main" data-mt="view" data-id="${esc(m.id)}">${head}</button>`;
+      return `
+      <div class="card mt-card">
+        ${main}
+        ${manage ? `<button type="button" class="btn btn-ghost btn-sm mt-edit" data-mt="edit" data-id="${esc(m.id)}" aria-label="${tx("edit")}">✎</button>` : ""}
+      </div>`;
+    };
     const names = Object.keys(groups).sort();
     return `
       <div class="stack">
@@ -68,6 +71,15 @@ const Materials = (function () {
         <a class="btn btn-ghost btn-full" href="${STUDIO}" target="_blank" rel="noopener">📚 ${tx("studio")}</a>
         ${names.length ? names.map((n) => (n ? `<h3 class="section-subtitle">${esc(n)}</h3>` : "") + groups[n].map(card).join("")).join("") : `<p class="empty-note">${tx("empty")}</p>`}
       </div>`;
+  }
+
+  function view(item) {
+    openModal(`
+      <h2 class="modal-title">${esc(item.title)}</h2>
+      <div class="form-stack">
+        ${item.text ? `<p class="mt-text">${esc(item.text)}</p>` : ""}
+        ${/^https:\/\//i.test(item.link) ? `<a class="btn btn-primary btn-full" href="${esc(item.link)}" target="_blank" rel="noopener">${tx("open")}</a>` : ""}
+      </div>`);
   }
 
   function form(deptId, item) {
@@ -82,11 +94,13 @@ const Materials = (function () {
         <datalist id="mt-sections">${sections.map((s) => `<option value="${esc(s)}">`).join("")}</datalist>
         <textarea class="input" id="mt-text" rows="5" maxlength="10000" placeholder="${tx("text")}">${esc(m.text)}</textarea>
         <input class="input" id="mt-link" type="url" placeholder="${tx("link")}" value="${esc(m.link)}">
+        ${Drive.block(deptId)}
         <label>${tx("who")}<select class="input" id="mt-audience">
           <option value="team">${tx("team")}</option>
           <option value="all"${m.audience === "all" ? " selected" : ""}>${tx("all")}</option>
         </select></label>
         <button class="btn btn-primary btn-full" data-mt="save">${tx("save")}</button>
+        ${item ? `<button class="btn btn-ghost btn-full" data-mt="del" data-id="${esc(item.id)}">${tx("del")}</button>` : ""}
       </div>`);
   }
 
@@ -112,10 +126,11 @@ const Materials = (function () {
     if (!b) return;
     const item = all().find((x) => x.id === b.dataset.id);
     if (b.dataset.mt === "add") form(b.dataset.dept);
+    else if (b.dataset.mt === "view" && item) view(item);
     else if (b.dataset.mt === "edit" && item) form(item.dept, item);
     else if (b.dataset.mt === "save") await save(b);
     else if (b.dataset.mt === "del" && item && confirm(tx("delAsk"))) {
-      try { await col().doc(item.id).delete(); } catch (e) { console.warn(e); toast(tx("fail")); }
+      try { await col().doc(item.id).delete(); closeModal(); } catch (e) { console.warn(e); toast(tx("fail")); }
     }
   });
 
