@@ -1578,3 +1578,8 @@ body .hint-text.tip.tip-out, body.has-bg #main-content .hint-text.tip.tip-out { 
 .mt-card a.btn, .stack > a.btn { text-decoration: none; text-align: center; }
 .subtab-switch { overflow-x: auto; }
 .subtab-switch .switch-btn { flex: 1 0 auto; }
+
+/* ---------- календарь: простая сетка с чёткими линиями ---------- */
+.cal-month .cal-grid:not(.cal-names) { gap: 0; padding: 0; border-top: 1px solid rgba(60, 64, 88, 0.38); border-left: 1px solid rgba(60, 64, 88, 0.38); border-radius: 0; }
+.cal-month .cal-cell, .cal-month .cal-cell.cal-empty { border-radius: 0; border: 0; border-right: 1px solid rgba(60, 64, 88, 0.38); border-bottom: 1px solid rgba(60, 64, 88, 0.38); }
+.cal-month .cal-cell.cal-empty { min-height: 72px; }
