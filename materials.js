@@ -7,11 +7,13 @@
 const Materials = (function () {
   const STUDIO = "https://biblschool.netlify.app/";
   const L = {
-    ru: { tab: "Материалы", add: "Добавить материал", edit: "Изменить", title: "Название", section: "Раздел (например: уроки, для учителей)", text: "План проведения", link: "Ссылка (https://…)", who: "Кто увидит", team: "Команда отдела", all: "Вся община", save: "Сохранить", del: "Удалить", delAsk: "Удалить материал?", open: "Открыть", studio: "Открыть Біблійну студію", empty: "Материалов пока нет.", needTitle: "Напишите название", badLink: "Ссылка должна начинаться с https://", long: "Ссылка слишком длинная", fail: "Не удалось. Проверьте права или связь." },
-    ua: { tab: "Матеріали", add: "Додати матеріал", edit: "Змінити", title: "Назва", section: "Розділ (наприклад: уроки, для вчителів)", text: "План проведення", link: "Посилання (https://…)", who: "Хто побачить", team: "Команда відділу", all: "Уся громада", save: "Зберегти", del: "Видалити", delAsk: "Видалити матеріал?", open: "Відкрити", studio: "Відкрити Біблійну студію", empty: "Матеріалів поки немає.", needTitle: "Напишіть назву", badLink: "Посилання має починатися з https://", long: "Посилання задовге", fail: "Не вдалося. Перевірте права або зв'язок." },
+    ru: { tab: "Материалы", add: "Добавить материал", edit: "Изменить", title: "Название", section: "Раздел (например: уроки, для учителей)", text: "План проведения", link: "Ссылка (https://…)", who: "Кто увидит", team: "Команда отдела", all: "Вся община", save: "Сохранить", del: "Удалить", delAsk: "Удалить материал?", open: "Открыть", inDrive: "Не открывается? Открыть в Google Диске", studio: "Открыть Біблійну студію", empty: "Материалов пока нет.", needTitle: "Напишите название", badLink: "Ссылка должна начинаться с https://", long: "Ссылка слишком длинная", fail: "Не удалось. Проверьте права или связь." },
+    ua: { tab: "Матеріали", add: "Додати матеріал", edit: "Змінити", title: "Назва", section: "Розділ (наприклад: уроки, для вчителів)", text: "План проведення", link: "Посилання (https://…)", who: "Хто побачить", team: "Команда відділу", all: "Уся громада", save: "Зберегти", del: "Видалити", delAsk: "Видалити матеріал?", open: "Відкрити", inDrive: "Не відкривається? Відкрити в Google Диску", studio: "Відкрити Біблійну студію", empty: "Матеріалів поки немає.", needTitle: "Напишіть назву", badLink: "Посилання має починатися з https://", long: "Посилання задовге", fail: "Не вдалося. Перевірте права або зв'язок." },
   };
   const tx = (k) => L[lang()][k];
   const esc = (s) => escapeHtml(String(s == null ? "" : s));
+  // файл с Google Диска показываем внутри приложения: ссылка из приложения Диск на Android спрашивает аккаунт
+  const driveId = (u) => { const x = /^https:\/\/drive\.google\.com\/file\/d\/([\w-]+)/.exec(u || ""); return x ? x[1] : ""; };
   const MAX_LINK = 300000; // ссылка из студии может быть очень длинной
 
   let subKey = "", unsubs = [], parts = [], editing = null;
@@ -55,7 +57,7 @@ const Materials = (function () {
     const card = (m) => {
       const head = `<span class="mt-title">${esc(m.title)}</span><span class="mt-date">${new Date(m.ts).toLocaleDateString(lang() === "ua" ? "uk-UA" : "ru-RU", { day: "numeric", month: "short" })}${m.audience === "all" ? " · " + tx("all") : ""}</span>`;
       // только ссылка, без текста — сразу открываем её; есть текст — открываем окно с материалом
-      const main = isLink(m) && !m.text
+      const main = isLink(m) && !m.text && !driveId(m.link)
         ? `<a class="mt-main" href="${esc(m.link)}" target="_blank" rel="noopener">${head}</a>`
         : `<button type="button" class="mt-main" data-mt="view" data-id="${esc(m.id)}">${head}</button>`;
       return `
@@ -73,11 +75,15 @@ const Materials = (function () {
   }
 
   function view(item) {
+    const id = driveId(item.link);
+    const frame = id ? `<iframe class="mt-frame" src="https://drive.google.com/file/d/${esc(id)}/preview" allow="autoplay; fullscreen" loading="lazy"></iframe>
+        <p class="hint-text mt-fallback"><a href="${esc(item.link)}" target="_blank" rel="noopener">${tx("inDrive")}</a></p>` : "";
     openModal(`
       <h2 class="modal-title">${esc(item.title)}</h2>
       <div class="form-stack">
         ${item.text ? `<p class="mt-text">${esc(item.text)}</p>` : ""}
-        ${/^https:\/\//i.test(item.link) ? `<a class="btn btn-primary btn-full" href="${esc(item.link)}" target="_blank" rel="noopener">${tx("open")}</a>` : ""}
+        ${frame}
+        ${!id && /^https:\/\//i.test(item.link) ? `<a class="btn btn-primary btn-full" href="${esc(item.link)}" target="_blank" rel="noopener">${tx("open")}</a>` : ""}
       </div>`);
   }
 
