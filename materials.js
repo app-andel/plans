@@ -7,20 +7,31 @@
 const Materials = (function () {
   const STUDIO = "https://biblschool.netlify.app/";
   const L = {
-    ru: { tab: "Материалы", add: "Добавить материал", edit: "Изменить", title: "Название", section: "Раздел (например: уроки, для учителей)", text: "План проведения", link: "Ссылка (https://…)", who: "Кто увидит", team: "Команда отдела", all: "Вся община", save: "Сохранить", del: "Удалить", delAsk: "Удалить материал?", open: "Открыть", inDrive: "Не открывается? Открыть в Google Диске", studio: "Открыть Біблійну студію", empty: "Материалов пока нет.", needTitle: "Напишите название", badLink: "Ссылка должна начинаться с https://", long: "Ссылка слишком длинная", fail: "Не удалось. Проверьте права или связь." },
-    ua: { tab: "Матеріали", add: "Додати матеріал", edit: "Змінити", title: "Назва", section: "Розділ (наприклад: уроки, для вчителів)", text: "План проведення", link: "Посилання (https://…)", who: "Хто побачить", team: "Команда відділу", all: "Уся громада", save: "Зберегти", del: "Видалити", delAsk: "Видалити матеріал?", open: "Відкрити", inDrive: "Не відкривається? Відкрити в Google Диску", studio: "Відкрити Біблійну студію", empty: "Матеріалів поки немає.", needTitle: "Напишіть назву", badLink: "Посилання має починатися з https://", long: "Посилання задовге", fail: "Не вдалося. Перевірте права або зв'язок." },
+    ru: { tab: "Материалы", add: "Добавить материал", edit: "Изменить", title: "Название", section: "Раздел (например: уроки, для учителей)", text: "План проведения", link: "Ссылка (https://…)", who: "Кто увидит", team: "Команда отдела", all: "Вся община", save: "Сохранить", del: "Удалить", delAsk: "Удалить материал?", open: "Открыть", inDrive: "Не открывается? Открыть в Google Диске", v_simple: "Простой", v_word: "Word (с оформлением)", v_google: "Google", studio: "Открыть Біблійну студію", empty: "Материалов пока нет.", needTitle: "Напишите название", badLink: "Ссылка должна начинаться с https://", long: "Ссылка слишком длинная", fail: "Не удалось. Проверьте права или связь." },
+    ua: { tab: "Матеріали", add: "Додати матеріал", edit: "Змінити", title: "Назва", section: "Розділ (наприклад: уроки, для вчителів)", text: "План проведення", link: "Посилання (https://…)", who: "Хто побачить", team: "Команда відділу", all: "Уся громада", save: "Зберегти", del: "Видалити", delAsk: "Видалити матеріал?", open: "Відкрити", inDrive: "Не відкривається? Відкрити в Google Диску", v_simple: "Простий", v_word: "Word (з оформленням)", v_google: "Google", studio: "Відкрити Біблійну студію", empty: "Матеріалів поки немає.", needTitle: "Напишіть назву", badLink: "Посилання має починатися з https://", long: "Посилання задовге", fail: "Не вдалося. Перевірте права або зв'язок." },
   };
   const tx = (k) => L[lang()][k];
   const esc = (s) => escapeHtml(String(s == null ? "" : s));
   // файл с Google Диска/Документов показываем внутри приложения: ссылка из приложения Диск на Android спрашивает аккаунт
-  function embedUrl(u) {
-    u = u || "";
-    let x = /^https:\/\/drive\.google\.com\/file\/(?:u\/\d+\/)?d\/([\w-]+)/.exec(u) || /^https:\/\/drive\.google\.com\/(?:open|uc)\?(?:[^#]*&)?id=([\w-]+)/.exec(u);
-    // через публичный просмотрщик: он скачивает файл анонимно и не зависит от того, в каких аккаунтах Google вошёл телефон
-    if (x) return "https://docs.google.com/viewer?embedded=true&url=" + encodeURIComponent("https://drive.google.com/uc?export=download&id=" + x[1]);
-    x = /^https:\/\/docs\.google\.com\/(document|spreadsheets|presentation)\/(?:u\/\d+\/)?d\/([\w-]+)/.exec(u);
-    return x ? `https://docs.google.com/${x[1]}/d/${x[2]}/preview` : "";
+  const fileId = (u) => {
+    const x = /^https:\/\/drive\.google\.com\/file\/(?:u\/\d+\/)?d\/([\w-]+)/.exec(u || "") || /^https:\/\/drive\.google\.com\/(?:open|uc)\?(?:[^#]*&)?id=([\w-]+)/.exec(u || "");
+    return x ? x[1] : "";
+  };
+  // варианты просмотра файла внутри приложения (сохраняют оформление по-разному)
+  function viewers(u) {
+    const id = fileId(u);
+    if (id) {
+      const dl = "https://drive.google.com/uc?export=download&id=" + id;
+      return [
+        { k: "simple", src: "https://docs.google.com/viewer?embedded=true&url=" + encodeURIComponent(dl) },
+        { k: "word", src: "https://view.officeapps.live.com/op/embed.aspx?src=" + encodeURIComponent(dl) },
+        { k: "google", src: "https://drive.google.com/file/d/" + id + "/preview" },
+      ];
+    }
+    const x = /^https:\/\/docs\.google\.com\/(document|spreadsheets|presentation)\/(?:u\/\d+\/)?d\/([\w-]+)/.exec(u || "");
+    return x ? [{ k: "google", src: `https://docs.google.com/${x[1]}/d/${x[2]}/preview` }] : [];
   }
+  const embedUrl = (u) => (viewers(u)[0] || {}).src || "";
   const MAX_LINK = 300000; // ссылка из студии может быть очень длинной
 
   let subKey = "", unsubs = [], parts = [], editing = null;
@@ -82,8 +93,10 @@ const Materials = (function () {
   }
 
   function view(item) {
-    const src = embedUrl(item.link);
+    const vs = viewers(item.link);
+    const src = vs.length ? vs[0].src : "";
     const frame = src ? `<iframe class="mt-frame" src="${esc(src)}" allow="autoplay; fullscreen" loading="lazy"></iframe>
+        ${vs.length > 1 ? `<div class="mt-modes">${vs.map((v, n) => `<button type="button" class="mt-mode ${n ? "" : "on"}" data-mt="vw" data-src="${esc(v.src)}">${tx("v_" + v.k)}</button>`).join("")}</div>` : ""}
         <p class="hint-text mt-fallback"><a href="${esc(item.link)}" target="_blank" rel="noopener">${tx("inDrive")}</a></p>` : "";
     openModal(`
       <h2 class="modal-title">${esc(item.title)}</h2>
@@ -141,6 +154,11 @@ const Materials = (function () {
     const item = all().find((x) => x.id === b.dataset.id);
     if (b.dataset.mt === "add") form(b.dataset.dept);
     else if (b.dataset.mt === "view" && item) view(item);
+    else if (b.dataset.mt === "vw") {
+      const fr = document.querySelector(".mt-frame");
+      if (fr) fr.src = b.dataset.src;
+      document.querySelectorAll(".mt-mode").forEach((x) => x.classList.toggle("on", x === b));
+    }
     else if (b.dataset.mt === "edit" && item) form(item.dept, item);
     else if (b.dataset.mt === "save") await save(b);
     else if (b.dataset.mt === "del" && item && confirm(tx("delAsk"))) {

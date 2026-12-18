@@ -1599,3 +1599,11 @@ body .hint-text.tip.tip-out, body.has-bg #main-content .hint-text.tip.tip-out { 
 .mt-full .form-stack { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
 .mt-full .mt-frame { flex: 1; height: auto; min-height: 240px; }
 .mt-full .mt-fallback { flex-shrink: 0; }
+
+/* вкладка-ссылка в переключателе календаря (Приміщення) */
+a.switch-btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+
+/* переключатель вида просмотра файла */
+.mt-modes { flex-shrink: 0; display: flex; gap: 6px; justify-content: center; }
+.mt-mode { flex: 1; min-height: 34px; padding: 4px 6px; font: inherit; font-size: 12px; line-height: 1.1; border-radius: 10px; cursor: pointer; background: var(--glass); color: inherit; border: 1px solid rgba(90, 100, 150, .35); }
+.mt-mode.on { background: var(--primary); color: #fff; border-color: transparent; }

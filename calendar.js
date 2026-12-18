@@ -75,7 +75,7 @@ const Cal = (function () {
 
   function toolbar() {
     const b = (v, text) => `<button class="switch-btn ${S.view === v ? "active" : ""}" data-action="cal-view" data-view="${v}">${text}</button>`;
-    return `<div class="calendar-switch">${b("month", tx("month"))}${b("list", tx("list"))}${canRooms() ? b("rooms", "🏛 " + tx("rooms")) : ""}</div>`;
+    return `<div class="calendar-switch">${b("month", tx("month"))}${b("list", tx("list"))}${canRooms() ? `<a class="switch-btn" href="${roomsUrl()}" target="_blank" rel="noopener noreferrer">🏛 ${tx("rooms")}</a>` : ""}</div>`;
   }
 
   /* ---- расписание: даты слева, цветные карточки справа (как «Расписание» в Google Календаре) ---- */
@@ -200,21 +200,8 @@ const Cal = (function () {
       : `<p class="empty-note">${tx("pick")}</p>`}`;
   }
 
-  /* ---- помещения ---- */
-  function roomsView() {
-    if (!canRooms()) return "";
-    return `
-      <div class="card">
-        <h3 class="section-title">${tx("roomsTitle")}</h3>
-        <h3 class="section-subtitle">🏛 ${ROOMS_NAME}</h3>
-        <p class="hint-text">${tx("roomsHint")}</p>
-        <a class="btn btn-primary btn-full" href="${roomsUrl()}" target="_blank" rel="noopener noreferrer">${tx("roomsOpen")} ↗</a>
-      </div>`;
-  }
-
   function render() {
-    if (S.view === "rooms" && !canRooms()) S.view = "month";
-    return toolbar() + (S.view === "rooms" ? roomsView() : S.view === "list" ? listView() : monthView());
+    return toolbar() + (S.view === "list" ? listView() : monthView());
   }
 
   function shift(delta) {
