@@ -340,10 +340,12 @@ const Cloud = (function () {
     const o = all[lang()] || {};   // своё название для текущего языка
     const own = Dept.info(d.id);   // то, что изменил руководитель отдела
     const mine = (f) => own[f + "_" + lang()] || own[f + "_ru"] || own[f + "_ua"];
+    const name = mine("name") || clean(o.name) || clean(all.name) || loc(d, "name");
+    const icon = own.icon || clean(o.icon) || clean(all.icon) || d.icon;
     return Object.assign({}, d, {
-      name: mine("name") || clean(o.name) || clean(all.name) || loc(d, "name"),
+      name,
       description: mine("description") || clean(o.description) || clean(all.description) || loc(d, "description"),
-      icon: own.icon || clean(o.icon) || clean(all.icon) || d.icon,
+      icon: window.UiIcons ? window.UiIcons.pick(icon, name) : (icon || "⭐"),
     });
   }
 

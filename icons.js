@@ -52,7 +52,17 @@
     warning: p("M12 4 21 19.500H3L12 4ZM12 10v4M12 17h.01"),
     wave: p("M8 13V6.500a1.500 1.500 0 0 1 3 0V11V4.500a1.500 1.500 0 0 1 3 0V11V6a1.500 1.500 0 0 1 3 0v8c0 4-2.500 6.500-6 6.500-3 0-4.500-2-7-6.500-.8-1.600 1.200-2.600 2.500-1L8 14"),
     chat: p("M4 5h16v11H10l-5 4v-4H4V5Z"),
-    drag: p("M5 8h14M5 12h14M5 16h14")
+    drag: p("M5 8h14M5 12h14M5 16h14"),
+    cross: p("M12 3.500v17M7 9h10"),
+    mic: r(9, 3.500, 6, 11, 3) + p("M6 11.500a6 6 0 0 0 12 0M12 17.500v3M9 20.500h6"),
+    smile: c(12, 12, 8.500) + p("M8.500 14c.9 1.400 2 2 3.500 2s2.600-.6 3.500-2") + c(9, 10, .6) + c(15, 10, .6),
+    globe: c(12, 12, 8.500) + p("M3.500 12h17M12 3.500c2.500 2.500 3.500 5.500 3.500 8.500s-1 6-3.500 8.500c-2.500-2.500-3.500-5.500-3.500-8.500s1-6 3.500-8.500Z"),
+    cap: p("M2.500 9 12 4.500 21.500 9 12 13.500 2.500 9ZM6.500 11.500V16c0 1.500 2.500 3 5.500 3s5.500-1.500 5.500-3v-4.500M21.500 9v5"),
+    food: p("M5 4v7a2 2 0 0 0 2 2v7.500M9 4v7a2 2 0 0 1-2 2M7 4v4M17 4c-2 1.500-3 4-3 7h3v9.500"),
+    ball: c(12, 12, 8.500) + p("M3.500 12h17M12 3.500v17M6 6c3 3 3 9 0 12M18 6c-3 3-3 9 0 12"),
+    laptop: r(4.500, 5, 15, 11, 2) + p("M2.500 19.500h19"),
+    bell: p("M6 16v-5a6 6 0 0 1 12 0v5l1.500 2h-15L6 16ZM10 20.500a2 2 0 0 0 4 0"),
+    shield: p("M12 3.500 5 6v6c0 4.500 3 7.500 7 9 4-1.500 7-4.500 7-9V6l-7-2.500Z")
   };
   var M = {
     "＋": "plus", "‹": "left", "›": "right", "▲": "up", "▼": "down", "▴": "up", "▾": "down",
@@ -63,12 +73,39 @@
     "📷": "camera", "🖼": "image", "🎥": "video", "🎼": "music", "🎸": "music", "📧": "mail", "📣": "megaphone",
     "➤": "send", "📋": "copy", "🔁": "repeat", "↺": "reset", "🏛": "building", "⛪": "church", "🏠": "home",
     "🚗": "car", "🚙": "car", "🎨": "palette", "⭐": "star", "★": "star", "📚": "book", "🔥": "flame",
-    "🤝": "hands", "💬": "chat", "💰": "coin", "⚠": "warning", "👋": "wave", "👨‍👩‍👧": "users"
+    "🤝": "hands", "💬": "chat", "💰": "coin", "⚠": "warning", "👋": "wave", "👨‍👩‍👧": "users",
+    "✝": "cross", "✟": "cross", "🕊": "pray", "🎤": "mic", "🎧": "mic", "🎹": "music", "🥁": "music", "🎵": "music", "🎶": "music",
+    "🧒": "smile", "👶": "smile", "😊": "smile", "🙂": "smile", "🌍": "globe", "🌎": "globe", "🌏": "globe", "🌐": "globe",
+    "🎓": "cap", "🍽": "food", "🍞": "food", "☕": "food", "⚽": "ball", "🏀": "ball", "💻": "laptop", "🖥": "laptop",
+    "🔔": "bell", "🛡": "shield", "🛠": "gear", "🔧": "gear", "📖": "book", "📕": "book", "📘": "book", "🎬": "video", "📹": "video",
+    "🧑‍🤝‍🧑": "users", "👪": "users", "👫": "users", "💒": "church", "🏘": "home", "🌟": "star", "✨": "star", "📢": "megaphone", "📰": "copy", "📝": "edit"
   };
+
+  /* иконки отделов: если значок не из набора, подбираем по названию, иначе звезда */
+  var NAMES = [
+    [/молит|prayer/i, "🙏"], [/дит|діт|дет[сиь]|kids|child|неділ|воскрес|sunday/i, "🧒"], [/молод|підлітк|подрост|youth|teen/i, "🔥"],
+    [/музик|музык|прослав|спів|пені|вокал|хор|оркестр|worship|music/i, "🎼"], [/відео|видео|медіа|медиа|фото|трансляц|стрім|стрим|онлайн|media|video/i, "🎥"],
+    [/звук|техн|tech|\bit\b|сайт|програм|програм/i, "💻"], [/літер|литер|книг|бібл|библ|газет|вивч|изуч|школ|навчан|обуч|school/i, "📚"],
+    [/фінанс|финанс|бюджет|казн|пожертв|десят|finance/i, "💰"], [/сім|сем[ьеи]|family|подружж|супруж|жін|жен|чолов|муж/i, "👥"],
+    [/дияк|диак|гостин|гостепр|прийом|прием|привіт|welcome|служін|служен|допом|помощ|милосерд|deacon/i, "🤝"],
+    [/місі|мисси|еванг|благовіст|благовест|mission/i, "🌍"], [/порядк|охор|охран|безпек|безопас|security/i, "🛡"],
+    [/спорт|футбол|sport/i, "⚽"], [/кухн|їжа|еда|обід|обед|трапез|кафе|food/i, "🍽"],
+    [/прибир|убор|господар|хозяй|ремонт|будів|строй|майстер/i, "🛠"], [/церкв|church|храм|богослуж/i, "⛪"],
+    [/оголош|объявл|новин|новост|інформ|информ|прес|комунік|коммуник/i, "📣"], [/хрещ|креще|причас|вечеря|таїнств|таинств/i, "✝"],
+    [/благодійн|благотвор|charity|милост/i, "💛"], [/дім|дом(?!ашн)|домаш|group|груп/i, "🏠"]
+  ];
+  function known(s) { s = String(s || "").replace(/\uFE0F/g, "").trim(); return !!M[s]; }
+  function pick(icon, name) {
+    var own = String(icon || "").replace(/\uFE0F/g, "").trim();
+    if (known(own) && own !== "⭐") return String(icon).trim();   // ⭐ — значок «по умолчанию», подбираем по названию
+    for (var i = 0; i < NAMES.length; i++) if (NAMES[i][0].test(String(name || ""))) return NAMES[i][1];
+    return "⭐";
+  }
+  window.UiIcons = { known: known, pick: pick };
   var keys = Object.keys(M).sort(function (a, b) { return b.length - a.length; });
   var RX = new RegExp("(" + keys.join("|") + ")\\uFE0F?", "g");
   /* где заменять */
-  var UI = 'button,a.btn,label,h2,h3,small,#toast,#demo-bar-root,.checkbox-row,[class*="title"],[class*="meta"],' +
+  var UI = 'button,a.btn,a.switch-btn,label,h2,h3,small,#toast,#demo-bar-root,.checkbox-row,[class*="title"],[class*="meta"],' +
     '[class*="count"],[class*="time"],[class*="icon"],[class*="chip"],[class*="chev"],[class*="plus"],' +
     '[class^="hc-"],[class^="du-"],[class^="rs-"],[class^="th-"]';
   var SKIP = "script,style,textarea,input,select,option,svg,.th-msg > :not(.th-msg-meta)";
