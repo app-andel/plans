@@ -124,12 +124,13 @@ const HomeCards = (function () {
   // дата показу: для щотижневих — найближче повторення
   function shownDate(c, now) {
     if (!c.date) return { date: "", past: false };
-    const at = (ds) => new Date(ds + "T" + (c.time || "23:59"));
-    if (!c.weekly) return { date: c.date, past: at(c.date) < now };
+    // картка «минула» лише з наступного дня після події (а не одразу після часу початку)
+    const today = iso(now);
+    if (!c.weekly) return { date: c.date, past: c.date < today };
     const d = new Date(c.date + "T00:00:00");
     if (isNaN(d.getTime())) return { date: c.date, past: false };
     let guard = 0;
-    while (at(iso(d)) < now && guard++ < 1500) d.setDate(d.getDate() + 7);
+    while (iso(d) < today && guard++ < 1500) d.setDate(d.getDate() + 7);
     return { date: iso(d), past: false };
   }
 

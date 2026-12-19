@@ -72,12 +72,11 @@ const Repeat = (function () {
 
   const localIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-  // ближайшая дата; сегодняшняя остаётся ещё 2 часа после начала
+  // ближайшая дата; сегодняшняя остаётся весь день и сменяется следующей только на следующий день
   function current(e, now = new Date()) {
     if (!isRepeating(e)) return e.date;
-    const limit = new Date(now.getTime() - 2 * 36e5);
-    const found = dates(e, localIso(limit), 2)
-      .find((d) => new Date(`${d}T${e.time || "23:59"}`) >= limit);
+    const today = localIso(now);
+    const found = dates(e, today, 2).find((d) => d >= today);
     if (found) return found;
     // серия закончилась — показываем последнюю дату
     const past = e.until ? dates(e, e.date, 1900).filter((d) => d <= e.until) : [];
