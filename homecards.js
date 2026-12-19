@@ -333,13 +333,13 @@ const HomeCards = (function () {
             ${hasMore(c) ? `<p class="hc-more"${planned ? ` data-hc="open" data-id="${escapeHtml(c.id)}"` : ""}>${tx("more")}</p>` : ""}
             ${c._later ? `<p class="hero-next-meta">⏳ ${tx("appears")} ${formatDateParts(c._later).day} ${formatDateParts(c._later).month}</p>` : ""}
           </div>
-        </div>
-        ${x ? EventPlan.block(x) : ""}
-        ${canManage() ? `<div class="hc-ctrl">
+          ${canManage() ? `<div class="hc-ctrl">
           <button class="hc-btn" data-hc="up" data-id="${escapeHtml(c.id)}" aria-label="${tx("up")}"${i === 0 ? " disabled" : ""}>▲</button>
           <button class="hc-btn" data-hc="edit" data-id="${escapeHtml(c.id)}" aria-label="${tx("edit")}">✎</button>
           <button class="hc-btn" data-hc="down" data-id="${escapeHtml(c.id)}" aria-label="${tx("down")}"${i === n - 1 ? " disabled" : ""}>▼</button>
         </div>` : ""}
+        </div>
+        ${x ? EventPlan.block(x) : ""}
       </section>`;
   }
 

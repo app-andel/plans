@@ -1446,7 +1446,6 @@ button.pl-item:active { background: rgba(0,0,0,.04); }
 }
 .hero-card > .ep-toggle:active { background: rgba(255, 255, 255, .20); }
 /* у администратора кнопки ▲ ✎ ▼ не заезжают на полоску */
-.hc-card.hc-admin:has(> .ep-toggle) .hc-ctrl { bottom: 42px; }
 .ep-body { flex-basis: 100%; width: 100%; box-sizing: border-box; display: grid; grid-template-rows: 0fr; transition: grid-template-rows .36s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .36s; visibility: hidden; cursor: auto; text-align: left; }
 .ep-body.is-open { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .36s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
 .ep-sheet { min-height: 0; overflow: hidden; }
@@ -1607,3 +1606,6 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 .mt-modes { flex-shrink: 0; display: flex; gap: 6px; justify-content: center; }
 .mt-mode { flex: 1; min-height: 34px; padding: 4px 6px; font: inherit; font-size: 12px; line-height: 1.1; border-radius: 10px; cursor: pointer; background: var(--glass); color: inherit; border: 1px solid rgba(90, 100, 150, .35); }
 .mt-mode.on { background: var(--primary); color: #fff; border-color: transparent; }
+
+/* кнопки ▲ ✎ ▼ живут в шапке карточки и не уезжают при раскрытии плана */
+.hc-card .hero-next { position: relative; }
