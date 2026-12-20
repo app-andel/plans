@@ -1622,3 +1622,7 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 .dp-crop-wrap { display: flex; justify-content: center; margin: 8px 0; }
 #dp-crop-cv { width: 240px; height: 240px; touch-action: none; border-radius: 14px; background: #222; cursor: grab; }
 #dp-crop input[type="range"] { width: 100%; margin: 6px 0 10px; }
+
+/* объявления: кнопка «добавить» под списком и архив */
+.ann-add { margin-top: 12px; }
+.panel-ann .ann-reset { margin-right: 8px; }

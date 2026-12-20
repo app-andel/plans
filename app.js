@@ -585,6 +585,37 @@ function openAnnDate(key) {
       <button class="btn btn-ghost btn-full" data-action="ann-until-clear" data-key="${escapeHtml(key)}">${ua ? "Без дати" : "Без даты"}</button>
     </div>`);
 }
+// прошедшие объявления (после даты «актуально до»): с главной уходят у всех, руководители видят их в архиве
+function annCanWrite() {
+  try { return typeof Admin !== "undefined" && !!Admin.canEdit(); } catch (e) { return false; }
+}
+function annArchiveList() {
+  return Data.get().announcements
+    .filter((a) => (a.visibility === "public" || hasAtLeast("member")) && annExpired(a))
+    .sort((x, y) => (annUntilOf(y) || "").localeCompare(annUntilOf(x) || ""));
+}
+function openAnnArchive() {
+  if (!canOrderAnnouncements()) return;
+  const ua = lang() === "ua";
+  const canWrite = annCanWrite();
+  const list = annArchiveList();
+  openModal(`
+    <h2 class="modal-title">${ua ? "Архів оголошень" : "Архив объявлений"}</h2>
+    <p class="modal-sub">${ua ? "Оголошення, у яких минула дата «Актуально до». Усім іншим вони вже не показуються." : "Объявления, у которых прошла дата «Актуально до». Остальным они уже не показываются."}</p>
+    <div class="form-stack">
+      ${list.length ? list.map((a) => `
+        <div class="card">
+          <p class="task-title">${escapeHtml(loc(a, "title"))}</p>
+          ${loc(a, "text") ? `<p class="task-sub">${escapeHtml(loc(a, "text"))}</p>` : ""}
+          <p class="ann-meta">${ua ? "Актуально до" : "Актуально до"} ${formatDateHuman(annUntilOf(a))}</p>
+          <div class="row-buttons">
+            <button class="btn btn-ghost btn-sm" data-action="ann-date" data-key="${escapeHtml(annKeyOf(a))}">${ua ? "Нова дата" : "Новая дата"}</button>
+            ${canWrite && a.id ? `<button class="btn btn-ghost btn-sm" data-action="ann-edit" data-id="${escapeHtml(a.id)}">${ua ? "Змінити" : "Изменить"}</button>
+            <button class="btn btn-ghost btn-sm" data-action="ann-del" data-id="${escapeHtml(a.id)}">${ua ? "Видалити" : "Удалить"}</button>` : ""}
+          </div>
+        </div>`).join("") : `<p class="empty-note">${ua ? "Архів порожній." : "Архив пуст."}</p>`}
+    </div>`);
+}
 function canOrderAnnouncements() {
   return isAdminUser() && typeof HomeCards !== "undefined";
 }
@@ -1022,9 +1053,11 @@ function renderHome() {
 
   const feed = d.announcements
     .filter((a) => a.visibility === "public" || hasAtLeast("member"))
-    .filter((a) => canOrderAnnouncements() || !annExpired(a)); // после даты «актуально до» объявление уходит с главной
+    .filter((a) => !annExpired(a)); // после даты «актуально до» объявление уходит с главной у всех, оно остаётся в архиве
   const feedSorted = sortAnnouncements(feed);
   const canOrderAnn = canOrderAnnouncements();
+  const canWriteAnn = annCanWrite();
+  const annArchived = canOrderAnn ? annArchiveList() : [];
 
   return `
     ${Photos.cover()}
@@ -1097,11 +1130,13 @@ function renderHome() {
             ${annUntilOf(a) || a.visibility === "members" || canOrderAnn ? `<p class="ann-meta">${[
               annUntilOf(a) ? "Актуально до " + formatDateHuman(annUntilOf(a)) + (annExpired(a) ? " (" + (lang() === "ua" ? "минуло" : "прошло") + ")" : "") : "",
               a.visibility === "members" ? t("filterMembers") : "",
-            ].filter(Boolean).join(" · ")}${canOrderAnn ? ` <button class="ann-date-btn" data-action="ann-date" data-key="${escapeHtml(annKeyOf(a))}" aria-label="date">📅${annUntilOf(a) ? "" : " " + (lang() === "ua" ? "дата" : "дата")}</button>` : ""}</p>` : ""}
+            ].filter(Boolean).join(" · ")}${canOrderAnn ? ` <button class="ann-date-btn" data-action="ann-date" data-key="${escapeHtml(annKeyOf(a))}" aria-label="date">📅${annUntilOf(a) ? "" : " " + (lang() === "ua" ? "дата" : "дата")}</button>` : ""}${canWriteAnn && a.id ? ` <button class="ann-date-btn" data-action="ann-edit" data-id="${escapeHtml(a.id)}" aria-label="edit">✎</button>` : ""}</p>` : ""}
           </article>
         `).join("") : `<p class="empty-note">${t("noAnnouncements")}</p>`}
       </div>
+      ${canWriteAnn ? `<button class="btn btn-ghost btn-full ann-add" data-action="ann-add">＋ ${lang() === "ua" ? "Додати оголошення" : "Добавить объявление"}</button>` : ""}
       ${canOrderAnn && (HomeCards.annKeys() || []).length ? `<button class="btn btn-ghost btn-sm ann-reset" data-action="ann-reset">${lang() === "ua" ? "↺ Оголошення за датою" : "↺ Объявления по дате"}</button>` : ""}
+      ${annArchived.length ? `<button class="btn btn-ghost btn-sm ann-reset" data-action="ann-archive">${lang() === "ua" ? "Архів оголошень" : "Архив объявлений"} (${annArchived.length})</button>` : ""}
     </section>
 
     <div class="card panel panel-prayers">${Prayers.block()}</div>
@@ -1698,6 +1733,10 @@ document.addEventListener("click", function (ev) {
     }
 
     case "ann-date": openAnnDate(target.dataset.key); break;
+    case "ann-add": if (typeof Admin !== "undefined") Admin.annForm(""); break;
+    case "ann-edit": if (typeof Admin !== "undefined") Admin.annForm(target.dataset.id); break;
+    case "ann-del": if (typeof Admin !== "undefined") Admin.annDelete(target.dataset.id); break;
+    case "ann-archive": openAnnArchive(); break;
     case "ann-until-save": {
       if (!canOrderAnnouncements()) return;
       const key = target.dataset.key;

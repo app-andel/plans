@@ -6,13 +6,13 @@
 const Admin = (function () {
   const L = {
     ru: { panel: "Админ-панель", departments: "Отделы", events: "События", announcements: "Объявления", homeGroups: "Домашние церкви",
-      add: "＋ Добавить", edit: "Изменить", del: "Удалить", sure: "Удалить?", back: "‹ Назад", save: "Сохранить", saved: "Сохранено",
+      add: "＋ Добавить", until: "Актуально до (можно оставить пустым)", cancel: "Отмена", edit: "Изменить", del: "Удалить", sure: "Удалить?", back: "‹ Назад", save: "Сохранить", saved: "Сохранено",
       fail: "Не удалось сохранить", fill: "Заполните название", name: "Название", description: "Описание", icon: "Значок",
       title: "Название", date: "Дата", time: "Время", location: "Место", department: "Отдел", visibility: "Кто видит",
       public: "Все", members: "Только члены", text: "Текст", district: "Район", day: "День", leader: "Руководитель", topic: "Тема", address: "Адрес",
       design: "Дизайн" },
     ua: { panel: "Адмін-панель", departments: "Відділи", events: "Події", announcements: "Оголошення", homeGroups: "Домашні церкви",
-      add: "＋ Додати", edit: "Змінити", del: "Видалити", sure: "Видалити?", back: "‹ Назад", save: "Зберегти", saved: "Збережено",
+      add: "＋ Додати", until: "Актуально до (можна лишити порожнім)", cancel: "Скасувати", edit: "Змінити", del: "Видалити", sure: "Видалити?", back: "‹ Назад", save: "Зберегти", saved: "Збережено",
       fail: "Не вдалося зберегти", fill: "Заповніть назву", name: "Назва", description: "Опис", icon: "Значок",
       title: "Назва", date: "Дата", time: "Час", location: "Місце", department: "Відділ", visibility: "Хто бачить",
       public: "Усі", members: "Лише члени", text: "Текст", district: "Район", day: "День", leader: "Керівник", topic: "Тема", address: "Адреса",
@@ -153,7 +153,7 @@ const Admin = (function () {
     return `<label>${tx(f)}${input}</label>`;
   }
 
-  function form(type, id) {
+  function form(type, id, inline) {
     let item = list(type).find((x) => x.id === id) || {};
     // названия, заданные раньше кнопкой «Изменить блок», подставляем в форму
     if (type === "departments" && id) item = Cloud.withLabels(item);
@@ -161,19 +161,23 @@ const Admin = (function () {
       <h2 class="modal-title">${tx(type)}</h2>
       <div class="form-stack">
         ${TYPES[type].fields.map((f) => field(f, item)).join("")}
+        ${type === "announcements" ? `<label>${tx("until")}<input class="input" id="adm-f-until" type="date" value="${esc(id && typeof HomeCards !== "undefined" ? (HomeCards.annUntilMap()["id:" + id] || "") : "")}"></label>` : ""}
         ${type === "events" ? Repeat.fields(item) + joinFields(item) : ""}
-        <button class="btn btn-primary btn-full" data-action="adm-save" data-type="${type}" data-id="${esc(id)}">${tx("save")}</button>
-        <button class="btn btn-ghost btn-full" data-action="adm-tab" data-type="${type}">${tx("back")}</button>
+        <button class="btn btn-primary btn-full" data-action="adm-save" data-type="${type}" data-id="${esc(id)}"${inline ? ' data-inline="1"' : ""}>${tx("save")}</button>
+        ${inline && id ? `<button class="btn btn-ghost btn-full" data-action="adm-del" data-type="${type}" data-id="${esc(id)}" data-inline="1">${tx("del")}</button>` : ""}
+        ${inline
+          ? `<button class="btn btn-ghost btn-full" data-action="adm-cancel">${tx("cancel")}</button>`
+          : `<button class="btn btn-ghost btn-full" data-action="adm-tab" data-type="${type}">${tx("back")}</button>`}
       </div>
     `);
   }
 
-  async function run(type, job) {
+  async function run(type, job, inline) {
     try {
       await job();
       toast(tx("saved"));
       render();
-      show(type);
+      if (inline) closeModal(); else show(type);
     } catch (e) {
       console.warn(e);
       toast(tx("fail") + (e && e.code ? " (" + e.code + ")" : ""));
@@ -188,16 +192,18 @@ const Admin = (function () {
     const el = ev.target.closest('[data-action^="adm-"]');
     if (!el) return;
     const { action, type, id } = el.dataset;
+    const inline = el.dataset.inline === "1";
     // Отделы/события/объявления/дом.церкви меняет только основатель (так и в правилах Firestore);
     // вкладку «Дизайн» могут открыть ещё администратор, пастор и пресвитер
     const allowed = isOwner() || (canDesign() && (action === "adm-open-design" || (action === "adm-tab" && type === "design")));
     if (!allowed) return;
-    if (action === "adm-open") show("departments");
+    if (action === "adm-cancel") closeModal();
+    else if (action === "adm-open") show("departments");
     else if (action === "adm-open-design") show("design");
     else if (action === "adm-tab") show(type);
     else if (action === "adm-edit") form(type, id);
     else if (action === "adm-del") {
-      if (confirm(tx("sure"))) run(type, () => write(type, (items) => items.filter((x) => x.id !== id)));
+      if (confirm(tx("sure"))) run(type, () => write(type, (items) => items.filter((x) => x.id !== id)), inline);
     } else if (action === "adm-save") {
       (async () => {
         el.disabled = true;
@@ -218,15 +224,19 @@ const Admin = (function () {
           }
           if (type === "departments" && !values.icon) values.icon = "⭐";
           if (type === "homeGroups" || type === "events") rememberAddress(values.location || values.address);
+          const until = type === "announcements" && document.getElementById("adm-f-until") ? document.getElementById("adm-f-until").value : null;
+          const itemId = id || Data.uid(type.slice(0, 4));
           await run(type, async () => {
             await write(type, (items) => {
               if (id) return items.map((x) => (x.id === id ? Object.assign({}, x, values) : x));
-              const item = Object.assign({ id: Data.uid(type.slice(0, 4)) }, values);
+              const item = Object.assign({ id: itemId }, values);
               if (type === "announcements") item.date = new Date().toISOString().slice(0, 10);
               return items.concat(item);
             });
             if (type === "departments" && id) { await dropLabel(id); await Dept.dropInfo(id); }
-          });
+            // «Актуально до» хранится отдельно (HomeCards), ключ — "id:<id объявления>"
+            if (until !== null && typeof HomeCards !== "undefined" && (id || until)) await HomeCards.setAnnUntil("id:" + itemId, until);
+          }, inline);
         } finally {
           el.disabled = false;
         }
@@ -236,5 +246,7 @@ const Admin = (function () {
 
   const patchEvent = (id, patch) => write("events", (items) => items.map((x) => (x.id === id ? Object.assign({}, x, patch) : x)));
 
-  return { apply, button, designButton, patchEvent, failText: () => tx("fail") };
+  // объявления прямо с главной: добавить / изменить / удалить (только основатель — так в правилах Firestore)
+  const annDelete = (id) => { if (isOwner() && confirm(tx("sure"))) run("announcements", () => write("announcements", (items) => items.filter((x) => x.id !== id)), true); };
+  return { apply, button, designButton, patchEvent, failText: () => tx("fail"), canEdit: isOwner, annForm: (id) => { if (isOwner()) form("announcements", id || "", true); }, annDelete };
 })();
