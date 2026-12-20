@@ -1609,3 +1609,16 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 
 /* кнопки ▲ ✎ ▼ живут в шапке карточки и не уезжают при раскрытии плана */
 .hc-card .hero-next { position: relative; }
+
+/* фото руководителя вместо значка отдела */
+.dept-icon:has(> .dept-photo) { padding: 0; overflow: hidden; background: none; }
+.dept-photo { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.th-chip > span:has(> .dept-photo) { display: inline-flex; width: 20px; height: 20px; margin-right: 4px; vertical-align: middle; }
+.th-chip .dept-photo { width: 20px; height: 20px; }
+.dp-face { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.dp-face .dept-icon-lg { width: 72px; height: 72px; font-size: 32px; }
+.dp-face-btns { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 150px; }
+.dp-face[hidden], #dp-crop[hidden], .dp-face-btns [hidden] { display: none !important; }
+.dp-crop-wrap { display: flex; justify-content: center; margin: 8px 0; }
+#dp-crop-cv { width: 240px; height: 240px; touch-action: none; border-radius: 14px; background: #222; cursor: grab; }
+#dp-crop input[type="range"] { width: 100%; margin: 6px 0 10px; }

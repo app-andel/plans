@@ -171,7 +171,7 @@ const TeamHub = (function () {
 
     const chips = depts().map((d) => {
       const i = dInfo(d);
-      return `<button class="th-chip ${st.dept === d.id ? "active" : ""}" data-th="dept" data-id="${esc(d.id)}"><span>${esc(i.icon || d.icon || "•")}</span>${esc(i.name || d.name)}</button>`;
+      return `<button class="th-chip ${st.dept === d.id ? "active" : ""}" data-th="dept" data-id="${esc(d.id)}"><span>${i.photo ? UiIcons.face(i) : esc(i.icon || d.icon || "•")}</span>${esc(i.name || d.name)}</button>`;
     }).join("") + `<button class="th-chip ${st.dept === "homegroups" ? "active" : ""}" data-th="dept" data-id="homegroups"><span>🏠</span>${t("homegroups")}</button>`;
 
     let body;

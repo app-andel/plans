@@ -127,7 +127,7 @@ const Team = (function () {
     const sub = [d.extra, heads.length ? tx("leaders") + ": " + heads.map(escapeHtml).join(", ") : tx("noLeader"), `${people(d.id).length} ${tx("people")}`].filter(Boolean).join(" · ");
     return `<div>
       <div class="card pf tm-dept-head"><button type="button" class="pf-row" data-action="tm-dept" data-dept="${escapeHtml(d.id)}" aria-expanded="${isOpen}">
-        <span class="dept-icon">${d.icon}</span>
+        <span class="dept-icon">${UiIcons.face(d)}</span>
         <span class="pf-label">${escapeHtml(d.name)}<span class="tm-sub">${sub}</span></span>${Profile.chevron}
       </button></div>
       ${isOpen ? `<div class="tm-dept-body">${view(d.id)}</div>` : ""}
@@ -157,7 +157,7 @@ const Team = (function () {
     // у руководителя только одна команда — сразу показываем её
     if (!admin && all.length === 1) {
       const d = all[0];
-      return `${title}<div class="tm-dept-title"><span class="dept-icon">${d.icon}</span><h3 class="dept-link-title">${escapeHtml(d.name)}</h3></div>${view(d.id)}`;
+      return `${title}<div class="tm-dept-title"><span class="dept-icon">${UiIcons.face(d)}</span><h3 class="dept-link-title">${escapeHtml(d.name)}</h3></div>${view(d.id)}`;
     }
 
     const section = (label, list, emptyText) => `${label ? `<h3 class="section-subtitle">${label}</h3>` : ""}${list.length ? `<div class="stack">${list.map(card).join("")}</div>` : emptyText ? `<p class="empty-note">${emptyText}</p>` : ""}`;

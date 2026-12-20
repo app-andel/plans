@@ -8,12 +8,12 @@ const Dept = (function () {
   const L = {
     ru: { newEvent: "＋ Мероприятие отдела", editEvent: "Изменить мероприятие", edit: "Изменить", del: "Удалить", sure: "Удалить?",
       addPlan: "＋ Пункт плана", editPlan: "Пункт плана", planTitle: "Что сделать", note: "Подробности", person: "Ответственный",
-      editDept: "Изменить отдел", deptName: "Название", deptDesc: "Описание", icon: "Значок", fail: "Не удалось. Проверьте права доступа.",
+      editDept: "Изменить отдел", deptName: "Название", deptDesc: "Описание", icon: "Значок", photoPick: "Фото руководителя", photoClear: "Убрать фото", photoHint: "Перетащите фото и измените масштаб, чтобы лицо было в круге", photoZoom: "Масштаб", photoCenter: "Центрировать", photoDone: "Готово", photoCancel: "Отмена", photoBad: "Не удалось открыть фото", fail: "Не удалось. Проверьте права доступа.",
       mInv: "📧 Пригласить команду по email (событие появится в календаре)", mMeet: "🎥 Добавить ссылку Google Meet", mRem: "⏰ Напомнить за день",
       mDone: "Приглашения отправлены: {n}", mCancel: "Приглашения отозваны", mPast: "Прошедшее событие не отправлено в календарь", mFail: "Приглашения: " },
     ua: { newEvent: "＋ Захід відділу", editEvent: "Змінити захід", edit: "Змінити", del: "Видалити", sure: "Видалити?",
       addPlan: "＋ Пункт плану", editPlan: "Пункт плану", planTitle: "Що зробити", note: "Подробиці", person: "Відповідальний",
-      editDept: "Змінити відділ", deptName: "Назва", deptDesc: "Опис", icon: "Значок", fail: "Не вдалося. Перевірте права доступу.",
+      editDept: "Змінити відділ", deptName: "Назва", deptDesc: "Опис", icon: "Значок", photoPick: "Фото керівника", photoClear: "Прибрати фото", photoHint: "Перетягніть фото і змініть масштаб, щоб обличчя було в колі", photoZoom: "Масштаб", photoCenter: "Центрувати", photoDone: "Готово", photoCancel: "Скасувати", photoBad: "Не вдалося відкрити фото", fail: "Не вдалося. Перевірте права доступу.",
       mInv: "📧 Запросити команду на пошту (подія зʼявиться в календарі)", mMeet: "🎥 Додати посилання Google Meet", mRem: "⏰ Нагадати за день",
       mDone: "Запрошення надіслано: {n}", mCancel: "Запрошення відкликано", mPast: "Минулу подію не надіслано в календар", mFail: "Запрошення: " },
   };
@@ -228,16 +228,134 @@ const Dept = (function () {
     toast(t("savedOk"));
   }
 
+  /* ---- фото руководителя вместо значка отдела (круг, масштаб, центровка) ---- */
+  const VIEW = 240, RING = 6;          // размер окна обрезки и отступ круга, px
+  let photoDraft = null;               // null — не менялось, "" — убрать, "data:..." — новое
+  let photoCur = "";                   // фото, которое уже сохранено у отдела
+  let cr = null;                       // {img, w, h, z, ox, oy}
+  const isPhoto = (v) => !!(window.UiIcons && window.UiIcons.isPhoto(v));
+  const $ = (id) => document.getElementById(id);
+
+  function faceView() {
+    const p = photoDraft === null ? photoCur : photoDraft;
+    const emoji = ($("dp-icon") && $("dp-icon").value.trim()) || "⭐";
+    return `<span class="dept-icon dept-icon-lg">${p ? `<img class="dept-photo" alt="" src="${p}">` : escapeHtml(emoji)}</span>`;
+  }
+  function faceRefresh() {
+    $("dp-face-view").innerHTML = faceView();
+    $("dp-photo-clear").hidden = !(photoDraft === null ? photoCur : photoDraft);
+  }
+
+  function crBase() { return VIEW / Math.min(cr.w, cr.h); }
+  function crClamp() {
+    const s = crBase() * cr.z;
+    const mx = Math.max(0, (cr.w * s - VIEW) / 2), my = Math.max(0, (cr.h * s - VIEW) / 2);
+    cr.ox = Math.min(mx, Math.max(-mx, cr.ox));
+    cr.oy = Math.min(my, Math.max(-my, cr.oy));
+  }
+  // px — размер холста, region — какая часть окна (в единицах VIEW) попадает на холст
+  function crDraw(ctx, px, region, overlay) {
+    const k = px / region, s = crBase() * cr.z * k;
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, px, px);
+    ctx.drawImage(cr.img, px / 2 - cr.w * s / 2 + cr.ox * k, px / 2 - cr.h * s / 2 + cr.oy * k, cr.w * s, cr.h * s);
+    if (!overlay) return;
+    const r = px / 2 - RING * k;
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,.55)";
+    ctx.beginPath(); ctx.rect(0, 0, px, px); ctx.arc(px / 2, px / 2, r, 0, Math.PI * 2, true); ctx.fill("evenodd");
+    ctx.restore();
+    ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(px / 2, px / 2, r, 0, Math.PI * 2); ctx.stroke();
+  }
+  function crPaint() {
+    const cv = $("dp-crop-cv"); if (!cv || !cr) return;
+    crClamp();
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(cv.width / VIEW, 0, 0, cv.width / VIEW, 0, 0);
+    crDraw(ctx, VIEW, VIEW, true);
+  }
+  function crZoom(z) {
+    cr.z = Math.min(4, Math.max(1, z));
+    const sl = $("dp-crop-zoom"); if (sl) sl.value = cr.z;
+    crPaint();
+  }
+  function cropOpen(file) {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      if (!img.naturalWidth || !img.naturalHeight) { toast(tx("photoBad")); return; }
+      cr = { img, w: img.naturalWidth, h: img.naturalHeight, z: 1, ox: 0, oy: 0 };
+      $("dp-crop").innerHTML = `
+        <p class="hint-text">${tx("photoHint")}</p>
+        <div class="dp-crop-wrap"><canvas id="dp-crop-cv" width="${VIEW * 2}" height="${VIEW * 2}"></canvas></div>
+        <input type="range" id="dp-crop-zoom" min="1" max="4" step="0.01" value="1" aria-label="${tx("photoZoom")}">
+        <div class="row-buttons">
+          <button type="button" class="btn btn-ghost" data-action="dp-photo-center">${tx("photoCenter")}</button>
+          <button type="button" class="btn btn-ghost" data-action="dp-photo-cancel">${tx("photoCancel")}</button>
+          <button type="button" class="btn btn-primary" data-action="dp-photo-done">${tx("photoDone")}</button>
+        </div>`;
+      $("dp-face").hidden = true; $("dp-crop").hidden = false;
+      const cv = $("dp-crop-cv"), pts = new Map();
+      let last = 0;
+      cv.addEventListener("pointerdown", (e) => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); last = 0; });
+      cv.addEventListener("pointermove", (e) => {
+        const prev = pts.get(e.pointerId); if (!prev) return;
+        const cur = { x: e.clientX, y: e.clientY };
+        if (pts.size === 1) { cr.ox += cur.x - prev.x; cr.oy += cur.y - prev.y; }
+        pts.set(e.pointerId, cur);
+        if (pts.size === 2) {
+          const [a, b] = [...pts.values()], dist = Math.hypot(a.x - b.x, a.y - b.y);
+          if (last) { crZoom(cr.z * dist / last); }
+          last = dist;
+        }
+        crPaint();
+      });
+      ["pointerup", "pointercancel"].forEach((n) => cv.addEventListener(n, (e) => { pts.delete(e.pointerId); last = 0; }));
+      cv.addEventListener("wheel", (e) => { e.preventDefault(); crZoom(cr.z * (1 - e.deltaY * 0.0015)); }, { passive: false });
+      $("dp-crop-zoom").addEventListener("input", (e) => crZoom(parseFloat(e.target.value)));
+      crPaint();
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); toast(tx("photoBad")); };
+    img.src = url;
+  }
+  function cropClose() {
+    cr = null;
+    if ($("dp-crop")) { $("dp-crop").hidden = true; $("dp-crop").innerHTML = ""; }
+    if ($("dp-face")) $("dp-face").hidden = false;
+    if ($("dp-photo-file")) $("dp-photo-file").value = "";
+  }
+  function cropDone() {
+    if (!cr) return;
+    const out = document.createElement("canvas");
+    out.width = out.height = 256;
+    crDraw(out.getContext("2d"), 256, VIEW - RING * 2, false);
+    photoDraft = out.toDataURL("image/jpeg", 0.86);
+    cropClose();
+    faceRefresh();
+  }
+
   function deptForm(deptId) {
     if (!canManage(deptId)) return;
     let d = deptById(deptId);
     if (cloudOn()) d = Cloud.withLabels(d);
+    photoDraft = null; cr = null;
+    photoCur = isPhoto(d.icon) ? d.icon : "";
+    const emoji = photoCur ? "" : (d.icon || "");
     openModal(`
       <h2 class="modal-title">${tx("editDept")}</h2>
       <div class="form-stack">
         ${biInputs("dp", "name", tx("deptName"), d)}
         ${biInputs("dp", "description", tx("deptDesc"), d, true)}
-        <label>${tx("icon")}<input class="input" id="dp-icon" maxlength="8" value="${escapeHtml(d.icon)}"></label>
+        <div class="dp-face" id="dp-face">
+          <div id="dp-face-view">${photoCur ? `<span class="dept-icon dept-icon-lg"><img class="dept-photo" alt="" src="${photoCur}"></span>` : `<span class="dept-icon dept-icon-lg">${escapeHtml(emoji || "⭐")}</span>`}</div>
+          <div class="dp-face-btns">
+            <button type="button" class="btn btn-ghost" data-action="dp-photo-pick">${tx("photoPick")}</button>
+            <button type="button" class="btn btn-ghost" id="dp-photo-clear" data-action="dp-photo-clear"${photoCur ? "" : " hidden"}>${tx("photoClear")}</button>
+          </div>
+        </div>
+        <input type="file" id="dp-photo-file" accept="image/*" hidden>
+        <div id="dp-crop" hidden></div>
+        <label>${tx("icon")}<input class="input" id="dp-icon" maxlength="8" value="${escapeHtml(emoji)}"></label>
         <button class="btn btn-primary btn-full" data-action="dp-dept-save" data-dept="${escapeHtml(deptId)}">${t("save")}</button>
       </div>`);
   }
@@ -246,7 +364,10 @@ const Dept = (function () {
     const name = await readBi("dp", "name"), description = await readBi("dp", "description");
     if (!name.name) { toast(t("fillRequired")); return false; }
     if (!canManage(deptId)) return false;
-    const item = Object.assign({}, name, description, { icon: val("dp-icon") || "⭐" });
+    let icon = val("dp-icon") || "⭐";
+    if (photoDraft) icon = photoDraft;                 // новое фото
+    else if (photoDraft === null && photoCur) icon = photoCur; // прежнее фото не трогали
+    const item = Object.assign({}, name, description, { icon });
     if (cloudOn()) {
       const { name: n, description: ds, ...fields } = item;
       await ref("deptInfo").doc(deptId).set(fields);
@@ -274,6 +395,11 @@ const Dept = (function () {
     else { const dep = deptById(deptId); dep.schedule = dep.schedule.filter((x) => x.id !== id); Data.save(); }
   }
 
+  document.addEventListener("change", (ev) => {
+    if (ev.target.id === "dp-photo-file" && ev.target.files && ev.target.files[0]) cropOpen(ev.target.files[0]);
+  });
+  document.addEventListener("input", (ev) => { if (ev.target.id === "dp-icon" && $("dp-face-view") && !$("dp-face").hidden) faceRefresh(); });
+
   document.addEventListener("click", async function (ev) {
     const el = ev.target.closest('[data-action^="dp-"]');
     if (!el) return;
@@ -287,6 +413,11 @@ const Dept = (function () {
       else if (action === "dp-event-save") saved(await saveEvent(id));
       else if (action === "dp-task-save") saved(await saveTask(dept, id));
       else if (action === "dp-dept-save") saved(await saveDept(dept));
+      else if (action === "dp-photo-pick") $("dp-photo-file").click();
+      else if (action === "dp-photo-clear") { photoDraft = ""; faceRefresh(); }
+      else if (action === "dp-photo-center") { if (cr) { cr.ox = 0; cr.oy = 0; crZoom(1); } }
+      else if (action === "dp-photo-cancel") cropClose();
+      else if (action === "dp-photo-done") cropDone();
       else if (action === "dp-status") { await setStatus(dept, id, status); render(); }
       else if (action === "dp-event-del" && confirm(tx("sure"))) { await removeEvent(id); render(); }
       else if (action === "dp-task-del" && confirm(tx("sure"))) { await removeTask(dept, id); render(); }

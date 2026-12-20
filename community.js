@@ -341,8 +341,11 @@ const Cloud = (function () {
     const own = Dept.info(d.id);   // то, что изменил руководитель отдела
     const mine = (f) => own[f + "_" + lang()] || own[f + "_ru"] || own[f + "_ua"];
     const name = mine("name") || clean(o.name) || clean(all.name) || loc(d, "name");
-    const icon = own.icon || clean(o.icon) || clean(all.icon) || d.icon;
+    const isPhoto = window.UiIcons ? window.UiIcons.isPhoto : () => false;
+    const photo = isPhoto(own.icon) ? own.icon : "";   // фото руководителя хранится в поле icon
+    const icon = (photo ? "" : own.icon) || clean(o.icon) || clean(all.icon) || (isPhoto(d.icon) ? "" : d.icon);
     return Object.assign({}, d, {
+      photo,
       name,
       description: mine("description") || clean(o.description) || clean(all.description) || loc(d, "description"),
       icon: window.UiIcons ? window.UiIcons.pick(icon, name) : (icon || "⭐"),

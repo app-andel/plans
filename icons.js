@@ -101,7 +101,15 @@
     for (var i = 0; i < NAMES.length; i++) if (NAMES[i][0].test(String(name || ""))) return NAMES[i][1];
     return "⭐";
   }
-  window.UiIcons = { known: known, pick: pick };
+  function isPhoto(v) { return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(String(v || "")); }
+  // содержимое значка отдела: фото руководителя (в круге) или эмодзи/иконка
+  function face(dep) {
+    dep = dep || {};
+    var p = isPhoto(dep.photo) ? dep.photo : (isPhoto(dep.icon) ? dep.icon : "");
+    if (p) return '<img class="dept-photo" alt="" src="' + p + '">';
+    return isPhoto(dep.icon) ? "⭐" : (dep.icon || "");
+  }
+  window.UiIcons = { known: known, pick: pick, isPhoto: isPhoto, face: face };
   var keys = Object.keys(M).sort(function (a, b) { return b.length - a.length; });
   var RX = new RegExp("(" + keys.join("|") + ")\\uFE0F?", "g");
   /* где заменять */

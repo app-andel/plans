@@ -1185,7 +1185,7 @@ function renderDepartmentsList() {
     <div class="stack">
       ${d.departments.map(shown).map((dep) => `
         <div class="card dept-list-card" data-action="open-department" data-dept="${dep.id}">
-          <span class="dept-icon">${dep.icon}</span>
+          <span class="dept-icon">${UiIcons.face(dep)}</span>
           <div class="dept-link-main">
             <p class="dept-link-title">${escapeHtml(dep.name)}</p>
             <p class="dept-link-sub">${escapeHtml(dep.description)}</p>
@@ -1240,7 +1240,7 @@ function renderDepartmentDetail(deptId) {
       <div class="dept-menu" hidden>${menuItems}</div>` : ""}
       <button class="dept-back" data-action="back-to-departments">‹ ${t("departmentsTitle")}</button>
       <div class="dept-header">
-        <span class="dept-icon dept-icon-lg">${dep.icon}</span>
+        <span class="dept-icon dept-icon-lg">${UiIcons.face(dep)}</span>
         <div>
           <h2 class="dept-header-title">${escapeHtml(dep.name)}</h2>
           <p class="dept-header-sub">${escapeHtml(dep.description)}</p>
