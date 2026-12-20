@@ -36,7 +36,8 @@ const Dept = (function () {
     return query.onSnapshot((s) => {
       cloud[name] = s.docs.map((d) => {
         const data = d.data(), out = {};
-        Object.keys(data).forEach((k) => { out[k] = clean(data[k]); });
+        // фото руководителя (data-URL в поле icon) не обрезаем: clean() режет строки до 1000 символов
+        Object.keys(data).forEach((k) => { out[k] = (k === "icon" && typeof data[k] === "string" && data[k].length < 300000 && isPhoto(data[k])) ? data[k] : clean(data[k]); });
         return Object.assign(out, { id: d.id });
       });
       const a = document.activeElement;
