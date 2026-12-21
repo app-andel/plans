@@ -11,7 +11,8 @@
 const Groups = (function () {
   const L = {
     ru: { want: "Хочу в группу", sent: "Заявка отправлена", openBtn: "Открыть", cancel: "Отозвать", phone: "Телефон", name: "Ваше имя", send: "Отправить заявку",
-      phoneNote: "Телефон увидит только руководитель группы.", back: "Все группы", about: "Обзор", meet: "Встречи", plan: "Служение", chat: "Чат", people: "Люди",
+      phoneNote: "Телефон увидит только руководитель группы.", back: "Все группы", home: "Главная", tileChat: "Обсуждения и поддержка", tileMeet: "Встречи", tilePlan: "Кто за что отвечает", nextMeet: "Ближайшая встреча", tasksTitle: "Служение", team: "Наша команда", viewAll: "Посмотреть всех", more: "Подробнее",
+      verse: "Ибо где двое или трое собраны во имя Мое, там Я посреди них.", verseRef: "Матфея 18:20", about: "О группе", meet: "Встречи", plan: "Служение", chat: "Чат", people: "Люди",
       my: "Моя группа", noMeet: "Встреч пока не запланировано", addMeet: "Запланировать встречу", date: "Дата", time: "Время", topic: "Тема", save: "Сохранить",
       go: "Приду", nogo: "Не смогу", coming: "Придут", addRole: "Своё служение", take: "Возьму", drop: "Отказаться", del: "Удалить", sure: "Вы уверены?",
       address: "Адрес встреч", noAddress: "Адрес не указан", requests: "Заявки", ok: "Принять", no: "Отклонить", done: "Связался", leader: "Руководитель", guest: "Гость",
@@ -21,7 +22,8 @@ const Groups = (function () {
       lockList: "Список видят руководитель группы, руководитель домашних церквей и пастор", planEmpty: "Служение на встречу ещё не распределено", members: "участников", short: "Укажите имя и телефон",
       roles: ["Прославление", "Слово", "Молитва", "Угощение"], fill: "Не заполнены день, время и руководитель. Страница показывает только то, что указано.", fillBtn: "Указать день, время и руководителя", share: "Показывать мой телефон группе", pubNote: "Эту страницу видят все, в том числе гости. Телефон сюда не вписывайте." },
     ua: { want: "Хочу до групи", sent: "Заявку надіслано", openBtn: "Відкрити", cancel: "Відкликати", phone: "Телефон", name: "Ваше ім'я", send: "Надіслати заявку",
-      phoneNote: "Телефон побачить лише керівник групи.", back: "Усі групи", about: "Огляд", meet: "Зустрічі", plan: "Служіння", chat: "Чат", people: "Люди",
+      phoneNote: "Телефон побачить лише керівник групи.", back: "Усі групи", home: "Головна", tileChat: "Обговорення та підтримка", tileMeet: "Зустрічі", tilePlan: "Хто за що відповідає", nextMeet: "Наступна зустріч", tasksTitle: "Служіння", team: "Наша команда", viewAll: "Переглянути всіх", more: "Докладніше",
+      verse: "Бо де двоє чи троє зібрані в Ім'я Моє, там Я серед них.", verseRef: "Матвія 18:20", about: "Про групу", meet: "Зустрічі", plan: "Служіння", chat: "Чат", people: "Люди",
       my: "Моя група", noMeet: "Зустрічей поки не заплановано", addMeet: "Запланувати зустріч", date: "Дата", time: "Час", topic: "Тема", save: "Зберегти",
       go: "Прийду", nogo: "Не зможу", coming: "Прийдуть", addRole: "Власне служіння", take: "Візьму", drop: "Відмовитися", del: "Видалити", sure: "Ви впевнені?",
       address: "Адреса зустрічей", noAddress: "Адресу не вказано", requests: "Заявки", ok: "Прийняти", no: "Відхилити", done: "Зв'язався", leader: "Керівник", guest: "Гість",
@@ -130,12 +132,13 @@ const Groups = (function () {
   const docs = (s) => s.docs.map((d) => Object.assign({ id: d.id }, d.data()));
   function openRoom(g) {
     closeRoom();
-    const r = room = { g, inside: inside(g), profile: {}, photos: [], people: [], requests: [], phones: {}, info: {}, meetings: [], rsvp: {}, tasks: {}, msgs: [], unsub: [], sub: {} };
+    const r = room = { g, count: 0, inside: inside(g), profile: {}, photos: [], people: [], requests: [], phones: {}, info: {}, meetings: [], rsvp: {}, tasks: {}, msgs: [], unsub: [], sub: {} };
     const listen = (q, fn) => r.unsub.push(q.onSnapshot((s) => { if (room === r) { fn(s); soft(); } }, (e) => console.warn(e)));
     const ref = gref(g);
     listen(ref.collection("public").doc("profile"), (s) => { r.profile = s.exists ? s.data() : {}; });
     listen(ref.collection("photos").orderBy("ts"), (s) => { r.photos = docs(s); });
     if (!member()) return;
+    listen(ref, (s) => { r.count = (s.exists && s.data().count) || 0; });
     if (seesList(g)) {
       listen(ref.collection("people"), (s) => {
         r.people = docs(s).sort((a, b) => String(a.name).localeCompare(String(b.name)));
@@ -162,7 +165,7 @@ const Groups = (function () {
     listen(ref.collection("messages").where("ts", ">=", since).orderBy("ts").limitToLast(100), (s) => { r.msgs = docs(s); });
     if (leads(g)) ref.collection("people").doc(uid()).get().then((s) => { if (!s.exists) return s.ref.set({ name: myName(), phone: "", joinedAt: Date.now() }); }).catch((e) => console.warn(e));
   }
-  function open(g, to) { sync(); opened = g; tab = to || "about"; asking = ""; editing = false; drafts = {}; openRoom(g); render(); }
+  function open(g, to) { sync(); opened = g; tab = to || (inside(g) ? "home" : "about"); asking = ""; editing = false; drafts = {}; openRoom(g); render(); }
 
   const input = (key, ph, type, max) => `<input class="input" type="${type || "text"}" data-draft="${key}" placeholder="${ph}" maxlength="${max || 100}">`;
   const lock = (icon, text) => `<p class="gr-lock"><span aria-hidden="true">${icon}</span> ${text}</p>`;
@@ -227,6 +230,41 @@ const Groups = (function () {
     try { await gref(room.g).collection("photos").add({ data: await shrink(inp.files[0]), ts: Date.now() }); }
     catch (err) { console.warn(err); toast(t("err")); }
   });
+
+  /* ---- главная группы (для участников) ---- */
+  function dateBlock(d) {
+    const o = new Date(d + "T00:00:00"), lg = Data.get().settings.language === "ua" ? "uk" : "ru";
+    return `<div class="gr-date"><span>${esc(o.toLocaleDateString(lg, { weekday: "short" }))}</span><b>${o.getDate()}</b><span>${esc(o.toLocaleDateString(lg, { month: "short" }))}</span></div>`;
+  }
+  function homeView() {
+    const g = room.g, x = group(g) || {}, p = room.profile, nm = room.meetings[0];
+    const lname = loc(x, "leader"), when = [loc(x, "day"), x.time].filter(Boolean).join(", ");
+    const tagline = String(p.about || loc(x, "topic") || "").split("\n")[0].slice(0, 90);
+    const count = seesList(g) ? room.people.length : room.count;
+    const chips = [count ? `👥 ${count} ${t("members")}` : "", when ? `📅 ${esc(when)}` : ""].filter(Boolean);
+    const tile = (to, icon, label, sub) => `<button class="gr-tile gr-tile-${to}" data-gr="tab" data-v="${to}"><span class="gr-tile-ic">${icon}</span><b>${t(label)}</b><small>${t(sub)}</small></button>`;
+    const rsvp = nm ? (room.rsvp[nm.id] || []).find((y) => y.id === uid()) : null;
+    const btn = (going, key) => `<button class="btn btn-sm ${rsvp && rsvp.going === going ? "btn-primary" : "btn-ghost"}" data-gr="rsvp" data-m="${esc(nm.id)}" data-v="${going ? 1 : ""}">${t(key)}</button>`;
+    const meet = nm ? `<div class="gr-meet">${dateBlock(nm.date)}<div><b>${esc(nm.time)}</b><p class="gr-text">${esc(nm.topic)}</p>
+        ${room.info.address ? `<p class="th-sub">📍 ${esc(room.info.address)}</p>` : ""}</div></div><div class="gr-row">${btn(true, "go")}${btn(false, "nogo")}</div>`
+      : `<p class="th-sub">${t("noMeet")}</p>`;
+    const items = nm ? (room.tasks[nm.id] || []).slice(0, 4) : [];
+    const tasks = items.length ? items.map((k) => `<p class="gr-row"><span>${esc(k.title)}${k.name ? ` · <b>${esc(k.name)}</b>` : ""}</span>
+        ${!k.uid ? `<button class="btn btn-sm btn-primary" data-gr="take" data-m="${esc(nm.id)}" data-id="${esc(k.id)}">${t("take")}</button>` : ""}</p>`).join("") : `<p class="th-sub">${t("planEmpty")}</p>`;
+    let team = "";
+    if (seesList(g) && room.people.length) {
+      team = `<div class="gr-avs">${room.people.slice(0, 6).map((y) => `<span class="gr-av" title="${esc(y.name)}">${esc(initials(y.name))}</span>`).join("")}${room.people.length > 6 ? `<span class="gr-av gr-av-more">+${room.people.length - 6}</span>` : ""}</div>
+        <button class="btn btn-sm btn-ghost" data-gr="tab" data-v="people">${t("viewAll")} ›</button>`;
+    } else if (lname) team = `<div class="gr-lead" style="margin:0"><span class="gr-av">${esc(initials(lname))}</span><span><b>${esc(lname)}</b><br><span class="th-sub">${t("leader")}</span></span></div>`;
+    return `
+      <div class="gr-sum"><span class="gr-sum-ic">👥</span><div class="gr-sum-body"><b class="gr-sum-name">${esc(title(g))}</b>
+        ${tagline ? `<p class="th-sub">${esc(tagline)}</p>` : ""}${chips.length ? `<div class="gr-chips">${chips.map((c) => `<span class="gr-chip">${c}</span>`).join("")}</div>` : ""}</div>
+        <button class="btn btn-sm btn-ghost" data-gr="tab" data-v="about">${t("about")} ›</button></div>
+      <div class="gr-tiles">${tile("chat", "💬", "chat", "tileChat")}${tile("meet", "📅", "meet", "tileMeet")}${tile("plan", "📋", "plan", "tilePlan")}</div>
+      <div class="gr-soft gr-soft-blue"><p class="gr-soft-title">📅 ${t("nextMeet")}</p>${meet}</div>
+      <div class="gr-soft gr-soft-peach"><p class="gr-soft-title">✅ ${t("tasksTitle")}</p>${tasks}</div>
+      ${team ? `<div class="gr-soft"><p class="gr-soft-title">👥 ${t("team")}</p><div class="gr-team">${team}</div></div>` : ""}`;
+  }
 
   /* ---- встречи ---- */
   function meetHtml() {
@@ -301,15 +339,16 @@ const Groups = (function () {
   function roomHtml() {
     if (!room) return "";
     const g = room.g, n = leads(g) && room.requests.length ? ` (${room.requests.length})` : "";
-    const tabs = ["about"].concat(inside(g) ? ["meet", "plan", "chat"] : [], seesList(g) ? ["people"] : []);
-    if (!tabs.includes(tab)) tab = "about";
+    const tabs = (inside(g) ? ["home", "meet", "plan", "chat", "about"] : ["about"]).concat(seesList(g) ? ["people"] : []);
+    if (!tabs.includes(tab)) tab = tabs[0];
     const chip = (id) => `<button class="th-chip ${tab === id ? "active" : ""}" data-gr="tab" data-v="${id}">${t(id)}${id === "people" ? n : ""}</button>`;
-    const view = { chat: chatHtml, people: peopleHtml, meet: meetHtml, plan: planHtml, about: aboutHtml }[tab];
-    const cover = room.photos[0];
+    const view = { home: homeView, chat: chatHtml, people: peopleHtml, meet: meetHtml, plan: planHtml, about: aboutHtml }[tab];
+    const cover = room.photos[0], hero = tab === "home";
     return `<div class="card gr-page">
-      <div class="gr-cover">${cover ? `<img src="${esc(cover.data)}" alt="">` : `<span aria-hidden="true">🏠</span>`}
+      <div class="gr-cover ${hero ? "gr-hero" : ""}">${cover ? `<img src="${esc(cover.data)}" alt="">` : hero ? "" : `<span aria-hidden="true">🏠</span>`}
+        ${hero ? `<blockquote class="gr-verse">«${t("verse")}»<cite>${t("verseRef")}</cite></blockquote>` : ""}
         <button class="gr-back" data-gr="back" aria-label="${t("back")}">‹</button></div>
-      <h2 class="gr-title">${esc(title(g))}</h2>
+      ${hero ? "" : `<h2 class="gr-title">${esc(title(g))}</h2>`}
       ${tabs.length > 1 ? `<div class="th-threads">${tabs.map(chip).join("")}</div>` : ""}
       <div class="stack">${view()}</div></div>`;
   }
@@ -336,7 +375,7 @@ const Groups = (function () {
       }
       case "cancel": return ref.collection("requests").doc(uid()).delete();
       case "open": return open(g);
-      case "home-open": if (typeof closeModal === "function") closeModal(); AppState.activeTab = "departments"; AppState.activeDepartment = "homegroups"; AppState.deptSubtab = "catalog"; return open(g, "meet");
+      case "home-open": if (typeof closeModal === "function") closeModal(); AppState.activeTab = "departments"; AppState.activeDepartment = "homegroups"; AppState.deptSubtab = "catalog"; return open(g, "home");
       case "back": closeRoom(); opened = ""; return render();
       case "tab": tab = b.dataset.v; return refresh();
       case "edit": editing = true; return refresh();

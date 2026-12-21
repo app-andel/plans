@@ -1691,3 +1691,32 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 .gr-lock { font-size: 12px; opacity: 0.7; margin: 2px 0; }
 .gr-photos { display: flex; gap: 8px; overflow-x: auto; }
 .gr-photos img { flex: 0 0 70%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; }
+
+/* главная группы */
+.gr-hero { height: 190px; background: linear-gradient(135deg, #f4c27a 0%, #c9a7d8 55%, #8fa9e6 100%); align-items: flex-end; justify-content: flex-start; }
+.gr-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(10, 15, 40, 0.62), rgba(10, 15, 40, 0.05) 70%); }
+.gr-verse { position: absolute; left: 16px; right: 16px; bottom: 14px; z-index: 1; margin: 0; color: #fff; font-family: var(--font-voice, serif); font-style: italic; font-size: 17px; line-height: 1.35; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); }
+.gr-verse cite { display: block; font-size: 12px; font-style: normal; opacity: 0.9; margin-top: 4px; }
+.gr-back { z-index: 2; }
+.gr-sum { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 18px; background: rgba(255, 255, 255, 0.55); flex-wrap: wrap; }
+.gr-sum-ic { width: 52px; height: 52px; border-radius: 50%; border: 3px solid #f2c96b; display: flex; align-items: center; justify-content: center; font-size: 24px; flex: 0 0 auto; background: rgba(255, 255, 255, 0.7); }
+.gr-sum-body { flex: 1; min-width: 140px; }
+.gr-sum-name { font-size: 17px; }
+.gr-sum-body p { margin: 2px 0 0; }
+.gr-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.gr-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px; border-radius: 16px; border: 0; text-align: left; cursor: pointer; color: inherit; }
+.gr-tile b { font-size: 14px; } .gr-tile small { font-size: 11px; opacity: 0.7; line-height: 1.2; }
+.gr-tile-ic { font-size: 24px; margin-bottom: 4px; }
+.gr-tile-chat { background: rgba(80, 140, 255, 0.16); } .gr-tile-meet { background: rgba(70, 180, 120, 0.16); } .gr-tile-plan { background: rgba(130, 90, 220, 0.16); }
+.gr-soft { padding: 12px 14px; border-radius: 18px; background: rgba(255, 255, 255, 0.55); }
+.gr-soft-blue { background: rgba(110, 150, 255, 0.16); } .gr-soft-peach { background: rgba(255, 190, 120, 0.2); }
+.gr-soft-title { font-weight: 600; margin: 0 0 8px; }
+.gr-meet { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 8px; }
+.gr-meet .gr-text { margin: 2px 0; }
+.gr-date { min-width: 54px; padding: 6px; border-radius: 12px; background: rgba(255, 255, 255, 0.7); text-align: center; display: flex; flex-direction: column; line-height: 1.15; font-size: 12px; }
+.gr-date b { font-size: 24px; }
+.gr-team { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.gr-avs { display: flex; gap: 6px; }
+.gr-avs .gr-av { width: 40px; height: 40px; font-size: 13px; }
+.gr-av-more { background: rgba(120, 120, 140, 0.18) !important; color: inherit !important; }
+@media (min-width: 640px) { .gr-tile small { font-size: 12px; } }
