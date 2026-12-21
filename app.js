@@ -1290,7 +1290,10 @@ function renderDepartmentDetail(deptId) {
   // внутри своей домашней группы — только «Встречи · Чат · Люди»
   if (deptId === "homegroups" && cloudOn() && Groups.isOpen()) return Groups.screen();
   // действия ниже ищут блок по id, поэтому копия нужна только для показа
-  const sub = AppState.deptSubtab;
+  const isHG = dep.id === "homegroups";
+  // у «Домашніх церков» главная — каталог, у остальных отделов — страница с плитками
+  const sub = isHG ? (AppState.deptSubtab === "home" ? "catalog" : AppState.deptSubtab) : (AppState.deptSubtab === "catalog" ? "home" : AppState.deptSubtab);
+  const hub = !isHG && sub === "home";
   const u = currentUser();
   const isLeaderHere = Dept.canManage(deptId);
 
@@ -1305,8 +1308,30 @@ function renderDepartmentDetail(deptId) {
     annCanWrite() && dep.id !== "homegroups" ? `<button class="dm-item dm-danger" data-dm="deldept" data-dept="${escapeHtml(dep.id)}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>${ua ? "Видалити відділ" : "Удалить отдел"}</button>` : "",
   ].join("");
 
-  return `
-    <div class="card dept-card">
+  const sections = [
+    { id: "schedule", icon: "📅", label: t("tabSchedule"), note: ua ? "Хто і коли служить" : "Кто и когда служит", cls: "chat" },
+    Roster.visible() ? { id: "roster", icon: "🧩", label: Roster.label(), note: ua ? "Склад і ролі" : "Состав и роли", cls: "plan" } : null,
+    { id: "materials", icon: "📚", label: Materials.label(), note: ua ? "Плани та матеріали" : "Планы и материалы", cls: "meet" },
+    !cloudOn() || TeamHub.canChat(dep.id) ? { id: "chat", icon: "💬", label: cloudOn() ? TeamHub.chatLabel(dep.id) : t("tabChat"), note: ua ? "Обговорення" : "Обсуждение", cls: "chat" } : null,
+    { id: "team", icon: "👥", label: t("tabTeam"), note: ua ? "Люди відділу" : "Люди отдела", cls: "plan" },
+  ].filter(Boolean);
+  const menu = menuItems ? `<button class="dept-menu-btn" data-dm="toggle" aria-label="${ua ? "Налаштування" : "Настройки"}">⋯</button><div class="dept-menu" hidden>${menuItems}</div>` : "";
+  const dayBlock = (d) => {
+    const o = new Date(d + "T00:00:00"), lg = ua ? "uk" : "ru";
+    return `<div class="gr-date"><span>${escapeHtml(o.toLocaleDateString(lg, { weekday: "short" }))}</span><b>${o.getDate()}</b><span>${escapeHtml(o.toLocaleDateString(lg, { month: "short" }))}</span></div>`;
+  };
+  let nextDuty = "";
+  if (hub) {
+    const today = new Date().toLocaleDateString("sv");
+    const nt = Dept.plan(dep).filter((x) => x.date >= today).sort((p, q) => new Date(p.date) - new Date(q.date))[0];
+    if (nt) {
+      const who = nt.personId ? userById(nt.personId) : null;
+      nextDuty = `<div class="gr-soft gr-soft-blue"><p class="gr-soft-title">📅 ${ua ? "Найближче служіння" : "Ближайшее служение"}</p>
+        <div class="gr-meet">${dayBlock(nt.date)}<div><b>${escapeHtml(tr(nt.role))}</b>${nt.time ? `<p class="th-sub">${escapeHtml(nt.time)}</p>` : ""}${who ? `<p class="gr-text">${escapeHtml(tr(who.name))}</p>` : ""}</div></div></div>`;
+    }
+  }
+  const cur = sections.find((x) => x.id === sub);
+  const header = isHG ? `    <div class="card dept-card">
       ${menuItems ? `<button class="dept-menu-btn" data-dm="toggle" aria-label="${ua ? "Налаштування" : "Настройки"}"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
       <div class="dept-menu" hidden>${menuItems}</div>` : ""}
       <button class="dept-back" data-action="back-to-departments">‹ ${t("departmentsTitle")}</button>
@@ -1325,7 +1350,24 @@ function renderDepartmentDetail(deptId) {
         ${!cloudOn() || TeamHub.canChat(dep.id) ? `<button class="switch-btn ${sub === "chat" ? "active" : ""}" data-action="set-dept-subtab" data-sub="chat">${cloudOn() ? TeamHub.chatLabel(dep.id) : t("tabChat")}</button>` : ""}
         <button class="switch-btn ${sub === "team" ? "active" : ""}" data-action="set-dept-subtab" data-sub="team">${t("tabTeam")}</button>
       </div>
+    </div>`
+    : hub ? `
+    <div class="card dept-card dept-hero">
+      ${menu}
+      <button class="dept-back" data-action="back-to-departments">‹ ${t("departmentsTitle")}</button>
+      <div class="dept-hero-body"><span class="dept-icon dept-icon-lg">${UiIcons.face(dep)}</span>
+        <div><h2 class="dept-header-title">${escapeHtml(dep.name)}</h2><p class="dept-header-sub">${escapeHtml(dep.description)}</p></div></div>
     </div>
+    <div class="gr-tiles dp-tiles">${sections.map((x) => `<button class="gr-tile gr-tile-${x.cls}" data-action="set-dept-subtab" data-sub="${x.id}"><span class="gr-tile-ic">${x.icon}</span><b>${escapeHtml(x.label)}</b><small>${escapeHtml(x.note)}</small></button>`).join("")}</div>
+    ${nextDuty}`
+    : `
+    <div class="card dept-card">
+      <button class="dept-back" data-action="set-dept-subtab" data-sub="home">‹ ${escapeHtml(dep.name)}</button>
+      <h2 class="dept-header-title" style="margin-top:8px">${escapeHtml(cur ? cur.label : "")}</h2>
+    </div>`;
+
+  return `
+    ${header}
 
     ${sub === "catalog" && dep.id === "homegroups" ? renderHomeGroups() : ""}
     ${sub === "schedule" ? renderDeptSchedule(dep) : ""}
@@ -1335,9 +1377,9 @@ function renderDepartmentDetail(deptId) {
     ${sub === "team" ? `<div class="dept-teamwrap">${renderDeptTeam(dep)}</div>` : ""}
 
 
-    <div class="dept-photos">${photosHtml}</div>
+    ${hub || isHG ? `<div class="dept-photos">${photosHtml}</div>` : ""}
 
-    ${!isLeaderHere && !u.departments.includes(dep.id) ? `
+    ${(hub || isHG) && !isLeaderHere && !u.departments.includes(dep.id) ? `
       <button class="btn btn-ghost btn-full" data-action="request-join-dept" data-dept="${dep.id}">${t("requestJoinDept")}</button>` : ""}
   `;
 }
@@ -1713,7 +1755,7 @@ document.addEventListener("click", function (ev) {
 
     case "open-department":
       AppState.activeDepartment = target.dataset.dept;
-      AppState.deptSubtab = target.dataset.dept === "homegroups" ? "catalog" : "schedule";
+      AppState.deptSubtab = target.dataset.dept === "homegroups" ? "catalog" : "home";
       render();
       break;
 

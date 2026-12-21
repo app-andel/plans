@@ -1721,3 +1721,9 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 .gr-av-more { background: rgba(120, 120, 140, 0.18) !important; color: inherit !important; }
 @media (min-width: 640px) { .gr-tile small { font-size: 12px; } }
 .gr-banner { padding: 8px 14px; font-size: 12px; background: rgba(255, 200, 90, 0.3); display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+
+/* главная отдела */
+.dept-hero { background: linear-gradient(135deg, rgba(244, 194, 122, 0.45), rgba(143, 169, 230, 0.4)); position: relative; }
+.dept-hero-body { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
+.dp-tiles { margin: 12px 0; }
+.dp-tiles .gr-tile { min-height: 96px; }

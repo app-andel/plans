@@ -253,11 +253,14 @@ const Groups = (function () {
     const tasks = items.length ? items.map((k) => `<p class="gr-row"><span>${esc(k.title)}${k.name ? ` · <b>${esc(k.name)}</b>` : ""}</span>
         ${!k.uid ? `<button class="btn btn-sm btn-primary" data-gr="take" data-m="${esc(nm.id)}" data-id="${esc(k.id)}">${t("take")}</button>` : ""}</p>`).join("") : `<p class="th-sub">${t("planEmpty")}</p>`;
     let team = "";
-    if (seesList(g) && room.people.length) {
+    if (seesList(g)) {
       team = `<div class="gr-avs">${room.people.slice(0, 6).map((y) => `<span class="gr-av" title="${esc(y.name)}">${esc(initials(y.name))}</span>`).join("")}${room.people.length > 6 ? `<span class="gr-av gr-av-more">+${room.people.length - 6}</span>` : ""}</div>
         <button class="btn btn-sm btn-ghost" data-gr="tab" data-v="people">${t("viewAll")} ›</button>`;
     } else if (lname) team = `<div class="gr-lead" style="margin:0"><span class="gr-av">${esc(initials(lname))}</span><span><b>${esc(lname)}</b><br><span class="th-sub">${t("leader")}</span></span></div>`;
+    const reqs = leads(g) && room.requests.length ? `<div class="gr-soft gr-soft-peach"><p class="gr-soft-title">🔔 ${t("requests")}: ${room.requests.length}</p>
+        <button class="btn btn-primary btn-full" data-gr="tab" data-v="people">${t("viewAll")} ›</button></div>` : "";
     return `
+      ${reqs}
       <div class="gr-sum"><span class="gr-sum-ic">👥</span><div class="gr-sum-body"><b class="gr-sum-name">${esc(title(g))}</b>
         ${tagline ? `<p class="th-sub">${esc(tagline)}</p>` : ""}${chips.length ? `<div class="gr-chips">${chips.map((c) => `<span class="gr-chip">${c}</span>`).join("")}</div>` : ""}</div>
         <button class="btn btn-sm btn-ghost" data-gr="tab" data-v="about">${t("about")} ›</button></div>
@@ -351,8 +354,7 @@ const Groups = (function () {
       <div class="gr-cover ${hero ? "gr-hero" : ""}">${cover ? `<img src="${esc(cover.data)}" alt="">` : hero ? "" : `<span aria-hidden="true">🏠</span>`}
         ${hero ? `<blockquote class="gr-verse">«${t("verse")}»<cite>${t("verseRef")}</cite></blockquote>` : ""}
         <button class="gr-back" data-gr="back" aria-label="${t("back")}">‹</button></div>
-      ${hero ? "" : `<h2 class="gr-title">${esc(title(g))}</h2>`}
-      ${tabs.length > 1 ? `<div class="th-threads">${tabs.map(chip).join("")}</div>` : ""}
+      ${hero ? "" : `<h2 class="gr-title">${esc(tab === "about" ? title(g) : t(tab))}</h2>`}
       <div class="stack">${view()}</div></div>`;
   }
   const isOpen = () => !!opened;
@@ -379,7 +381,7 @@ const Groups = (function () {
       case "cancel": return ref.collection("requests").doc(uid()).delete();
       case "open": return open(g);
       case "home-open": if (typeof closeModal === "function") closeModal(); AppState.activeTab = "departments"; AppState.activeDepartment = "homegroups"; AppState.deptSubtab = "catalog"; return open(g, "home");
-      case "back": closeRoom(); opened = ""; return render();
+      case "back": if (room && (inside(room.g) || (preview && canEdit(room.g))) && tab !== "home") { tab = "home"; return refresh(); } closeRoom(); opened = ""; preview = false; return render();
       case "tab": tab = b.dataset.v; return refresh();
       case "edit": editing = true; return refresh();
       case "preview": preview = !preview; tab = preview ? "home" : "about"; return refresh();
