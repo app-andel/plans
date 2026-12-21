@@ -34,7 +34,7 @@ const Notify = (function () {
 
   /* ---- подписки: перезапускаются, когда меняются человек, роль или команды ---- */
   function subscribe() {
-    const key = active() ? [Cloud.S.community.id, Cloud.S.user.uid, effRole(Cloud.S.member.role), myDepts().join()].join("|") : "";
+    const key = active() ? [Cloud.S.community.id, Cloud.S.user.uid, effRole(Cloud.S.member.role), myDepts().join(), (Cloud.S.member.groupLeads || []).join(), (Data.get().homeGroups || []).map((g) => g.id).join()].join("|") : "";
     if (key === subKey) return;
     unsubs.forEach((f) => f());
     unsubs = []; chats = {}; personal = []; groups = {}; joins = []; wishes = [];
