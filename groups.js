@@ -29,7 +29,8 @@ const Groups = (function () {
   const db = () => firebase.firestore();
   const gref = (g) => db().doc(`communities/${Cloud.S.community.id}/groups/${g}`);
   const uid = () => Cloud.S.user.uid;
-  const member = () => (Cloud.S && Cloud.S.member) || null;
+  // участник и община загружаются по отдельности: ждём, пока придут все
+  const member = () => (Cloud.S && Cloud.S.user && Cloud.S.community && Cloud.S.member) || null;
   const myName = () => String(member().name || Cloud.S.user.email || "—").slice(0, 120);
   const leads = (g) => !!member() && !viewMasked() && (member().groupLeads || []).includes(g);
   const all = () => Data.get().homeGroups || [];
