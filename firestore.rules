@@ -320,12 +320,21 @@ service cloud.firestore {
         }
         function str(v, max) { return v is string && v.size() <= max; }
 
+        // руководитель домашних церквей и пастор
+        function head() {
+          return isMember(cid) && myRole(cid) == 'leader'
+            && 'homegroups' in get(mdoc(cid, request.auth.uid)).data.get('departments', []);
+        }
+        function overseer() { return head() || (isMember(cid) && myRole(cid) == 'pastor'); }
+        function editsPage() { return leadsGroup() || head() || (isMember(cid) && myRole(cid) in ['owner', 'admin']); }
+
         allow read: if isMember(cid);                      // только число людей
         allow write: if leadsGroup() && request.resource.data.keys().hasOnly(['count'])
           && request.resource.data.count is int;
 
         match /people/{uid} {
-          allow read: if inGroup() || (isMember(cid) && uid == request.auth.uid);
+          // список целиком: руководитель группы, руководитель домашних церквей, пастор
+          allow read: if leadsGroup() || overseer() || (isMember(cid) && uid == request.auth.uid);
           allow create: if leadsGroup()
             && request.resource.data.keys().hasOnly(['name', 'phone', 'joinedAt'])
             && str(request.resource.data.name, 120) && str(request.resource.data.phone, 30)
@@ -344,10 +353,23 @@ service cloud.firestore {
           allow delete: if leadsGroup() || (isMember(cid) && uid == request.auth.uid);
         }
         match /phones/{uid} {
-          allow read: if leadsGroup() || (isMember(cid) && uid == request.auth.uid);
+          allow read: if leadsGroup() || overseer() || (isMember(cid) && uid == request.auth.uid);
           allow create, update: if leadsGroup() && request.resource.data.keys().hasOnly(['phone'])
             && str(request.resource.data.phone, 30);
           allow delete: if leadsGroup() || (isMember(cid) && uid == request.auth.uid);
+        }
+        // страница группы: видна всей общине
+        match /public/profile {
+          allow read: if isMember(cid);
+          allow write: if editsPage() && request.resource.data.keys().hasOnly(['about', 'phone'])
+            && str(request.resource.data.about, 1500) && str(request.resource.data.phone, 30);
+        }
+        match /photos/{pid} {
+          allow read: if isMember(cid);
+          allow create: if editsPage() && request.resource.data.keys().hasOnly(['data', 'ts'])
+            && str(request.resource.data.data, 450000) && request.resource.data.data.matches('data:image/jpeg;base64,.*')
+            && now(request.resource.data.ts);
+          allow delete: if editsPage();
         }
         match /private/info {
           allow read: if inGroup();
@@ -377,7 +399,7 @@ service cloud.firestore {
             && str(request.resource.data.topic, 100);
           allow delete: if leadsGroup();
           match /rsvp/{uid} {
-            allow read: if inGroup();
+            allow read: if leadsGroup() || (inGroup() && uid == request.auth.uid);
             allow create, update: if inGroup() && uid == request.auth.uid
               && request.resource.data.keys().hasOnly(['name', 'going'])
               && str(request.resource.data.name, 120) && request.resource.data.going is bool;

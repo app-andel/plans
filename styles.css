@@ -1665,3 +1665,8 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 /* домашние группы */
 .gr-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin: 8px 0; }
 .gr-row > span, .gr-row > .input { flex: 1; min-width: 0; }
+.gr-card { cursor: pointer; }
+.gr-photos { display: flex; gap: 8px; overflow-x: auto; }
+.gr-photo { margin: 0; flex: 0 0 85%; }
+.gr-photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 16px; display: block; }
+.gr-text { white-space: pre-wrap; }

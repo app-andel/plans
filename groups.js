@@ -15,14 +15,16 @@ const Groups = (function () {
       date: "Дата", time: "Время", topic: "Тема", save: "Сохранить", go: "Приду", nogo: "Не смогу", coming: "Придут", task: "Что принести или подготовить", add: "Добавить",
       take: "Возьму", drop: "Отказаться", del: "Удалить", sure: "Вы уверены?", address: "Адрес встреч", noAddress: "Адрес не указан", requests: "Заявки",
       ok: "Принять", no: "Отклонить", leader: "Руководитель", share: "Показывать мой телефон группе", leave: "Выйти из группы", remove: "Убрать",
-      write: "Сообщение группе…", noMsgs: "Сообщений пока нет", err: "Не удалось. Проверьте связь.", newMsg: "Новое сообщение в группе", newReq: "Заявка в группу", ppl: "чел." },
+      write: "Сообщение группе…", noMsgs: "Сообщений пока нет", err: "Не удалось. Проверьте связь.", newMsg: "Новое сообщение в группе", newReq: "Заявка в группу", ppl: "чел.",
+      about: "Обзор", desc: "О группе", contacts: "Контакты", photo: "Добавить фото", edit: "Описание и контакты (видны всем в общине)", pending: "Ваша заявка ждёт ответа руководителя" },
     ua: { want: "Хочу до групи", sent: "Заявку надіслано", openBtn: "Відкрити", cancel: "Відкликати", phone: "Телефон", send: "Надіслати заявку",
       phoneNote: "Телефон побачить лише керівник групи.", login: "Щоб приєднатися, спочатку увійдіть у спільноту.", back: "Усі групи",
       meet: "Зустрічі", chat: "Чат", people: "Люди", my: "Моя група", noMeet: "Зустрічей поки не заплановано", addMeet: "Запланувати зустріч",
       date: "Дата", time: "Час", topic: "Тема", save: "Зберегти", go: "Прийду", nogo: "Не зможу", coming: "Прийдуть", task: "Що принести чи підготувати", add: "Додати",
       take: "Візьму", drop: "Відмовитися", del: "Видалити", sure: "Ви впевнені?", address: "Адреса зустрічей", noAddress: "Адресу не вказано", requests: "Заявки",
       ok: "Прийняти", no: "Відхилити", leader: "Керівник", share: "Показувати мій телефон групі", leave: "Вийти з групи", remove: "Прибрати",
-      write: "Повідомлення групі…", noMsgs: "Повідомлень поки немає", err: "Не вдалося. Перевірте зв'язок.", newMsg: "Нове повідомлення в групі", newReq: "Заявка до групи", ppl: "осіб" },
+      write: "Повідомлення групі…", noMsgs: "Повідомлень поки немає", err: "Не вдалося. Перевірте зв'язок.", newMsg: "Нове повідомлення в групі", newReq: "Заявка до групи", ppl: "осіб",
+      about: "Огляд", desc: "Про групу", contacts: "Контакти", photo: "Додати фото", edit: "Опис і контакти (бачать усі в спільноті)", pending: "Ваша заявка чекає відповіді керівника" },
   };
   const t = (k) => L[Data.get().settings.language === "ua" ? "ua" : "ru"][k];
   const esc = (s) => escapeHtml(String(s == null ? "" : s));
@@ -36,9 +38,17 @@ const Groups = (function () {
   const all = () => Data.get().homeGroups || [];
   const group = (g) => all().find((x) => x.id === g);
   const title = (g) => (group(g) ? loc(group(g), "district") : "") || "—";
+  // полный список участников: руководитель группы, руководитель домашних церквей и пастор
+  const overseer = () => {
+    const m = member();
+    return !!m && !viewMasked() && (m.role === "pastor" || (m.role === "leader" && (m.departments || []).includes("homegroups")));
+  };
+  const seesList = (g) => leads(g) || overseer();
+  // страницу группы (описание, фото, контакты) могут заполнять руководитель и администраторы
+  const canEdit = (g) => leads(g) || (!!member() && !viewMasked() && (["owner", "admin"].includes(member().role) || (member().role === "leader" && (member().departments || []).includes("homegroups"))));
   const today = () => new Date().toLocaleDateString("sv");
 
-  let owner = "", opened = "", tab = "meet", asking = "";
+  let owner = "", opened = "", tab = "about", asking = "";
   let cards = {}, room = null, drafts = {};
   const off = (list) => list.forEach((f) => f());
   function closeRoom() { if (room) off(room.unsub.concat(Object.values(room.sub).flat())); room = null; }
@@ -60,7 +70,7 @@ const Groups = (function () {
   function refresh() {
     const el = document.getElementById("gr-root");
     if (el) {
-      if (opened && !inside(opened)) { closeRoom(); opened = ""; render(); return; } // убрали из группы
+      if (opened && room && room.inside !== inside(opened)) { openRoom(opened); } // приняли или убрали
       el.innerHTML = opened ? roomHtml() : catalogHtml();
       el.querySelectorAll("[data-draft]").forEach((i) => { if (drafts[i.dataset.draft] !== undefined) i.value = drafts[i.dataset.draft]; });
       const box = document.getElementById("gr-msgs");
@@ -81,26 +91,75 @@ const Groups = (function () {
     const signed = sync();
     return `<div class="stack">${all().map((g) => {
       const c = signed ? card(g.id) : null;
-      const mine = signed && inside(g.id);
-      const action = mine ? `<button class="btn btn-sm btn-primary" data-gr="open" data-g="${esc(g.id)}">${t("openBtn")}</button>`
-        : c && c.request ? `<span class="role-pill">${t("sent")}</span> <button class="btn btn-sm btn-ghost" data-gr="cancel" data-g="${esc(g.id)}">${t("cancel")}</button>`
-        : `<button class="btn btn-sm btn-primary" data-gr="ask" data-g="${esc(g.id)}">${t("want")}</button>`;
-      return `<div class="card">
-        <p class="event-title">${esc(loc(g, "district"))}</p>
-        <p class="event-meta">📅 ${esc([loc(g, "day"), g.time].filter(Boolean).join(", "))}</p>
-        <p class="event-desc">${esc([loc(g, "leader"), loc(g, "topic")].filter(Boolean).join(" · "))}</p>
-        <div class="event-footer">
-          <span class="event-count">👥 ${c ? c.count : ""}</span>
+      const status = signed && inside(g.id) ? t("my") : c && c.request ? t("sent") : "";
+      const when = [loc(g, "day"), g.time].filter(Boolean).join(", ");
+      return `<div class="card gr-card" data-gr="open" data-g="${esc(g.id)}" role="button" tabindex="0">
+        <div class="gr-row"><span><span class="event-title">${esc(loc(g, "district"))}</span>
+          ${when ? `<br><span class="event-meta">📅 ${esc(when)}</span>` : ""}
+          ${status ? `<br><span class="role-pill">${status}</span>` : ""}</span>
           ${annCanWrite() ? `<button class="btn btn-sm btn-ghost" data-action="hg-edit" data-id="${esc(g.id)}" aria-label="edit">✎</button>` : ""}
-          ${action}
-        </div>
-        ${asking === g.id && !mine && !(c && c.request) ? `<div class="form-stack">
-          <input class="input" type="tel" data-draft="phone" placeholder="${t("phone")}" maxlength="30">
-          <p class="th-sub">${t("phoneNote")}</p>
-          <button class="btn btn-primary btn-full" data-gr="request" data-g="${esc(g.id)}">${t("send")}</button></div>` : ""}
+          <span aria-hidden="true">›</span></div>
       </div>`;
     }).join("")}</div>`;
   }
+
+  /* ---------------- страница группы ---------------- */
+  function aboutHtml() {
+    const g = room.g, x = group(g) || {}, c = member() ? card(g) : null, p = room.profile, mine = inside(g);
+    const when = [loc(x, "day"), x.time].filter(Boolean).join(", ");
+    const tel = (p.phone || "").replace(/[^+0-9]/g, "");
+    const join = mine ? "" : c && c.request
+      ? `<div class="card form-stack"><p>${t("pending")}</p><button class="btn btn-ghost btn-full" data-gr="cancel">${t("cancel")}</button></div>`
+      : asking === g
+        ? `<div class="card form-stack">${input("phone", t("phone"), "tel", 30)}<p class="th-sub">${t("phoneNote")}</p><button class="btn btn-primary btn-full" data-gr="request">${t("send")}</button></div>`
+        : `<button class="btn btn-primary btn-full" data-gr="ask">${t("want")}</button>`;
+    const photos = room.photos.map((f) => `<figure class="gr-photo"><img src="${esc(f.data)}" alt="">${canEdit(g) ? `<button class="btn btn-sm btn-ghost" data-gr="photo-del" data-id="${esc(f.id)}">${t("del")}</button>` : ""}</figure>`).join("");
+    const me = (c && c.person) || {};
+    return `
+      ${photos ? `<div class="gr-photos">${photos}</div>` : ""}
+      <div class="card">
+        ${p.about || loc(x, "topic") ? `<p class="event-title">${t("desc")}</p><p class="gr-text">${esc(p.about || loc(x, "topic"))}</p>` : ""}
+        ${loc(x, "leader") ? `<p>👤 ${t("leader")}: <b>${esc(loc(x, "leader"))}</b></p>` : ""}
+        ${when ? `<p>📅 ${esc(when)}</p>` : ""}
+        ${p.phone ? `<p>📞 <a href="tel:${esc(tel)}">${esc(p.phone)}</a></p>` : ""}
+      </div>
+      ${join}
+      ${canEdit(g) ? `<div class="card form-stack"><strong>${t("edit")}</strong>
+        <textarea class="input" rows="4" maxlength="1500" data-draft="about" placeholder="${t("desc")}">${esc(p.about || "")}</textarea>
+        <input class="input" type="tel" maxlength="30" data-draft="contact" placeholder="${t("contacts")}" value="${esc(p.phone || "")}">
+        <button class="btn btn-ghost btn-full" data-gr="profile">${t("save")}</button>
+        ${room.photos.length < 6 ? `<label class="btn btn-ghost btn-full">${t("photo")}<input type="file" accept="image/*" data-gr-file hidden></label>` : ""}</div>` : ""}
+      ${mine && !leads(g) ? `<div class="card form-stack">${input("myphone", t("phone"), "tel", 30)}
+        <button class="btn btn-ghost btn-full" data-gr="share">${me.phone ? `✓ ${esc(me.phone)} · ${t("save")}` : t("phone") + " · " + t("save")}</button>
+        <button class="btn btn-ghost btn-full" data-gr="leave">${t("leave")}</button></div>` : ""}`;
+  }
+
+  // фото уменьшаем на телефоне, чтобы оно помещалось в запись базы
+  function shrink(file) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 1200 / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        let q = 0.8, data = c.toDataURL("image/jpeg", q);
+        while (data.length > 400000 && q > 0.3) data = c.toDataURL("image/jpeg", (q -= 0.1));
+        res(data);
+      };
+      img.onerror = rej;
+      img.src = url;
+    });
+  }
+  document.addEventListener("change", async (e) => {
+    const inp = e.target;
+    if (!inp.matches || !inp.matches("[data-gr-file]") || !inp.files[0] || !room) return;
+    const ref = gref(room.g);
+    try { await ref.collection("photos").add({ data: await shrink(inp.files[0]), ts: Date.now() }); }
+    catch (err) { console.warn(err); toast(t("err")); }
+  });
+
   const catalog = () => { setTimeout(refresh, 0); return `<div id="gr-root">${catalogHtml()}</div>`; };
 
   /* ---------------- карточка на главной ---------------- */
@@ -125,20 +184,29 @@ const Groups = (function () {
   const docs = (s) => s.docs.map((d) => Object.assign({ id: d.id }, d.data()));
   function openRoom(g) {
     closeRoom();
-    const r = room = { g, people: [], requests: [], phones: {}, info: {}, meetings: [], rsvp: {}, tasks: {}, msgs: [], unsub: [], sub: {} };
+    const r = room = { g, inside: inside(g), profile: {}, photos: [], people: [], requests: [], phones: {}, info: {}, meetings: [], rsvp: {}, tasks: {}, msgs: [], unsub: [], sub: {} };
     const listen = (q, fn) => r.unsub.push(q.onSnapshot((s) => { if (room === r) { fn(s); soft(); } }, (e) => console.warn(e)));
     const ref = gref(g);
+    listen(ref.collection("public").doc("profile"), (s) => { r.profile = s.exists ? s.data() : {}; });
+    listen(ref.collection("photos").orderBy("ts"), (s) => { r.photos = docs(s); });
+    if (seesList(g)) {
+      listen(ref.collection("people"), (s) => {
+        r.people = docs(s).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+        if (leads(g)) ref.set({ count: r.people.length }).catch(() => {});
+      });
+      listen(ref.collection("phones"), (s) => { r.phones = {}; docs(s).forEach((p) => { r.phones[p.id] = p.phone; }); });
+    }
+    if (!r.inside) return;
     listen(ref.collection("private").doc("info"), (s) => { r.info = s.exists ? s.data() : {}; });
-    listen(ref.collection("people"), (s) => {
-      r.people = docs(s).sort((a, b) => String(a.name).localeCompare(String(b.name)));
-      if (leads(g)) ref.set({ count: r.people.length }).catch(() => {});
-    });
     listen(ref.collection("meetings").where("date", ">=", today()).orderBy("date").limit(20), (s) => {
       r.meetings = docs(s);
       r.meetings.forEach((m) => {
         if (r.sub[m.id]) return;
         const at = ref.collection("meetings").doc(m.id);
-        r.sub[m.id] = ["rsvp", "tasks"].map((k) => at.collection(k).onSnapshot((x) => { r[k][m.id] = docs(x); soft(); }, () => {}));
+        const answers = leads(g)
+          ? at.collection("rsvp").onSnapshot((x) => { r.rsvp[m.id] = docs(x); soft(); }, () => {})
+          : at.collection("rsvp").doc(uid()).onSnapshot((x) => { r.rsvp[m.id] = x.exists ? [Object.assign({ id: uid() }, x.data())] : []; soft(); }, () => {});
+        r.sub[m.id] = [answers, at.collection("tasks").onSnapshot((x) => { r.tasks[m.id] = docs(x); soft(); }, () => {})];
       });
     });
     // новичок видит переписку только с момента вступления
@@ -146,12 +214,11 @@ const Groups = (function () {
     listen(ref.collection("messages").where("ts", ">=", since).orderBy("ts").limitToLast(100), (s) => { r.msgs = docs(s); });
     if (leads(g)) {
       listen(ref.collection("requests"), (s) => { r.requests = docs(s); });
-      listen(ref.collection("phones"), (s) => { r.phones = {}; docs(s).forEach((p) => { r.phones[p.id] = p.phone; }); });
       // руководитель тоже входит в список людей
       ref.collection("people").doc(uid()).get().then((s) => { if (!s.exists) return s.ref.set({ name: myName(), phone: "", joinedAt: Date.now() }); }).catch((e) => console.warn(e));
     }
   }
-  function open(g) { opened = g; tab = "meet"; drafts = {}; openRoom(g); render(); }
+  function open(g, to) { if (!sync()) return toast(t("login")); opened = g; tab = to || "about"; asking = ""; drafts = {}; openRoom(g); render(); }
 
   const input = (key, ph, type, max) => `<input class="input" type="${type || "text"}" data-draft="${key}" placeholder="${ph}" maxlength="${max || 100}">`;
 
@@ -168,7 +235,7 @@ const Groups = (function () {
         <p class="event-title">${esc(formatDateHuman(m.date))}, ${esc(m.time)}</p>
         <p class="event-desc">${esc(m.topic)}</p>
         <div class="event-footer">${btn(true, "go")} ${btn(false, "nogo")}</div>
-        <p class="th-sub">${t("coming")}: ${coming.length}${coming.length ? " — " + coming.map((x) => esc(x.name)).join(", ") : ""}</p>
+        ${lead ? `<p class="th-sub">${t("coming")}: ${coming.length}${coming.length ? " — " + coming.map((x) => esc(x.name)).join(", ") : ""}</p>` : ""}
         ${(room.tasks[m.id] || []).map((k) => `<p class="gr-row"><span>${esc(k.title)}${k.name ? ` — <b>${esc(k.name)}</b>` : ""}</span>
           ${!k.uid ? `<button class="btn btn-sm btn-ghost" data-gr="take" data-m="${esc(m.id)}" data-id="${esc(k.id)}">${t("take")}</button>`
             : k.uid === uid() ? `<button class="btn btn-sm btn-ghost" data-gr="drop" data-m="${esc(m.id)}" data-id="${esc(k.id)}">${t("drop")}</button>` : ""}
@@ -195,33 +262,32 @@ const Groups = (function () {
     <div class="th-compose"><textarea class="input" rows="1" maxlength="1000" data-draft="msg" placeholder="${t("write")}"></textarea><button class="th-send" data-gr="send" aria-label="send">➤</button></div></div>`;
 
   function peopleHtml() {
-    const g = room.g, lead = leads(g), me = card(g).person || {};
+    const g = room.g, lead = leads(g);
     const requests = lead && room.requests.length ? `<div class="card"><p class="event-title">${t("requests")}: ${room.requests.length}</p>${room.requests.map((q) => `
       <p class="gr-row"><span>${esc(q.name)}<br><a href="tel:${esc(q.phone.replace(/[^+0-9]/g, ""))}">${esc(q.phone)}</a></span>
       <button class="btn btn-sm btn-primary" data-gr="accept" data-id="${esc(q.id)}">${t("ok")}</button>
       <button class="btn btn-sm btn-ghost" data-gr="decline" data-id="${esc(q.id)}">${t("no")}</button></p>`).join("")}</div>` : "";
     const bosses = (p) => (Cloud.S.members || []).some((m) => m.id === p.id && (m.groupLeads || []).includes(g)) || (p.id === uid() && lead);
     const list = room.people.map((p) => {
-      const phone = p.phone || (lead ? room.phones[p.id] : "") || "";
+      const phone = p.phone || room.phones[p.id] || "";
       return `<p class="gr-row"><span>${esc(p.name)}${bosses(p) || p.leader ? ` <span class="role-pill">${t("leader")}</span>` : ""}
         ${phone ? `<br><a href="tel:${esc(phone.replace(/[^+0-9]/g, ""))}">${esc(phone)}</a>` : ""}</span>
         ${lead && p.id !== uid() ? `<button class="btn btn-sm btn-ghost" data-gr="kick" data-id="${esc(p.id)}">${t("remove")}</button>` : ""}</p>`;
     }).join("");
-    const own = `<div class="card form-stack">${input("myphone", t("phone"), "tel", 30)}
-      <button class="btn btn-ghost btn-full" data-gr="share">${me.phone ? `✓ ${esc(me.phone)} · ${t("save")}` : t("share")}</button>
-      ${lead ? "" : `<button class="btn btn-ghost btn-full" data-gr="leave">${t("leave")}</button>`}</div>`;
-    return `${requests}<div class="card">${list}</div>${own}`;
+    return `${requests}<div class="card">${list || "—"}</div>`;
   }
 
   function roomHtml() {
     if (!room) return "";
-    const n = leads(room.g) && room.requests.length ? ` (${room.requests.length})` : "";
-    const chip = (id, label) => `<button class="th-chip ${tab === id ? "active" : ""}" data-gr="tab" data-v="${id}">${label}</button>`;
-    return `<div class="card"><button class="btn btn-sm btn-ghost" data-gr="back">‹ ${t("back")}</button><h2 class="section-title">${esc(title(room.g))}</h2>
-      <div class="th-threads">${chip("meet", t("meet"))}${chip("chat", t("chat"))}${chip("people", t("people") + n)}</div></div>
-      <div class="stack">${tab === "chat" ? chatHtml() : tab === "people" ? peopleHtml() : meetHtml()}</div>`;
+    const g = room.g, n = leads(g) && room.requests.length ? ` (${room.requests.length})` : "";
+    const tabs = ["about"].concat(inside(g) ? ["meet", "chat"] : [], seesList(g) ? ["people"] : []);
+    if (!tabs.includes(tab)) tab = "about";
+    const chip = (id) => `<button class="th-chip ${tab === id ? "active" : ""}" data-gr="tab" data-v="${id}">${t(id)}${id === "people" ? n : ""}</button>`;
+    return `<div class="card"><button class="btn btn-sm btn-ghost" data-gr="back">‹ ${t("back")}</button><h2 class="section-title">${esc(title(g))}</h2>
+      ${tabs.length > 1 ? `<div class="th-threads">${tabs.map(chip).join("")}</div>` : ""}</div>
+      <div class="stack">${tab === "chat" ? chatHtml() : tab === "people" ? peopleHtml() : tab === "meet" ? meetHtml() : aboutHtml()}</div>`;
   }
-  const isOpen = () => !!opened && sync() && inside(opened);
+  const isOpen = () => !!opened && sync();
   const screen = () => { if (!room) openRoom(opened); setTimeout(refresh, 0); return `<div id="gr-root">${roomHtml()}</div>`; };
 
   /* ---------------- действия ---------------- */
@@ -231,16 +297,24 @@ const Groups = (function () {
     const ref = g ? gref(g) : null;
     const meeting = () => ref.collection("meetings").doc(m);
     switch (a) {
-      case "ask": if (!sync()) return toast(t("login")); asking = asking === g ? "" : g; return refresh();
+      case "ask": asking = g; return refresh();
+      case "profile": {
+        const about = drafts.about !== undefined ? drafts.about : room.profile.about || "";
+        const phone = drafts.contact !== undefined ? drafts.contact : room.profile.phone || "";
+        delete drafts.about; delete drafts.contact;
+        await ref.collection("public").doc("profile").set({ about: String(about).trim().slice(0, 1500), phone: String(phone).trim().slice(0, 30) });
+        return;
+      }
+      case "photo-del": if (confirm(t("sure"))) await ref.collection("photos").doc(id).delete(); return;
       case "request": {
         const phone = take("phone").slice(0, 30);
         if (!phone) return toast(t("phone"));
         await ref.collection("requests").doc(uid()).set({ name: myName(), phone, ts: Date.now() });
-        asking = ""; return;
+        asking = ""; return refresh();
       }
       case "cancel": return ref.collection("requests").doc(uid()).delete();
       case "open": return open(g);
-      case "home-open": if (typeof closeModal === "function") closeModal(); AppState.activeTab = "departments"; AppState.activeDepartment = "homegroups"; AppState.deptSubtab = "catalog"; return open(g);
+      case "home-open": if (typeof closeModal === "function") closeModal(); AppState.activeTab = "departments"; AppState.activeDepartment = "homegroups"; AppState.deptSubtab = "catalog"; return open(g, "meet");
       case "back": closeRoom(); opened = ""; return render();
       case "tab": tab = b.dataset.v; return refresh();
       case "accept": {
@@ -291,6 +365,7 @@ const Groups = (function () {
   }
   document.addEventListener("click", (e) => {
     const b = e.target.closest && e.target.closest("[data-gr]");
+    if (e.target.closest && e.target.closest('[data-action="hg-edit"]')) return; // карандаш не открывает группу
     if (b) act(b).catch((err) => { console.warn(err); toast(t("err")); });
   });
   document.addEventListener("input", (e) => { const k = e.target.dataset && e.target.dataset.draft; if (k) drafts[k] = e.target.value; });
