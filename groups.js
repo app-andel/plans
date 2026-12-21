@@ -186,11 +186,12 @@ const Groups = (function () {
         <button class="btn btn-primary btn-full" data-gr="profile">${t("save")}</button>
         ${room.photos.length < 6 ? `<label class="btn btn-ghost btn-full">${t("photo")}<input type="file" accept="image/*" data-gr-file hidden></label>` : ""}
         ${room.photos.map((f) => `<div class="gr-row"><img class="gr-thumb" src="${esc(f.data)}" alt=""><button class="btn btn-sm btn-ghost" data-gr="photo-del" data-id="${esc(f.id)}">${t("del")}</button></div>`).join("")}</div>` : "";
+    const chips = [when ? `📅 ${esc(when)}` : "", seesList(g) && room.people.length ? `👥 ${room.people.length} ${t("members")}` : ""].filter(Boolean);
     return `
-      <div class="gr-cover">${room.photos[0] ? `<img src="${esc(room.photos[0].data)}" alt="">` : `<span aria-hidden="true">🏠</span>`}</div>
-      <div class="gr-chips">${when ? `<span class="gr-chip">📅 ${esc(when)}</span>` : ""}${lname ? "" : ""}<span class="gr-chip">📍 ${esc(title(g))}</span>${seesList(g) && room.people.length ? `<span class="gr-chip">👥 ${room.people.length} ${t("members")}</span>` : ""}</div>
-      ${lname ? `<div class="card gr-lead"><span class="gr-av">${esc(initials(lname))}</span><span><span class="th-sub">${t("leader")}</span><br><b>${esc(lname)}</b></span></div>` : ""}
-      ${p.about || loc(x, "topic") ? `<div class="card"><p class="event-title">${t("desc")}</p><p class="gr-text">${esc(p.about || loc(x, "topic"))}</p></div>` : ""}
+      ${chips.length ? `<div class="gr-chips">${chips.map((c) => `<span class="gr-chip">${c}</span>`).join("")}</div>` : ""}
+      ${lname || p.about || loc(x, "topic") ? `<div class="card gr-lead-box">
+        ${lname ? `<div class="gr-lead"><span class="gr-av">${esc(initials(lname))}</span><span><b>${esc(lname)}</b><br><span class="th-sub">${t("leader")}</span></span></div>` : ""}
+        ${p.about || loc(x, "topic") ? `<p class="gr-text">${esc(p.about || loc(x, "topic"))}</p>` : ""}</div>` : ""}
       ${photos.length ? `<div class="gr-photos">${photos.map((f) => `<img src="${esc(f.data)}" alt="">`).join("")}</div>` : ""}
       ${join}
       ${mine && !leads(g) ? `<div class="card form-stack">${input("myphone", t("phone"), "tel", 30)}
@@ -303,9 +304,13 @@ const Groups = (function () {
     if (!tabs.includes(tab)) tab = "about";
     const chip = (id) => `<button class="th-chip ${tab === id ? "active" : ""}" data-gr="tab" data-v="${id}">${t(id)}${id === "people" ? n : ""}</button>`;
     const view = { chat: chatHtml, people: peopleHtml, meet: meetHtml, plan: planHtml, about: aboutHtml }[tab];
-    return `<div class="card"><button class="btn btn-sm btn-ghost" data-gr="back">‹ ${t("back")}</button><h2 class="section-title">${esc(title(g))}</h2>
-      ${tabs.length > 1 ? `<div class="th-threads">${tabs.map(chip).join("")}</div>` : ""}</div>
-      <div class="stack">${view()}</div>`;
+    const cover = room.photos[0];
+    return `<div class="card gr-page">
+      <div class="gr-cover">${cover ? `<img src="${esc(cover.data)}" alt="">` : `<span aria-hidden="true">🏠</span>`}
+        <button class="gr-back" data-gr="back" aria-label="${t("back")}">‹</button></div>
+      <h2 class="gr-title">${esc(title(g))}</h2>
+      ${tabs.length > 1 ? `<div class="th-threads">${tabs.map(chip).join("")}</div>` : ""}
+      <div class="stack">${view()}</div></div>`;
   }
   const isOpen = () => !!opened;
   const screen = () => { if (!room) openRoom(opened); setTimeout(refresh, 0); return `<div id="gr-root">${roomHtml()}</div>`; };
