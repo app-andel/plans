@@ -82,7 +82,7 @@ const Notify = (function () {
     joins.forEach((r) => out.push({ icon: "👋", head: tx("join"), text: `${r.first || ""} ${r.last || ""}`, ts: r.created, attr: 'data-action="ac-open-profile"' }));
     wishes.forEach((w) => out.push({ icon: "💡", head: tx("wish"), text: `${w.anonymous ? tx("anon") : w.name}: ${w.text}`, ts: w.ts, attr: 'data-sp="wishes"' }));
 
-    Data.get().announcements
+    Data.get().announcements.concat(typeof Dept !== "undefined" ? Dept.announcements() : [])
       .filter((a) => (a.visibility === "public" || hasAtLeast("member")) && !annExpired(a))
       .forEach((a) => {
         const ts = firstSeen("a:" + (a.id || a.title));

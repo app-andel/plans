@@ -8,17 +8,17 @@ const Dept = (function () {
   const L = {
     ru: { newEvent: "＋ Мероприятие отдела", editEvent: "Изменить мероприятие", edit: "Изменить", del: "Удалить", sure: "Удалить?",
       addPlan: "＋ Пункт плана", editPlan: "Пункт плана", planTitle: "Что сделать", note: "Подробности", person: "Ответственный",
-      editDept: "Изменить отдел", deptName: "Название", deptDesc: "Описание", icon: "Значок", photoPick: "Фото руководителя", photoClear: "Убрать фото", photoHint: "Перетащите фото и измените масштаб, чтобы лицо было в круге", photoZoom: "Масштаб", photoCenter: "Центрировать", photoDone: "Готово", photoCancel: "Отмена", photoBad: "Не удалось открыть фото", fail: "Не удалось. Проверьте права доступа.",
+      editDept: "Изменить отдел", deptName: "Название", deptDesc: "Описание", icon: "Значок", annNew: "Новое объявление", annEdit: "Изменить объявление", annTitle: "Заголовок", annText: "Текст", annDept: "От кого", annAll: "Вся церковь", annVis: "Кто видит", annPublic: "Все", annMembers: "Только члены общины", annUntil: "Актуально до (можно оставить пустым)", annCancel: "Отмена", photoPick: "Фото руководителя", photoClear: "Убрать фото", photoHint: "Перетащите фото и измените масштаб, чтобы лицо было в круге", photoZoom: "Масштаб", photoCenter: "Центрировать", photoDone: "Готово", photoCancel: "Отмена", photoBad: "Не удалось открыть фото", fail: "Не удалось. Проверьте права доступа.",
       mInv: "📧 Пригласить команду по email (событие появится в календаре)", mMeet: "🎥 Добавить ссылку Google Meet", mRem: "⏰ Напомнить за день",
       mDone: "Приглашения отправлены: {n}", mCancel: "Приглашения отозваны", mPast: "Прошедшее событие не отправлено в календарь", mFail: "Приглашения: " },
     ua: { newEvent: "＋ Захід відділу", editEvent: "Змінити захід", edit: "Змінити", del: "Видалити", sure: "Видалити?",
       addPlan: "＋ Пункт плану", editPlan: "Пункт плану", planTitle: "Що зробити", note: "Подробиці", person: "Відповідальний",
-      editDept: "Змінити відділ", deptName: "Назва", deptDesc: "Опис", icon: "Значок", photoPick: "Фото керівника", photoClear: "Прибрати фото", photoHint: "Перетягніть фото і змініть масштаб, щоб обличчя було в колі", photoZoom: "Масштаб", photoCenter: "Центрувати", photoDone: "Готово", photoCancel: "Скасувати", photoBad: "Не вдалося відкрити фото", fail: "Не вдалося. Перевірте права доступу.",
+      editDept: "Змінити відділ", deptName: "Назва", deptDesc: "Опис", icon: "Значок", annNew: "Нове оголошення", annEdit: "Змінити оголошення", annTitle: "Заголовок", annText: "Текст", annDept: "Від кого", annAll: "Уся церква", annVis: "Хто бачить", annPublic: "Усі", annMembers: "Тільки члени громади", annUntil: "Актуально до (можна лишити порожнім)", annCancel: "Скасувати", photoPick: "Фото керівника", photoClear: "Прибрати фото", photoHint: "Перетягніть фото і змініть масштаб, щоб обличчя було в колі", photoZoom: "Масштаб", photoCenter: "Центрувати", photoDone: "Готово", photoCancel: "Скасувати", photoBad: "Не вдалося відкрити фото", fail: "Не вдалося. Перевірте права доступу.",
       mInv: "📧 Запросити команду на пошту (подія зʼявиться в календарі)", mMeet: "🎥 Додати посилання Google Meet", mRem: "⏰ Нагадати за день",
       mDone: "Запрошення надіслано: {n}", mCancel: "Запрошення відкликано", mPast: "Минулу подію не надіслано в календар", mFail: "Запрошення: " },
   };
   const tx = (k) => L[lang()][k];
-  const cloud = { deptEvents: [], plans: [], deptInfo: [] };
+  const cloud = { deptEvents: [], plans: [], deptInfo: [], deptAnnouncements: [] };
 
   function canManage(deptId) {
     const u = currentUser();
@@ -396,6 +396,63 @@ const Dept = (function () {
     else { const dep = deptById(deptId); dep.schedule = dep.schedule.filter((x) => x.id !== id); Data.save(); }
   }
 
+  /* ---- оголошення відділів на головній (керівник — лише свого відділу) ---- */
+  const annAll = () => (cloudOn() ? cloud.deptAnnouncements.map((a) => Object.assign({}, a, { department: a.dept || "", deptAnn: true })) : []);
+  const canAnn = (deptId) => !!(cloudOn() && Cloud.S.member) && (deptId ? canManage(deptId) : isAdminUser());
+  const annDepts = () => (isAdminUser() ? Data.get().departments.filter((x) => x.id !== "homegroups") : manageable());
+  const canAddAnn = () => !!(cloudOn() && Cloud.S.member) && (isAdminUser() || manageable().length > 0);
+  const deptLabel = (x) => (Cloud.dept ? Cloud.dept(x).name : x.name);
+
+  function annForm(id) {
+    const item = id ? annAll().find((a) => a.id === id) : null;
+    if (id && (!item || !canAnn(item.department))) return;
+    if (!id && !canAddAnn()) return;
+    const depts = annDepts();
+    const cur = item ? item.department : (isAdminUser() ? "" : (depts[0] ? depts[0].id : ""));
+    const opts = (isAdminUser() ? [["", tx("annAll")]] : []).concat(depts.map((x) => [x.id, deptLabel(x)]));
+    const sel = (v, c) => (v === c ? " selected" : "");
+    openModal(`
+      <h2 class="modal-title">${tx(item ? "annEdit" : "annNew")}</h2>
+      <div class="form-stack">
+        ${biInputs("da", "title", tx("annTitle"), item || {})}
+        ${biInputs("da", "text", tx("annText"), item || {}, true)}
+        <label>${tx("annDept")}<select class="input" id="da-dept">${opts.map(([v, n]) => `<option value="${escapeHtml(v)}"${sel(v, cur)}>${escapeHtml(n)}</option>`).join("")}</select></label>
+        <label>${tx("annVis")}<select class="input" id="da-vis">
+          <option value="public"${sel("public", item ? item.visibility : "public")}>${tx("annPublic")}</option>
+          <option value="members"${sel("members", item ? item.visibility : "")}>${tx("annMembers")}</option>
+        </select></label>
+        <label>${tx("annUntil")}<input class="input" type="date" id="da-until" value="${escapeHtml(item ? item.until || "" : "")}"></label>
+        <button class="btn btn-primary btn-full" data-action="dp-ann-save" data-id="${escapeHtml(id || "")}">${t("save")}</button>
+        ${item ? `<button class="btn btn-ghost btn-full" data-action="dp-ann-del" data-id="${escapeHtml(id)}">${tx("del")}</button>` : ""}
+        <button class="btn btn-ghost btn-full" data-action="dp-ann-cancel">${tx("annCancel")}</button>
+      </div>`);
+  }
+
+  async function annSave(id) {
+    const old = id ? annAll().find((a) => a.id === id) : null;
+    const title = await readBi("da", "title");
+    if (!title.title) { toast(t("fillRequired")); return false; }
+    const text = await readBi("da", "text");
+    const dept = $("da-dept").value;
+    if (!canAnn(dept) || (old && !canAnn(old.department))) return false;
+    const until = /^\d{4}-\d{2}-\d{2}$/.test($("da-until").value) ? $("da-until").value : "";
+    const doc = Object.assign({}, title, text, {
+      visibility: $("da-vis").value === "members" ? "members" : "public",
+      dept, until,
+      date: old ? (old.date || new Date().toISOString().slice(0, 10)) : new Date().toISOString().slice(0, 10),
+      by: old ? (old.by || Cloud.S.user.uid) : Cloud.S.user.uid,
+    });
+    const col = ref("deptAnnouncements");
+    await (id ? col.doc(id) : col.doc()).set(doc);
+    return true;
+  }
+
+  async function annDelete(id) {
+    const old = annAll().find((a) => a.id === id);
+    if (!old || !canAnn(old.department)) return;
+    await ref("deptAnnouncements").doc(id).delete();
+  }
+
   document.addEventListener("change", (ev) => {
     if (ev.target.id === "dp-photo-file" && ev.target.files && ev.target.files[0]) cropOpen(ev.target.files[0]);
   });
@@ -414,6 +471,9 @@ const Dept = (function () {
       else if (action === "dp-event-save") saved(await saveEvent(id));
       else if (action === "dp-task-save") saved(await saveTask(dept, id));
       else if (action === "dp-dept-save") saved(await saveDept(dept));
+      else if (action === "dp-ann-save") saved(await annSave(id));
+      else if (action === "dp-ann-del" && confirm(tx("sure"))) { await annDelete(id); closeModal(); render(); }
+      else if (action === "dp-ann-cancel") closeModal();
       else if (action === "dp-photo-pick") $("dp-photo-file").click();
       else if (action === "dp-photo-clear") { photoDraft = ""; faceRefresh(); }
       else if (action === "dp-photo-center") { if (cr) { cr.ox = 0; cr.oy = 0; crZoom(1); } }
@@ -430,6 +490,6 @@ const Dept = (function () {
     }
   });
 
-  return { canManage, manageable, watch, watchEvents, clear, events, plan, info, dropInfo,
+  return { announcements: annAll, canAnn, canAddAnn, annForm, annDelete: async (id) => { if (confirm(tx("sure"))) { try { await annDelete(id); render(); } catch (e) { console.warn(e); toast(tx("fail")); } } }, canManage, manageable, watch, watchEvents, clear, events, plan, info, dropInfo,
     createButton, editButton, addPlanButton, eventButtons, planButtons, meetLine };
 })();
