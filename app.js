@@ -1092,6 +1092,7 @@ function renderHome() {
 
   return `
     ${Photos.cover()}
+    ${cloudOn() ? Groups.home() : ""}
     ${cloudOn() && Cloud.S.authKnown && !Cloud.S.user ? `
     <div class="card">
       <p class="hint-text">${t("joinHint")}</p>
@@ -1264,18 +1265,18 @@ function renderDepartmentsList() {
 }
 
 function renderHomeGroups() {
+  if (cloudOn()) return Groups.catalog();
   const d = Data.get();
   return `
     <div class="stack">
       ${d.homeGroups.map((g) => `
         <div class="card">
           <p class="event-title">${escapeHtml(loc(g, "district"))}</p>
-          <p class="event-meta">📅 ${escapeHtml(loc(g, "day"))}, ${escapeHtml(g.time)} · 📍 ${escapeHtml(loc(g, "address"))}</p>
+          <p class="event-meta">📅 ${escapeHtml(loc(g, "day"))}, ${escapeHtml(g.time)}</p>
           <p class="event-desc">${t("deptLeader")}: ${escapeHtml(loc(g, "leader"))} · ${escapeHtml(loc(g, "topic"))}</p>
           <div class="event-footer">
             <span class="event-count">👥 ${g.members.length}</span>
             ${annCanWrite() ? `<button class="btn btn-sm btn-ghost" data-action="hg-edit" data-id="${escapeHtml(g.id)}" aria-label="edit">✎</button>` : ""}
-            <button class="btn btn-sm btn-primary" data-action="join-homegroup" data-group="${g.id}">${t("joinGroup")}</button>
           </div>
         </div>
       `).join("")}
@@ -1286,6 +1287,8 @@ function renderHomeGroups() {
 function renderDepartmentDetail(deptId) {
   const dep = shown(deptById(deptId));
   if (!dep) return renderDepartmentsList();
+  // внутри своей домашней группы — только «Встречи · Чат · Люди»
+  if (deptId === "homegroups" && cloudOn() && Groups.isOpen()) return Groups.screen();
   // действия ниже ищут блок по id, поэтому копия нужна только для показа
   const sub = AppState.deptSubtab;
   const u = currentUser();
@@ -1319,7 +1322,7 @@ function renderDepartmentDetail(deptId) {
         <button class="switch-btn ${sub === "schedule" ? "active" : ""}" data-action="set-dept-subtab" data-sub="schedule">${t("tabSchedule")}</button>
         ${Roster.visible() ? `<button class="switch-btn ${sub === "roster" ? "active" : ""}" data-action="set-dept-subtab" data-sub="roster">${Roster.label()}</button>` : ""}
         <button class="switch-btn ${sub === "materials" ? "active" : ""}" data-action="set-dept-subtab" data-sub="materials">${Materials.label()}</button>
-        <button class="switch-btn ${sub === "chat" ? "active" : ""}" data-action="set-dept-subtab" data-sub="chat">${t("tabChat")}</button>
+        ${!cloudOn() || TeamHub.canChat(dep.id) ? `<button class="switch-btn ${sub === "chat" ? "active" : ""}" data-action="set-dept-subtab" data-sub="chat">${cloudOn() ? TeamHub.chatLabel(dep.id) : t("tabChat")}</button>` : ""}
         <button class="switch-btn ${sub === "team" ? "active" : ""}" data-action="set-dept-subtab" data-sub="team">${t("tabTeam")}</button>
       </div>
     </div>
@@ -1974,16 +1977,6 @@ document.addEventListener("click", function (ev) {
       const dep = deptById(target.dataset.dept);
       dep.applications = dep.applications.filter((a) => a.id !== target.dataset.app);
       Data.save();
-      render();
-      break;
-    }
-
-    case "join-homegroup": {
-      const g = d.homeGroups.find((x) => x.id === target.dataset.group);
-      const u = currentUser();
-      g.members.push({ name: u.name || "—", phone: u.phone || "—" });
-      Data.save();
-      toast(t("savedOk"));
       render();
       break;
     }

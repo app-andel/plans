@@ -308,6 +308,95 @@ service cloud.firestore {
           && request.resource.data.data is string && request.resource.data.data.size() < 1000;
       }
 
+      // Домашние группы. Видят только участники группы; руководитель — members/{uid}.groupLeads
+      match /groups/{gid} {
+        function leadsGroup() {
+          return isMember(cid) && gid in get(mdoc(cid, request.auth.uid)).data.get('groupLeads', []);
+        }
+        function person() { return /databases/$(database)/documents/communities/$(cid)/groups/$(gid)/people/$(request.auth.uid); }
+        function inGroup() { return leadsGroup() || (isMember(cid) && exists(person())); }
+        function now(ts) {
+          return ts is number && ts > request.time.toMillis() - 600000 && ts < request.time.toMillis() + 600000;
+        }
+        function str(v, max) { return v is string && v.size() <= max; }
+
+        allow read: if isMember(cid);                      // только число людей
+        allow write: if leadsGroup() && request.resource.data.keys().hasOnly(['count'])
+          && request.resource.data.count is int;
+
+        match /people/{uid} {
+          allow read: if inGroup() || (isMember(cid) && uid == request.auth.uid);
+          allow create: if leadsGroup()
+            && request.resource.data.keys().hasOnly(['name', 'phone', 'joinedAt'])
+            && str(request.resource.data.name, 120) && str(request.resource.data.phone, 30)
+            && now(request.resource.data.joinedAt);
+          allow update: if inGroup() && uid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone'])
+            && str(request.resource.data.phone, 30);
+          allow delete: if leadsGroup() || (isMember(cid) && uid == request.auth.uid);
+        }
+        match /requests/{uid} {
+          allow read: if leadsGroup() || (isMember(cid) && uid == request.auth.uid);
+          allow create, update: if isMember(cid) && uid == request.auth.uid
+            && request.resource.data.keys().hasOnly(['name', 'phone', 'ts'])
+            && str(request.resource.data.name, 120) && str(request.resource.data.phone, 30)
+            && now(request.resource.data.ts);
+          allow delete: if leadsGroup() || (isMember(cid) && uid == request.auth.uid);
+        }
+        match /phones/{uid} {
+          allow read: if leadsGroup() || (isMember(cid) && uid == request.auth.uid);
+          allow create, update: if leadsGroup() && request.resource.data.keys().hasOnly(['phone'])
+            && str(request.resource.data.phone, 30);
+          allow delete: if leadsGroup() || (isMember(cid) && uid == request.auth.uid);
+        }
+        match /private/info {
+          allow read: if inGroup();
+          allow write: if leadsGroup() && request.resource.data.keys().hasOnly(['address'])
+            && str(request.resource.data.address, 200);
+        }
+        match /private/last {
+          allow read: if inGroup();
+          allow write: if inGroup() && request.resource.data.keys().hasOnly(['from', 'ts'])
+            && request.resource.data.from == request.auth.uid && now(request.resource.data.ts);
+        }
+        match /messages/{id} {
+          // новичок видит только то, что написано после вступления
+          allow read: if leadsGroup() || (inGroup() && resource.data.ts >= get(person()).data.joinedAt);
+          allow create: if inGroup()
+            && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'ts'])
+            && request.resource.data.uid == request.auth.uid
+            && str(request.resource.data.name, 120) && str(request.resource.data.text, 1000)
+            && request.resource.data.text.size() > 0 && now(request.resource.data.ts);
+          allow delete: if inGroup() && resource.data.uid == request.auth.uid;
+        }
+        match /meetings/{mid} {
+          allow read: if inGroup();
+          allow create, update: if leadsGroup()
+            && request.resource.data.keys().hasOnly(['date', 'time', 'topic'])
+            && str(request.resource.data.date, 10) && str(request.resource.data.time, 5)
+            && str(request.resource.data.topic, 100);
+          allow delete: if leadsGroup();
+          match /rsvp/{uid} {
+            allow read: if inGroup();
+            allow create, update: if inGroup() && uid == request.auth.uid
+              && request.resource.data.keys().hasOnly(['name', 'going'])
+              && str(request.resource.data.name, 120) && request.resource.data.going is bool;
+          }
+          match /tasks/{tid} {
+            allow read: if inGroup();
+            allow create: if leadsGroup() && request.resource.data.keys().hasOnly(['title', 'uid', 'name'])
+              && str(request.resource.data.title, 100);
+            // участник берёт свободное дело или отказывается от своего
+            allow update: if inGroup()
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'name'])
+              && ((resource.data.uid == '' && request.resource.data.uid == request.auth.uid)
+                || (resource.data.uid == request.auth.uid && request.resource.data.uid == ''))
+              && str(request.resource.data.name, 120);
+            allow delete: if leadsGroup();
+          }
+        }
+      }
+
       // Материалы отделов: план текстом и ссылка. Пишут руководитель отдела и администраторы
       function materialValid() {
         let d = request.resource.data;

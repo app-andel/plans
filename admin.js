@@ -24,7 +24,7 @@ const Admin = (function () {
     departments: { main: "name", fields: ["name", "description", "icon"] },
     events: { main: "title", fields: ["title", "date", "time", "location", "department", "visibility", "description"] },
     announcements: { main: "title", fields: ["title", "text", "visibility"] },
-    homeGroups: { main: "district", fields: ["district", "day", "time", "address", "leader", "topic"] },
+    homeGroups: { main: "district", fields: ["district", "day", "time", "leader", "topic"] },
   };
   // поля, которые видят все; остальное (команда, расписание, участники) остаётся на устройстве
   const BLANK = {

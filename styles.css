@@ -1661,3 +1661,7 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 .pv-head { padding: 10px 14px; font-size: 13px; color: var(--ink); border-bottom: 1px solid var(--line); }
 .pv-head summary { cursor: pointer; margin-top: 4px; }
 .pv-gate { padding: 16px; }
+
+/* домашние группы */
+.gr-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin: 8px 0; }
+.gr-row > span, .gr-row > .input { flex: 1; min-width: 0; }
