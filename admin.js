@@ -5,13 +5,13 @@
    ========================================================================= */
 const Admin = (function () {
   const L = {
-    ru: { panel: "Админ-панель", departments: "Отделы", events: "События", announcements: "Объявления", homeGroups: "Домашние церкви",
+    ru: { panel: "Админ-панель", departments: "Отделы", events: "События", announcements: "Объявления", homeGroups: "Домашние церкви", leaderPick: "Руководитель группы", leaderNone: "— не назначен —", leaderHint: "В списке только те, кому уже дана роль руководителя. Назначить её можно в разделе «Команда».",
       add: "＋ Добавить", until: "Актуально до (можно оставить пустым)", cancel: "Отмена", edit: "Изменить", del: "Удалить", sure: "Удалить?", back: "‹ Назад", save: "Сохранить", saved: "Сохранено",
       fail: "Не удалось сохранить", fill: "Заполните название", name: "Название", description: "Описание", icon: "Значок",
       title: "Название", date: "Дата", time: "Время", location: "Место", department: "Отдел", visibility: "Кто видит",
       public: "Все", members: "Только члены", text: "Текст", district: "Район", day: "День", leader: "Руководитель", topic: "Тема", address: "Адрес",
       design: "Дизайн" },
-    ua: { panel: "Адмін-панель", departments: "Відділи", events: "Події", announcements: "Оголошення", homeGroups: "Домашні церкви",
+    ua: { panel: "Адмін-панель", departments: "Відділи", events: "Події", announcements: "Оголошення", homeGroups: "Домашні церкви", leaderPick: "Керівник групи", leaderNone: "— не призначено —", leaderHint: "У списку лише ті, кому вже надано роль керівника. Призначити її можна в розділі «Команда».",
       add: "＋ Додати", until: "Актуально до (можна лишити порожнім)", cancel: "Скасувати", edit: "Змінити", del: "Видалити", sure: "Видалити?", back: "‹ Назад", save: "Зберегти", saved: "Збережено",
       fail: "Не вдалося зберегти", fill: "Заповніть назву", name: "Назва", description: "Опис", icon: "Значок",
       title: "Назва", date: "Дата", time: "Час", location: "Місце", department: "Відділ", visibility: "Хто бачить",
@@ -135,7 +135,29 @@ const Admin = (function () {
     `);
   }
 
+  // руководитель группы выбирается из тех, кто уже записан в приложении с ролью руководителя
+  const groupLeaders = (gid) => (Cloud.S.members || []).filter((m) => m.role === "leader" || (gid && (m.groupLeads || []).includes(gid)))
+    .sort((x, y) => String(x.name).localeCompare(String(y.name)));
+  function leaderField(item) {
+    const list = groupLeaders(item.id), cur = (Cloud.S.members || []).find((m) => item.id && (m.groupLeads || []).includes(item.id));
+    return `<label>${tx("leaderPick")}<select class="input" id="adm-f-leader">
+      <option value="">${tx("leaderNone")}</option>
+      ${list.map((m) => `<option value="${esc(m.id)}" ${cur && cur.id === m.id ? "selected" : ""}>${esc(m.name || m.email)}</option>`).join("")}</select></label>
+      ${list.length ? "" : `<p class="th-sub">${tx("leaderHint")}</p>`}`;
+  }
+  // у выбранного — права руководителя этой группы, у прежнего — снимаются
+  async function syncLeader(gid, uid) {
+    const fv = firebase.firestore.FieldValue, base = `communities/${Cloud.S.community.id}/members/`, batch = firebase.firestore().batch();
+    (Cloud.S.members || []).forEach((m) => {
+      const has = (m.groupLeads || []).includes(gid);
+      if (m.id === uid && !has) batch.update(firebase.firestore().doc(base + m.id), { groupLeads: fv.arrayUnion(gid) });
+      else if (m.id !== uid && has) batch.update(firebase.firestore().doc(base + m.id), { groupLeads: fv.arrayRemove(gid) });
+    });
+    await batch.commit();
+  }
+
   function field(f, item) {
+    if (f === "leader") return leaderField(item);
     if (BILINGUAL.includes(f)) return biInputs("adm-f", f, tx(f), item, f === "description" || f === "text");
     const value = item[f] || "";
     const id = `adm-f-${f}`;
@@ -209,8 +231,13 @@ const Admin = (function () {
         el.disabled = true;
         try {
           const values = {};
+          let leaderUid = null;
           for (const f of TYPES[type].fields) {
-            if (BILINGUAL.includes(f)) Object.assign(values, await readBi("adm-f", f));
+            if (f === "leader") {
+              const sel = document.getElementById("adm-f-leader"), pick = sel ? sel.value : "";
+              const who = (Cloud.S.members || []).find((m) => m.id === pick), nm = who ? clean(who.name || who.email) : "";
+              leaderUid = pick; values.leader = values.leader_ru = values.leader_ua = nm; // имя для открытой карточки группы
+            } else if (BILINGUAL.includes(f)) Object.assign(values, await readBi("adm-f", f));
             else values[f] = clean(document.getElementById("adm-f-" + f).value);
           }
           if (!values[TYPES[type].main]) { toast(tx("fill")); return; }
@@ -233,6 +260,7 @@ const Admin = (function () {
               if (type === "announcements") item.date = new Date().toISOString().slice(0, 10);
               return items.concat(item);
             });
+            if (type === "homeGroups" && leaderUid !== null) await syncLeader(itemId, leaderUid);
             if (type === "departments" && id) { await dropLabel(id); await Dept.dropInfo(id); }
             // «Актуально до» хранится отдельно (HomeCards), ключ — "id:<id объявления>"
             if (until !== null && typeof HomeCards !== "undefined" && (id || until)) await HomeCards.setAnnUntil("id:" + itemId, until);
