@@ -439,7 +439,7 @@ const Cloud = (function () {
       await db.doc("users/" + auth.currentUser.uid).set(data, { merge: true });
       S.profile = Object.assign({}, S.profile, data);
     },
-    logout() { return auth.signOut(); },
+    async logout() { PrivateChat.reset(); await E2E.forgetAll(); return auth.signOut(); },
   };
 
   /* ---------------- Интерфейс ---------------- */

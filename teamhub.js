@@ -5,15 +5,16 @@
    Чат: communities/{cid}/deptChats/{deptId}/messages (правила — у firestore.rules).
    ========================================================================= */
 const TeamHub = (function () {
-  const st = { dept: null, sub: "people" };
-  const chat = { dept: null, unsub: null, msgs: [] };
+  const st = { dept: null, sub: "people", thread: "" }; // "" — общий, "@private" — личные
+  const chat = { dept: null, unsub: [], msgs: [], threads: [] };
 
   const L = {
     ru: {
       people: "Люди", chat: "Чат", add: "Добавить", homegroups: "Домашние церкви",
       noLeader: "Руководителя нет", leader: "Руководитель", persons: "чел.",
       empty: "В команде пока никого нет", write: "Написать сообщение…",
-      noChat: "Чат доступен только команде этого отдела и администраторам.",
+      noChat: "Чат доступен только команде этого отдела.",
+      general: "Общий", newThread: "Название новой ветки", topic: "Тема", delThread: "Убрать ветку из списка?", privLead: "Руководителю", privBoss: "Пастору и админу",
       noMsgs: "Сообщений пока нет. Напишите первым!", search: "Поиск",
       none: "Некого добавлять", removeAsk: "Убрать человека из команды?",
       delAsk: "Удалить сообщение?", addTitle: "Добавить в команду", cancel: "Отмена",
@@ -23,7 +24,8 @@ const TeamHub = (function () {
       people: "Люди", chat: "Чат", add: "Додати", homegroups: "Домашні церкви",
       noLeader: "Керівника немає", leader: "Керівник", persons: "осіб",
       empty: "У команді поки нікого немає", write: "Написати повідомлення…",
-      noChat: "Чат доступний лише команді цього відділу та адміністраторам.",
+      noChat: "Чат доступний лише команді цього відділу.",
+      general: "Загальний", newThread: "Назва нової гілки", topic: "Тема", delThread: "Прибрати гілку зі списку?", privLead: "Керівнику", privBoss: "Пастору й адміну",
       noMsgs: "Повідомлень поки немає. Напишіть першим!", search: "Пошук",
       none: "Нікого додавати", removeAsk: "Прибрати людину з команди?",
       delAsk: "Видалити повідомлення?", addTitle: "Додати до команди", cancel: "Скасувати",
@@ -47,7 +49,13 @@ const TeamHub = (function () {
 
   const inDept = (m, id) => (m.teams || []).includes(id) || (m.departments || []).includes(id);
   const isLeaderOf = (m, id) => m.role === "leader" && (m.departments || []).includes(id);
-  const canChat = (id) => adminLevel() || inDept(me(), id);
+  // ветки отдела — только команда; личные чаты — пастор/администратор и руководитель
+  const canTeam = (id) => inDept(me(), id);
+  const canPrivate = (id) => PrivateChat.peers(id).length > 0;
+  const canChat = (id) => canTeam(id) || canPrivate(id);
+  const iLead = (id) => me().role === "leader" && (me().departments || []).includes(id);
+  // у «Домашніх церков» чат — это чат лидеров групп
+  const chatLabel = (id) => (id === "homegroups" ? (lang() === "ua" ? "Чат лідерів" : "Чат лидеров") : t("chat"));
 
   function defaultDept() {
     const ids = depts().map((d) => d.id);
@@ -93,19 +101,19 @@ const TeamHub = (function () {
   }
 
   /* ---------------- чат ---------------- */
-  function stopChat() { if (chat.unsub) chat.unsub(); chat.unsub = null; chat.dept = null; chat.msgs = []; }
+  function stopChat() { chat.unsub.forEach((f) => f()); chat.unsub = []; chat.dept = null; chat.msgs = []; chat.threads = []; }
+  const chatRef = (id) => db().doc(`communities/${cid()}/deptChats/${id}`);
 
   function ensureChat(deptId) {
     if (chat.dept === deptId) return;
     stopChat();
+    if (!cloud() || !cid() || !canTeam(deptId)) return;
     chat.dept = deptId;
-    if (!cloud() || !cid() || !canChat(deptId)) return;
-    chat.unsub = db().collection(`communities/${cid()}/deptChats/${deptId}/messages`)
-      .orderBy("ts").limitToLast(100)
-      .onSnapshot((s) => {
-        chat.msgs = s.docs.map((d) => Object.assign({ id: d.id }, d.data()));
-        paint();
-      }, (e) => console.warn(e));
+    const list = (s) => s.docs.map((d) => Object.assign({ id: d.id }, d.data()));
+    chat.unsub.push(chatRef(deptId).collection("messages").orderBy("ts").limitToLast(300)
+      .onSnapshot((s) => { chat.msgs = list(s); paint(); }, (e) => console.warn(e)));
+    chat.unsub.push(chatRef(deptId).collection("threads").orderBy("ts")
+      .onSnapshot((s) => { chat.threads = list(s); paintThreads(); paint(); }, (e) => console.warn(e)));
   }
 
   function when(ts) {
@@ -114,16 +122,18 @@ const TeamHub = (function () {
     return day + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   }
 
+  const current = () => chat.msgs.filter((m) => (m.thread || "") === st.thread);
+
   function msgsHtml() {
-    if (!chat.msgs.length) return `<p class="empty-note">${t("noMsgs")}</p>`;
-    return chat.msgs.map((m) => {
+    const msgs = current();
+    if (!msgs.length) return `<p class="empty-note">${t("noMsgs")}</p>`;
+    return msgs.map((m) => {
       const mine = m.uid === myUid();
-      const canDel = mine || adminLevel();
       return `
         <div class="th-msg ${mine ? "mine" : ""}">
           ${mine ? "" : `<div class="th-msg-name">${esc(m.name)}</div>`}
           <div class="th-msg-text">${esc(m.text)}</div>
-          <div class="th-msg-meta">${when(m.ts)}${canDel ? ` · <button data-th="del-msg" data-id="${esc(m.id)}">✕</button>` : ""}</div>
+          <div class="th-msg-meta">${when(m.ts)}${mine ? ` <button data-th="del-msg" data-id="${esc(m.id)}" aria-label="×">✕</button>` : ""}</div>
         </div>`;
     }).join("");
   }
@@ -135,10 +145,35 @@ const TeamHub = (function () {
     box.scrollTop = box.scrollHeight;
   }
 
+  function threadsHtml(deptId) {
+    const chip = (id, label) => `<button class="th-chip ${st.thread === id ? "active" : ""}" data-th="thread" data-id="${esc(id)}">${label}</button>`;
+    let html = "";
+    if (canTeam(deptId)) {
+      html += chip("", t("general")) + chat.threads.map((x) => chip(x.id, esc(x.title))).join("");
+      if (iLead(deptId)) {
+        html += `<button class="th-chip" data-th="thread-add">＋ ${t("topic")}</button>`;
+        if (st.thread && st.thread !== "@private") html += `<button class="th-chip" data-th="thread-del" aria-label="${t("delThread")}">🗑</button>`;
+      }
+    }
+    if (canPrivate(deptId)) html += chip("@private", "🔒 " + t(iLead(deptId) ? "privBoss" : "privLead"));
+    return html;
+  }
+  function paintThreads() {
+    const el = document.getElementById("th-threads");
+    if (!el) return;
+    if (st.thread && st.thread !== "@private" && !chat.threads.some((x) => x.id === st.thread)) st.thread = "";
+    el.innerHTML = threadsHtml(chat.dept);
+  }
+
   function chatView(deptId) {
     if (!canChat(deptId)) return `<p class="empty-note">${t("noChat")}</p>`;
     ensureChat(deptId);
-    return `
+    if (!canTeam(deptId)) st.thread = "@private";
+    else if (st.thread === "@private" && !canPrivate(deptId)) st.thread = "";
+    const bar = `<div class="th-threads" id="th-threads">${threadsHtml(deptId)}</div>`;
+    if (st.thread === "@private") return bar + PrivateChat.view(deptId);
+    PrivateChat.stop();
+    return `${bar}
       <div class="th-chat">
         <div class="th-msgs" id="th-msgs">${msgsHtml()}</div>
         <div class="th-compose">
@@ -152,14 +187,24 @@ const TeamHub = (function () {
     const inp = document.getElementById("th-input");
     if (!inp || !st.dept) return;
     const text = inp.value.trim();
-    if (!text || !canChat(st.dept)) return;
+    if (!text || !canTeam(st.dept)) return;
     inp.value = "";
+    const msg = {
+      uid: myUid(), name: String(me().name || Cloud.S.user.email || "—").slice(0, 120),
+      text: text.slice(0, 1000), ts: Date.now(),
+    };
+    if (st.thread) msg.thread = st.thread;
+    try { await chatRef(st.dept).collection("messages").add(msg); }
+    catch (e) { console.warn(e); inp.value = text; toast(t("err")); }
+  }
+
+  async function addThread() {
+    const title = (prompt(t("newThread")) || "").trim().slice(0, 40);
+    if (!title) return;
     try {
-      await db().collection(`communities/${cid()}/deptChats/${st.dept}/messages`).add({
-        uid: myUid(), name: String(me().name || Cloud.S.user.email || "—").slice(0, 120),
-        text: text.slice(0, 1000), ts: Date.now(),
-      });
-    } catch (e) { console.warn(e); inp.value = text; toast(t("err")); }
+      const ref = await chatRef(st.dept).collection("threads").add({ title, by: myUid(), ts: Date.now() });
+      st.thread = ref.id; render();
+    } catch (e) { console.warn(e); toast(t("err")); }
   }
 
   /* ---------------- вкладка ---------------- */
@@ -167,7 +212,7 @@ const TeamHub = (function () {
     if (!cloud()) return Team.tab();
     const ids = depts().map((d) => d.id);
     if (st.dept !== "homegroups" && !ids.includes(st.dept)) st.dept = defaultDept();
-    if (st.dept === "homegroups" || st.sub !== "chat") stopChat();
+    if (st.dept === "homegroups" || st.sub !== "chat") { stopChat(); PrivateChat.stop(); }
 
     const chips = depts().map((d) => {
       const i = dInfo(d);
@@ -179,7 +224,7 @@ const TeamHub = (function () {
     else body = `
       <div class="th-seg">
         <button class="${st.sub === "people" ? "active" : ""}" data-th="sub" data-sub="people">${t("people")}</button>
-        <button class="${st.sub === "chat" ? "active" : ""}" data-th="sub" data-sub="chat">${t("chat")}</button>
+        <button class="${st.sub === "chat" ? "active" : ""}" data-th="sub" data-sub="chat">${chatLabel(st.dept)}</button>
       </div>
       ${st.sub === "chat" ? chatView(st.dept) : peopleView(st.dept)}`;
 
@@ -226,7 +271,15 @@ const TeamHub = (function () {
     const b = e.target.closest && e.target.closest("[data-th]");
     if (!b) return;
     switch (b.dataset.th) {
-      case "dept": st.dept = b.dataset.id; render(); break;
+      case "dept": st.dept = b.dataset.id; st.thread = ""; render(); break;
+      case "thread": st.thread = b.dataset.id; render(); break;
+      case "thread-add": await addThread(); break;
+      case "thread-del":
+        if (confirm(t("delThread"))) {
+          try { await chatRef(st.dept).collection("threads").doc(st.thread).delete(); st.thread = ""; render(); }
+          catch (err) { console.warn(err); toast(t("err")); }
+        }
+        break;
       case "sub": st.sub = b.dataset.sub; render(); break;
       case "send": send(); break;
       case "add-open": openAdd(); break;
@@ -235,7 +288,7 @@ const TeamHub = (function () {
       case "remove": if (confirm(t("removeAsk"))) await setTeam(b.dataset.uid, false); break;
       case "del-msg":
         if (confirm(t("delAsk"))) {
-          try { await db().doc(`communities/${cid()}/deptChats/${st.dept}/messages/${b.dataset.id}`).delete(); }
+          try { await chatRef(st.dept).collection("messages").doc(b.dataset.id).delete(); }
           catch (err) { console.warn(err); toast(t("err")); }
         }
         break;
@@ -270,11 +323,12 @@ const TeamHub = (function () {
 
   // тот же чат на экране отдела (доступен всей команде, не только руководителям)
   function deptChat(id) {
+    if (st.dept !== id) st.thread = "";
     st.dept = id;
     const html = chatView(id);
     setTimeout(() => { const box = document.getElementById("th-msgs"); if (box) box.scrollTop = box.scrollHeight; }, 0);
     return html;
   }
 
-  return { tab, deptChat };
+  return { tab, deptChat, canChat, chatLabel, when };
 })();

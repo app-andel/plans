@@ -15,7 +15,7 @@ const Notify = (function () {
   const ADMINS = ["owner", "admin", "pastor", "presbyter"];
   const esc = (s) => escapeHtml(String(s == null ? "" : s));
 
-  let subKey = "", unsubs = [], chats = {}, joins = [], wishes = [];
+  let subKey = "", unsubs = [], chats = {}, personal = [], joins = [], wishes = [];
 
   const active = () => typeof Cloud !== "undefined" && cloudOn() && !!Cloud.S.member && !!Cloud.S.community;
   const myDepts = () => Array.from(new Set((Cloud.S.member.departments || []).concat(Cloud.S.member.teams || []))).sort();
@@ -37,7 +37,7 @@ const Notify = (function () {
     const key = active() ? [Cloud.S.community.id, Cloud.S.user.uid, effRole(Cloud.S.member.role), myDepts().join()].join("|") : "";
     if (key === subKey) return;
     unsubs.forEach((f) => f());
-    unsubs = []; chats = {}; joins = []; wishes = [];
+    unsubs = []; chats = {}; personal = []; joins = []; wishes = [];
     subKey = key;
     if (!key) return;
     const base = firebase.firestore().doc(`communities/${Cloud.S.community.id}`);
@@ -46,6 +46,7 @@ const Notify = (function () {
       paint();
     }, (e) => console.warn(e)));
     myDepts().forEach((id) => listen(base.collection(`deptChats/${id}/messages`).orderBy("ts", "desc").limit(10), (list) => { chats[id] = list; }));
+    listen(base.collection("privateChats").where("p", "array-contains", Cloud.S.user.uid), (list) => { personal = list; });
     if (ADMINS.includes(effRole(Cloud.S.member.role))) {
       listen(base.collection("joinRequests"), (list) => { joins = list.filter((r) => r.status === "pending"); });
       listen(base.collection("feedback").orderBy("ts", "desc").limit(20), (list) => { wishes = list; });
@@ -76,6 +77,10 @@ const Notify = (function () {
       if (!last) return;
       const count = chats[dep].filter((m) => m.uid !== uid && m.ts > state.read).length;
       out.push({ icon: "💬", head: `${tx("chat")}: ${deptName(dep)}${count > 1 ? " (" + count + ")" : ""}`, text: `${last.name}: ${last.text}`, ts: last.ts, attr: `data-nt="chat" data-dept="${esc(dep)}"` });
+    });
+    personal.filter((c) => c.from !== uid).forEach((c) => {
+      const who = (Cloud.S.members || []).find((m) => m.id === c.from);
+      out.push({ icon: "🔒", head: `${tx("chat")}: ${(who && who.name) || deptName(c.dept)}`, text: "", ts: c.ts, attr: `data-nt="chat" data-dept="${esc(c.dept)}"` });
     });
     Materials.all().filter((m) => m.by !== uid).slice(0, 10).forEach((m) => out.push({ icon: "📚", head: `${tx("material")}: ${deptName(m.dept)}`, text: m.title, ts: m.ts, attr: `data-nt="material" data-dept="${esc(m.dept)}"` }));
     Prayers.waiting().forEach((p) => out.push({ icon: "🙏", head: tx("prayer"), text: `${p.name || tx("anon")}: ${p.text}`, ts: p.created, attr: 'data-nt="home"' }));
