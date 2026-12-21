@@ -1720,3 +1720,4 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 .gr-avs .gr-av { width: 40px; height: 40px; font-size: 13px; }
 .gr-av-more { background: rgba(120, 120, 140, 0.18) !important; color: inherit !important; }
 @media (min-width: 640px) { .gr-tile small { font-size: 12px; } }
+.gr-banner { padding: 8px 14px; font-size: 12px; background: rgba(255, 200, 90, 0.3); display: flex; gap: 8px; align-items: center; justify-content: space-between; }
