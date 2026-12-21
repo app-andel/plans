@@ -1782,3 +1782,15 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 .gr-day { padding: 0; border: 1px solid #dfe4f3; border-radius: 12px; background: #fff; color: inherit; cursor: pointer; }
 .gr-day .gr-date { min-width: 0; background: none; }
 .gr-sum { flex-wrap: nowrap; } .gr-sum-body { min-width: 0; } .gr-sum .gr-more { font-size: 28px; padding: 8px 4px; }
+
+/* v149 · значки над разделом; компактный каталог домашних церквей */
+.gr-tile.active { box-shadow: inset 0 0 0 2px currentColor; }
+.gr-tile-chat.active { box-shadow: inset 0 0 0 2px #2463d1; } .gr-tile-meet.active { box-shadow: inset 0 0 0 2px #238350; }
+.gr-tile-plan.active { box-shadow: inset 0 0 0 2px #6a45b8; } .gr-tile-people.active { box-shadow: inset 0 0 0 2px #a8660f; }
+.gr-page > .stack > .gr-tiles { margin-top: 12px; }
+.dp-tiles .gr-tile-people { background: #fdf1e2; }
+.dp-compact .dp-cover { height: 110px; }
+#gr-root .gr-card { background: rgba(255, 255, 255, 0.95); padding: 12px 14px; }
+#gr-root .gr-card .gr-row { margin: 0; }
+#gr-root .gr-card .btn { flex: 0 0 auto; width: 40px; height: 40px; min-height: 0; margin: 0; padding: 0; }
+#gr-root .gr-card .event-title { font-size: 17px; }

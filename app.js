@@ -1300,8 +1300,8 @@ function renderDepartmentDetail(deptId) {
   const ua = Data.get().settings.language === "ua";
   const editBtn = String(Dept.editButton(dep.id) || "").trim();
   // на главной отдела первое фото стоит обложкой, в сетке остальные
-  const photosHtml = Photos.block(dep.id, t("deptPhotos"), hub ? 1 : 0);
-  const canAddPhoto = /photo-add/.test(photosHtml);
+  const photosHtml = Photos.block(dep.id, t("deptPhotos"), 1);
+  const canAddPhoto = (hub || isHG) && /photo-add/.test(photosHtml);
   const menuItems = [
     editBtn ? `<div class="dm-edit">${editBtn}</div>` : "",
     canAddPhoto ? `<button class="dm-item" data-dm="photo">📷 ${ua ? "Додати фото" : "Добавить фото"}</button>` : "",
@@ -1331,42 +1331,18 @@ function renderDepartmentDetail(deptId) {
         <div class="gr-meet">${dayBlock(nt.date)}<div><b>${escapeHtml(tr(nt.role))}</b>${nt.time ? `<p class="th-sub">${escapeHtml(nt.time)}</p>` : ""}${who ? `<p class="gr-text">${escapeHtml(tr(who.name))}</p>` : ""}</div></div></div>`;
     }
   }
-  const cur = sections.find((x) => x.id === sub);
-  const header = isHG ? `    <div class="card dept-card">
-      ${menuItems ? `<button class="dept-menu-btn" data-dm="toggle" aria-label="${ua ? "Налаштування" : "Настройки"}"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
-      <div class="dept-menu" hidden>${menuItems}</div>` : ""}
-      <button class="dept-back" data-action="back-to-departments">‹ ${t("departmentsTitle")}</button>
-      <div class="dept-header">
-        <span class="dept-icon dept-icon-lg">${UiIcons.face(dep)}</span>
-        <div>
-          <h2 class="dept-header-title">${escapeHtml(dep.name)}</h2>
-          <p class="dept-header-sub">${escapeHtml(dep.description)}</p>
-        </div>
-      </div>
-      <div class="subtab-switch">
-        ${dep.id === "homegroups" ? `<button class="switch-btn ${sub === "catalog" ? "active" : ""}" data-action="set-dept-subtab" data-sub="catalog">${t("tabCatalog")}</button>` : ""}
-        <button class="switch-btn ${sub === "schedule" ? "active" : ""}" data-action="set-dept-subtab" data-sub="schedule">${t("tabSchedule")}</button>
-        ${Roster.visible() ? `<button class="switch-btn ${sub === "roster" ? "active" : ""}" data-action="set-dept-subtab" data-sub="roster">${Roster.label()}</button>` : ""}
-        <button class="switch-btn ${sub === "materials" ? "active" : ""}" data-action="set-dept-subtab" data-sub="materials">${Materials.label()}</button>
-        ${!cloudOn() || TeamHub.canChat(dep.id) ? `<button class="switch-btn ${sub === "chat" ? "active" : ""}" data-action="set-dept-subtab" data-sub="chat">${cloudOn() ? TeamHub.chatLabel(dep.id) : t("tabChat")}</button>` : ""}
-        <button class="switch-btn ${sub === "team" ? "active" : ""}" data-action="set-dept-subtab" data-sub="team">${t("tabTeam")}</button>
-      </div>
-    </div>`
-    : hub ? `
-    <div class="card dept-card dept-hero">
+  if (isHG) sections.unshift({ id: "catalog", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7M6 10v10h12V10M10 20v-5h4v5"/></svg>`, label: t("tabCatalog"), cls: "people" });
+  // повторное нажатие на открытый значок закрывает раздел (в каталоге домашних церквей закрывать нечего)
+  const header = `
+    <div class="card dept-card dept-hero ${hub || isHG && sub === "catalog" ? "" : "dp-compact"}">
       ${menu}
       <div class="dp-cover">${Photos.deptCover(dep.id)}
         <button class="dept-back" data-action="back-to-departments">‹ ${t("departmentsTitle")}</button></div>
       <div class="dept-hero-body"><span class="dept-icon dept-icon-lg">${UiIcons.face(dep)}</span>
         <div><h2 class="dept-header-title">${escapeHtml(dep.name)}</h2><p class="dept-header-sub">${escapeHtml(dep.description)}</p></div></div>
     </div>
-    <div class="gr-tiles dp-tiles">${sections.map((x) => `<button class="gr-tile gr-tile-${x.cls}" data-action="set-dept-subtab" data-sub="${x.id}"><span class="gr-tile-ic">${x.icon}</span><b>${escapeHtml(x.label)}</b><small>${escapeHtml(x.note)}</small></button>`).join("")}</div>
-    ${nextDuty}`
-    : `
-    <div class="card dept-card">
-      <button class="dept-back" data-action="set-dept-subtab" data-sub="home">‹ ${escapeHtml(dep.name)}</button>
-      <h2 class="dept-header-title" style="margin-top:8px">${escapeHtml(cur ? cur.label : "")}</h2>
-    </div>`;
+    <div class="gr-tiles dp-tiles">${sections.map((x) => `<button class="gr-tile gr-tile-${x.cls} ${sub === x.id ? "active" : ""}" aria-pressed="${sub === x.id}" data-action="set-dept-subtab" data-sub="${sub === x.id && !isHG ? "home" : x.id}"><span class="gr-tile-ic">${x.icon}</span><b>${escapeHtml(x.label)}</b></button>`).join("")}</div>
+    ${nextDuty}`;
 
   return `
     ${header}

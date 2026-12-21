@@ -246,13 +246,18 @@ const Groups = (function () {
   };
   const head = (icon, text, to) => `<div class="gr-head">${ic(IC[icon])}<b>${text}</b>${to ? `<button class="gr-link" data-gr="tab" data-v="${to}">${t("viewAll")} ›</button>` : ""}</div>`;
 
+  // значки группы остаются на месте, раздел открывается под ними
+  function tilesHtml(g) {
+    const list = ["chat", "meet", "plan"].concat(seesList(g) ? ["people"] : []);
+    return `<div class="gr-tiles ${list.length > 3 ? "gr-tiles-4" : ""}">${list.map((id) => `<button class="gr-tile gr-tile-${id} ${tab === id ? "active" : ""}" aria-pressed="${tab === id}" data-gr="tab" data-v="${tab === id ? "home" : id}"><span class="gr-tile-ic">${ic(IC[id])}</span><b>${t(id)}</b></button>`).join("")}</div>`;
+  }
+
   function homeView() {
     const g = room.g, x = group(g) || {}, p = room.profile, nm = room.meetings[0];
     const lname = loc(x, "leader"), when = [loc(x, "day"), x.time].filter(Boolean).join(", ");
     const tagline = String(p.about || loc(x, "topic") || "").split("\n")[0].slice(0, 90);
     const count = seesList(g) ? room.people.length : room.count;
     const chips = [count ? `👥 ${count} ${t("members")}` : "", when ? `📅 ${esc(when)}` : ""].filter(Boolean);
-    const tile = (to, icon, label) => `<button class="gr-tile gr-tile-${to}" data-gr="tab" data-v="${to}"><span class="gr-tile-ic">${ic(IC[icon])}</span><b>${t(label)}</b></button>`;
     const rsvp = nm ? (room.rsvp[nm.id] || []).find((y) => y.id === uid()) : null;
     const btn = (going, key) => `<button class="btn btn-sm ${rsvp && rsvp.going === going ? "btn-primary" : "btn-ghost"}" data-gr="rsvp" data-m="${esc(nm.id)}" data-v="${going ? 1 : ""}">${t(key)}</button>`;
     const meet = nm ? `<p class="gr-next-when">${esc(formatDateHuman(nm.date))} · ${esc(nm.time)}</p><p class="gr-text">${esc(nm.topic)}</p>
@@ -275,7 +280,7 @@ const Groups = (function () {
       <div class="gr-sum"><span class="gr-sum-ic">👥</span><div class="gr-sum-body"><b class="gr-sum-name">${esc(title(g))}</b>
         ${tagline ? `<p class="th-sub">${esc(tagline)}</p>` : ""}${chips.length ? `<div class="gr-chips">${chips.map((c) => `<span class="gr-chip">${c}</span>`).join("")}</div>` : ""}</div>
         <button class="gr-link gr-more" data-gr="tab" data-v="about" aria-label="${t("about")}">›</button></div>
-      <div class="gr-tiles ${seesList(g) ? "gr-tiles-4" : ""}">${tile("chat", "chat", "chat")}${tile("meet", "meet", "meet")}${tile("plan", "plan", "plan")}${seesList(g) ? tile("people", "people", "people") : ""}</div>
+      ${tilesHtml(g)}
       <div class="gr-next"><span class="gr-next-label">${t("nextMeet")}</span>${meet}</div>
       ${dates}
       <div class="gr-panel gr-panel-warm">${head("plan", t("tasksTitle"), "plan")}${tasks}</div>
@@ -366,8 +371,8 @@ const Groups = (function () {
       <div class="gr-cover ${hero ? "gr-hero" : ""}">${cover ? `<img src="${esc(cover.data)}" alt="">` : hero ? "" : `<span aria-hidden="true">🏠</span>`}
         ${hero ? `<blockquote class="gr-verse">«${t("verse")}»<cite>${t("verseRef")}</cite></blockquote>` : ""}
         <button class="gr-back" data-gr="back" aria-label="${t("back")}">‹</button></div>
-      ${hero ? "" : `<h2 class="gr-title">${esc(tab === "about" ? title(g) : t(tab))}</h2>`}
-      <div class="stack">${view()}</div></div>`;
+      ${tab === "about" ? `<h2 class="gr-title">${esc(title(g))}</h2>` : ""}
+      <div class="stack">${inn && !hero ? tilesHtml(g) : ""}${view()}</div></div>`;
   }
   const isOpen = () => !!opened;
   const screen = () => { if (!room) openRoom(opened); setTimeout(refresh, 0); return `<div id="gr-root">${roomHtml()}</div>`; };
