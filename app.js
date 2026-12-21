@@ -1299,7 +1299,8 @@ function renderDepartmentDetail(deptId) {
 
   const ua = Data.get().settings.language === "ua";
   const editBtn = String(Dept.editButton(dep.id) || "").trim();
-  const photosHtml = Photos.block(dep.id, t("deptPhotos"));
+  // на главной отдела первое фото стоит обложкой, в сетке остальные
+  const photosHtml = Photos.block(dep.id, t("deptPhotos"), hub ? 1 : 0);
   const canAddPhoto = /photo-add/.test(photosHtml);
   const menuItems = [
     editBtn ? `<div class="dm-edit">${editBtn}</div>` : "",
@@ -1310,7 +1311,7 @@ function renderDepartmentDetail(deptId) {
 
   const sections = [
     { id: "schedule", icon: "📅", label: t("tabSchedule"), note: ua ? "Хто і коли служить" : "Кто и когда служит", cls: "chat" },
-    Roster.visible() ? { id: "roster", icon: "🧩", label: Roster.label(), note: ua ? "Склад і ролі" : "Состав и роли", cls: "plan" } : null,
+    Roster.visible() ? { id: "roster", icon: `<svg class="dp-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h6M9 4h6v3H9zM7 5H5v16h14V5h-2M8 12h1M12 12h4M8 16h1M12 16h4"/></svg>`, label: Roster.label(), note: ua ? "Склад і ролі" : "Состав и роли", cls: "plan" } : null,
     { id: "materials", icon: "📚", label: Materials.label(), note: ua ? "Плани та матеріали" : "Планы и материалы", cls: "meet" },
     !cloudOn() || TeamHub.canChat(dep.id) ? { id: "chat", icon: "💬", label: cloudOn() ? TeamHub.chatLabel(dep.id) : t("tabChat"), note: ua ? "Обговорення" : "Обсуждение", cls: "chat" } : null,
     { id: "team", icon: "👥", label: t("tabTeam"), note: ua ? "Люди відділу" : "Люди отдела", cls: "plan" },
@@ -1354,7 +1355,8 @@ function renderDepartmentDetail(deptId) {
     : hub ? `
     <div class="card dept-card dept-hero">
       ${menu}
-      <button class="dept-back" data-action="back-to-departments">‹ ${t("departmentsTitle")}</button>
+      <div class="dp-cover">${Photos.deptCover(dep.id)}
+        <button class="dept-back" data-action="back-to-departments">‹ ${t("departmentsTitle")}</button></div>
       <div class="dept-hero-body"><span class="dept-icon dept-icon-lg">${UiIcons.face(dep)}</span>
         <div><h2 class="dept-header-title">${escapeHtml(dep.name)}</h2><p class="dept-header-sub">${escapeHtml(dep.description)}</p></div></div>
     </div>

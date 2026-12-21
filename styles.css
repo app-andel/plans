@@ -1727,3 +1727,58 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 .dept-hero-body { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
 .dp-tiles { margin: 12px 0; }
 .dp-tiles .gr-tile { min-height: 96px; }
+
+/* главная отдела: обложка как у домашней группы, плотные компактные плитки */
+.dept-card.dept-hero { padding: 0 0 14px; background: rgba(255, 255, 255, 0.94); }
+.dp-cover { position: relative; height: 170px; border-radius: var(--r-md) var(--r-md) 0 0; background: linear-gradient(135deg, #f4c27a 0%, #c9a7d8 55%, #8fa9e6 100%); }
+.dp-cover-img { display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: inherit; overflow: hidden; cursor: pointer; background: none; }
+.dp-cover-img img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+.dp-cover .dept-back { position: absolute; top: 10px; left: 10px; padding: 10px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.92); }
+.dept-hero .dept-menu-btn { top: 10px; right: 10px; background: rgba(255, 255, 255, 0.92); }
+.dept-hero .dept-hero-body { margin: 12px 14px 0; }
+.dp-tiles { gap: 8px; }
+.dp-tiles .gr-tile { min-height: 76px; min-width: 0; align-items: center; justify-content: center; text-align: center; padding: 10px 4px; box-shadow: var(--shadow-glass); }
+.dp-tiles .gr-tile b { font-size: 13px; line-height: 1.2; overflow-wrap: anywhere; }
+.dp-tiles .gr-tile small { display: none; }
+.dp-tiles .gr-tile-ic { display: flex; height: 26px; align-items: center; margin-bottom: 4px; }
+.dp-tiles .gr-tile-ic svg { width: 26px; height: 26px; }
+.dp-tiles .gr-tile-chat { background: rgba(226, 235, 255, 0.95); }
+.dp-tiles .gr-tile-meet { background: rgba(222, 244, 232, 0.95); }
+.dp-tiles .gr-tile-plan { background: rgba(237, 230, 252, 0.95); }
+.dept-hero ~ .gr-soft-blue { background: rgba(231, 238, 255, 0.95); }
+.dp-cover .dept-back, .dept-hero .dept-menu-btn { color: #2f3766; }
+
+/* v148 · главная группы и отдела: белые карточки, синий акцент, спокойные тона */
+.gr-page { background: #f6f7fc; color: #1d2450; }
+.gr-page .gr-hero { height: 220px; }
+.gr-page .gr-hero .gr-verse { bottom: 44px; }
+.gr-sum, .gr-panel { background: #fff; border-radius: 18px; box-shadow: 0 4px 14px rgba(29, 36, 80, 0.08); }
+.gr-hero + .stack > .gr-sum:first-child { position: relative; z-index: 2; margin-top: -30px; }
+.gr-sum-ic { border: 0; background: #e8eefc; }
+.gr-panel { padding: 14px; }
+.gr-panel-warm { background: #fdf4e3; }
+.gr-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.gr-head svg { width: 22px; height: 22px; flex: 0 0 auto; }
+.gr-head b { flex: 1; min-width: 0; font-size: 15px; }
+.gr-link { border: 0; background: none; padding: 8px 0; color: #2457c5; font: 600 13px/1 inherit; cursor: pointer; }
+.gr-tiles-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.gr-page .gr-tile, .dp-tiles .gr-tile { align-items: center; justify-content: center; text-align: center; min-height: 78px; min-width: 0; padding: 10px 2px; color: #1d2450; box-shadow: 0 4px 12px rgba(29, 36, 80, 0.07); }
+.gr-page .gr-tile b { font-size: 12px; overflow-wrap: anywhere; }
+.gr-page .gr-tile-ic svg { width: 28px; height: 28px; }
+.gr-tile-ic { line-height: 1; }
+.gr-tile-chat, .dp-tiles .gr-tile-chat { background: #e6eeff; } .gr-tile-chat .gr-tile-ic { color: #2463d1; }
+.gr-tile-meet, .dp-tiles .gr-tile-meet { background: #e5f4ea; } .gr-tile-meet .gr-tile-ic { color: #238350; }
+.gr-tile-plan, .dp-tiles .gr-tile-plan { background: #f0eafc; } .gr-tile-plan .gr-tile-ic { color: #6a45b8; }
+.gr-tile-people { background: #fdf1e2; } .gr-tile-people .gr-tile-ic { color: #a8660f; }
+.gr-next { padding: 16px; border-radius: 18px; color: #fff; background: linear-gradient(135deg, #1f3566, #3d5c99); }
+.gr-next-label { display: inline-block; padding: 5px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); font-size: 12px; font-weight: 600; }
+.gr-next-when { margin: 10px 0 4px; font-size: 19px; font-weight: 700; }
+.gr-next-place { margin: 6px 0 0; font-size: 13px; opacity: 0.85; }
+.gr-next-btns { display: flex; gap: 8px; margin-top: 12px; }
+.gr-next-btns .btn { flex: 1; width: auto; margin: 0; }
+.gr-next-btns .btn-primary { background: #fff; color: #1f3566; }
+.gr-next-btns .btn-ghost { background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, 0.5); }
+.gr-dates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.gr-day { padding: 0; border: 1px solid #dfe4f3; border-radius: 12px; background: #fff; color: inherit; cursor: pointer; }
+.gr-day .gr-date { min-width: 0; background: none; }
+.gr-sum { flex-wrap: nowrap; } .gr-sum-body { min-width: 0; } .gr-sum .gr-more { font-size: 28px; padding: 8px 4px; }

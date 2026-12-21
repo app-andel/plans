@@ -237,25 +237,36 @@ const Groups = (function () {
     const o = new Date(d + "T00:00:00"), lg = Data.get().settings.language === "ua" ? "uk" : "ru";
     return `<div class="gr-date"><span>${esc(o.toLocaleDateString(lg, { weekday: "short" }))}</span><b>${o.getDate()}</b><span>${esc(o.toLocaleDateString(lg, { month: "short" }))}</span></div>`;
   }
+  // линейные значки в одном стиле для плиток и заголовков
+  const ic = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const IC = {
+    chat: "M4 5h16v11H10l-5 4v-4H4z", meet: "M5 6h14v14H5zM5 10h14M9 4v4M15 4v4",
+    plan: "M9 5H5v16h14V5h-4M9 3h6v4H9zM8 14l3 3 5-6",
+    people: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 5a3 3 0 0 1 0 6M17 14c2.5.5 4 2.8 4 6",
+  };
+  const head = (icon, text, to) => `<div class="gr-head">${ic(IC[icon])}<b>${text}</b>${to ? `<button class="gr-link" data-gr="tab" data-v="${to}">${t("viewAll")} ›</button>` : ""}</div>`;
+
   function homeView() {
     const g = room.g, x = group(g) || {}, p = room.profile, nm = room.meetings[0];
     const lname = loc(x, "leader"), when = [loc(x, "day"), x.time].filter(Boolean).join(", ");
     const tagline = String(p.about || loc(x, "topic") || "").split("\n")[0].slice(0, 90);
     const count = seesList(g) ? room.people.length : room.count;
     const chips = [count ? `👥 ${count} ${t("members")}` : "", when ? `📅 ${esc(when)}` : ""].filter(Boolean);
-    const tile = (to, icon, label, sub) => `<button class="gr-tile gr-tile-${to}" data-gr="tab" data-v="${to}"><span class="gr-tile-ic">${icon}</span><b>${t(label)}</b><small>${t(sub)}</small></button>`;
+    const tile = (to, icon, label) => `<button class="gr-tile gr-tile-${to}" data-gr="tab" data-v="${to}"><span class="gr-tile-ic">${ic(IC[icon])}</span><b>${t(label)}</b></button>`;
     const rsvp = nm ? (room.rsvp[nm.id] || []).find((y) => y.id === uid()) : null;
     const btn = (going, key) => `<button class="btn btn-sm ${rsvp && rsvp.going === going ? "btn-primary" : "btn-ghost"}" data-gr="rsvp" data-m="${esc(nm.id)}" data-v="${going ? 1 : ""}">${t(key)}</button>`;
-    const meet = nm ? `<div class="gr-meet">${dateBlock(nm.date)}<div><b>${esc(nm.time)}</b><p class="gr-text">${esc(nm.topic)}</p>
-        ${room.info.address ? `<p class="th-sub">📍 ${esc(room.info.address)}</p>` : ""}</div></div><div class="gr-row">${btn(true, "go")}${btn(false, "nogo")}</div>`
-      : `<p class="th-sub">${t("noMeet")}</p>`;
+    const meet = nm ? `<p class="gr-next-when">${esc(formatDateHuman(nm.date))} · ${esc(nm.time)}</p><p class="gr-text">${esc(nm.topic)}</p>
+        ${room.info.address ? `<p class="gr-next-place">📍 ${esc(room.info.address)}</p>` : ""}<div class="gr-next-btns">${btn(true, "go")}${btn(false, "nogo")}</div>`
+      : `<p class="gr-next-place">${t("noMeet")}</p>`;
+    // полоса ближайших дат — только когда встреч больше одной
+    const dates = room.meetings.length > 1 ? `<div class="gr-panel">${head("meet", t("meet"), "meet")}
+      <div class="gr-dates">${room.meetings.slice(0, 4).map((y) => `<button class="gr-day" data-gr="tab" data-v="meet">${dateBlock(y.date)}</button>`).join("")}</div></div>` : "";
     const items = nm ? (room.tasks[nm.id] || []).slice(0, 4) : [];
     const tasks = items.length ? items.map((k) => `<p class="gr-row"><span>${esc(k.title)}${k.name ? ` · <b>${esc(k.name)}</b>` : ""}</span>
         ${!k.uid ? `<button class="btn btn-sm btn-primary" data-gr="take" data-m="${esc(nm.id)}" data-id="${esc(k.id)}">${t("take")}</button>` : ""}</p>`).join("") : `<p class="th-sub">${t("planEmpty")}</p>`;
     let team = "";
     if (seesList(g)) {
-      team = `<div class="gr-avs">${room.people.slice(0, 6).map((y) => `<span class="gr-av" title="${esc(y.name)}">${esc(initials(y.name))}</span>`).join("")}${room.people.length > 6 ? `<span class="gr-av gr-av-more">+${room.people.length - 6}</span>` : ""}</div>
-        <button class="btn btn-sm btn-ghost" data-gr="tab" data-v="people">${t("viewAll")} ›</button>`;
+      team = `<div class="gr-avs">${room.people.slice(0, 6).map((y) => `<span class="gr-av" title="${esc(y.name)}">${esc(initials(y.name))}</span>`).join("")}${room.people.length > 6 ? `<span class="gr-av gr-av-more">+${room.people.length - 6}</span>` : ""}</div>`;
     } else if (lname) team = `<div class="gr-lead" style="margin:0"><span class="gr-av">${esc(initials(lname))}</span><span><b>${esc(lname)}</b><br><span class="th-sub">${t("leader")}</span></span></div>`;
     const reqs = leads(g) && room.requests.length ? `<div class="gr-soft gr-soft-peach"><p class="gr-soft-title">🔔 ${t("requests")}: ${room.requests.length}</p>
         <button class="btn btn-primary btn-full" data-gr="tab" data-v="people">${t("viewAll")} ›</button></div>` : "";
@@ -263,11 +274,12 @@ const Groups = (function () {
       ${reqs}
       <div class="gr-sum"><span class="gr-sum-ic">👥</span><div class="gr-sum-body"><b class="gr-sum-name">${esc(title(g))}</b>
         ${tagline ? `<p class="th-sub">${esc(tagline)}</p>` : ""}${chips.length ? `<div class="gr-chips">${chips.map((c) => `<span class="gr-chip">${c}</span>`).join("")}</div>` : ""}</div>
-        <button class="btn btn-sm btn-ghost" data-gr="tab" data-v="about">${t("about")} ›</button></div>
-      <div class="gr-tiles">${tile("chat", "💬", "chat", "tileChat")}${tile("meet", "📅", "meet", "tileMeet")}${tile("plan", "📋", "plan", "tilePlan")}</div>
-      <div class="gr-soft gr-soft-blue"><p class="gr-soft-title">📅 ${t("nextMeet")}</p>${meet}</div>
-      <div class="gr-soft gr-soft-peach"><p class="gr-soft-title">✅ ${t("tasksTitle")}</p>${tasks}</div>
-      ${team ? `<div class="gr-soft"><p class="gr-soft-title">👥 ${t("team")}</p><div class="gr-team">${team}</div></div>` : ""}`;
+        <button class="gr-link gr-more" data-gr="tab" data-v="about" aria-label="${t("about")}">›</button></div>
+      <div class="gr-tiles ${seesList(g) ? "gr-tiles-4" : ""}">${tile("chat", "chat", "chat")}${tile("meet", "meet", "meet")}${tile("plan", "plan", "plan")}${seesList(g) ? tile("people", "people", "people") : ""}</div>
+      <div class="gr-next"><span class="gr-next-label">${t("nextMeet")}</span>${meet}</div>
+      ${dates}
+      <div class="gr-panel gr-panel-warm">${head("plan", t("tasksTitle"), "plan")}${tasks}</div>
+      ${team ? `<div class="gr-panel">${head("people", t("team"), seesList(g) ? "people" : "")}<div class="gr-team">${team}</div></div>` : ""}`;
   }
 
   /* ---- встречи ---- */

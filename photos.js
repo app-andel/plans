@@ -95,10 +95,17 @@ const Photos = (function () {
     return canManage("cover") ? addTile("cover", "photo-cover") : "";
   }
 
+  // обложка отдела — самое новое фото; нажатие открывает его (там же можно удалить)
+  function deptCover(place) {
+    const p = byPlace(place)[0];
+    return p ? `<button class="dp-cover-img" data-action="ph-view" data-id="${escapeHtml(p.id)}"><img src="${safeSrc(p.data)}" alt="${escapeHtml(caption(p))}"></button>` : "";
+  }
+
   // сетка фото; пустой блок видят только те, кто может добавить фото
-  function block(place, title) {
-    const list = byPlace(place);
-    if (!list.length && !canManage(place)) return "";
+  function block(place, title, skip) {
+    const all_ = byPlace(place);
+    if (!all_.length && !canManage(place)) return "";
+    const list = all_.slice(skip || 0); // skip — фото, уже показанные обложкой
     return `
       <section>
         <h2 class="section-title">${title}</h2>
@@ -215,5 +222,5 @@ const Photos = (function () {
     else if (action === "ph-del" && confirm(t("deletePhoto") + "?")) remove(id);
   });
 
-  return { watch, clear, cover, block, backgroundBlock, loaded: () => !cloudOn() || loaded };
+  return { watch, clear, cover, deptCover, block, backgroundBlock, loaded: () => !cloudOn() || loaded };
 })();
