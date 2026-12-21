@@ -131,7 +131,13 @@ const Cloud = (function () {
       watchAccess(user);
     }
     ping();
-    if (!user) setTimeout(() => Access.openInvite(), 300);
+    if (!user) {
+      // гость без входа видит только каталог домашних групп (он открыт правилами)
+      if (CID) gateUnsubs.push(db.doc(`communities/${CID}/content/homeGroups`).onSnapshot((s) => {
+        if (s.exists) { Admin.apply("homeGroups", s.data().items); ping(); }
+      }, (e) => console.warn(e)));
+      setTimeout(() => Access.openInvite(), 300);
+    }
   }
 
   // Профиль хранит только имя и настройки. На доступ он не влияет.

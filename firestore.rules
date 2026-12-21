@@ -40,7 +40,7 @@ service cloud.firestore {
 
       // Общий контент (отделы, события, объявления, группы): пишет только основатель
       match /content/{type} {
-        allow read: if isMember(cid);
+        allow read: if isMember(cid) || type == 'homeGroups'; // каталог домашних групп виден и гостям
         allow write: if isOwner(cid)
           && type in ['departments', 'events', 'announcements', 'homeGroups'];
       }
@@ -344,9 +344,20 @@ service cloud.firestore {
             && str(request.resource.data.phone, 30);
           allow delete: if leadsGroup() || (isMember(cid) && uid == request.auth.uid);
         }
+        // заявки: член церкви пишет в документ со своим uid, гость — в новый документ (его никто не читает, кроме руководителя)
         match /requests/{uid} {
           allow read: if leadsGroup() || (isMember(cid) && uid == request.auth.uid);
-          allow create, update: if isMember(cid) && uid == request.auth.uid
+          allow create: if (isMember(cid) && uid == request.auth.uid
+              && request.resource.data.keys().hasOnly(['name', 'phone', 'ts'])
+              && str(request.resource.data.name, 120) && request.resource.data.name.size() > 1
+              && str(request.resource.data.phone, 30) && request.resource.data.phone.size() > 5
+              && now(request.resource.data.ts))
+            || (request.resource.data.keys().hasOnly(['name', 'phone', 'ts', 'guest'])
+              && request.resource.data.guest == true && uid.size() >= 20
+              && str(request.resource.data.name, 120) && request.resource.data.name.size() > 1
+              && str(request.resource.data.phone, 30) && request.resource.data.phone.size() > 5
+              && now(request.resource.data.ts));
+          allow update: if isMember(cid) && uid == request.auth.uid
             && request.resource.data.keys().hasOnly(['name', 'phone', 'ts'])
             && str(request.resource.data.name, 120) && str(request.resource.data.phone, 30)
             && now(request.resource.data.ts);
@@ -358,14 +369,14 @@ service cloud.firestore {
             && str(request.resource.data.phone, 30);
           allow delete: if leadsGroup() || (isMember(cid) && uid == request.auth.uid);
         }
-        // страница группы: видна всей общине
+        // страница группы — «визитка»: видна всем, в том числе гостям (без телефонов)
         match /public/profile {
-          allow read: if isMember(cid);
-          allow write: if editsPage() && request.resource.data.keys().hasOnly(['about', 'phone'])
-            && str(request.resource.data.about, 1500) && str(request.resource.data.phone, 30);
+          allow read: if true;
+          allow write: if editsPage() && request.resource.data.keys().hasOnly(['about'])
+            && str(request.resource.data.about, 1500);
         }
         match /photos/{pid} {
-          allow read: if isMember(cid);
+          allow read: if true;
           allow create: if editsPage() && request.resource.data.keys().hasOnly(['data', 'ts'])
             && str(request.resource.data.data, 450000) && request.resource.data.data.matches('data:image/jpeg;base64,.*')
             && now(request.resource.data.ts);
