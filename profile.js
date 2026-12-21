@@ -239,5 +239,7 @@ const Profile = (function () {
     if (key) state.draft[key] = ev.target.value;
   });
 
-  return { render, close, row, value, chevron, title: () => tx("community") };
+  // значок аккаунта вверху открывает профиль сразу развёрнутым
+  const expand = () => { state.open = true; };
+  return { render, close, expand, row, value, chevron, title: () => tx("community") };
 })();

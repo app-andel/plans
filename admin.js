@@ -248,5 +248,22 @@ const Admin = (function () {
 
   // объявления прямо с главной: добавить / изменить / удалить (только основатель — так в правилах Firestore)
   const annDelete = (id) => { if (isOwner() && confirm(tx("sure"))) run("announcements", () => write("announcements", (items) => items.filter((x) => x.id !== id)), true); };
-  return { apply, button, designButton, patchEvent, failText: () => tx("fail"), canEdit: isOwner, annForm: (id) => { if (isOwner()) form("announcements", id || "", true); }, annDelete };
+  // отделы и домашние группы прямо из окон приложения (только основатель — так в правилах Firestore)
+  async function deptDelete(id) {
+    if (!isOwner() || !id || id === "homegroups" || !confirm(tx("sure"))) return false;
+    let ok = false;
+    await run("departments", async () => {
+      await write("departments", (items) => items.filter((x) => x.id !== id));
+      ok = true;
+      try { await Dept.dropInfo(id); } catch (e) { console.warn(e); }
+    }, true);
+    return ok;
+  }
+  const hgDelete = (id) => { if (isOwner() && confirm(tx("sure"))) run("homeGroups", () => write("homeGroups", (items) => items.filter((x) => x.id !== id)), true); };
+  return {
+    apply, button, designButton, patchEvent, failText: () => tx("fail"), canEdit: isOwner,
+    annForm: (id) => { if (isOwner()) form("announcements", id || "", true); }, annDelete,
+    deptForm: (id) => { if (isOwner()) form("departments", id || "", true); }, deptDelete,
+    hgForm: (id) => { if (isOwner()) form("homeGroups", id || "", true); }, hgDelete,
+  };
 })();

@@ -1649,3 +1649,7 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 }
 .ann-menu .dm-item:active { background: var(--primary-glass); }
 .ann-menu .dm-item svg { flex-shrink: 0; color: var(--primary); }
+
+/* пункт «Видалити відділ» в меню ⋮ */
+.dept-menu .dm-item svg { flex-shrink: 0; color: var(--primary); }
+.dept-menu .dm-danger, .dept-menu .dm-danger svg { color: #b3261e; }

@@ -1259,7 +1259,7 @@ function renderDepartmentsList() {
         </div>
       `).join("")}
     </div>
-    ${!cloudOn() && isAdminUser() ? `<button class="btn btn-primary btn-full" data-action="open-create-department">${t("newDepartment")}</button>` : ""}
+    ${!cloudOn() && isAdminUser() ? `<button class="btn btn-primary btn-full" data-action="open-create-department">${t("newDepartment")}</button>` : annCanWrite() ? `<button class="btn btn-primary btn-full" data-action="new-dept">${t("newDepartment")}</button>` : ""}
   `;
 }
 
@@ -1274,6 +1274,7 @@ function renderHomeGroups() {
           <p class="event-desc">${t("deptLeader")}: ${escapeHtml(loc(g, "leader"))} · ${escapeHtml(loc(g, "topic"))}</p>
           <div class="event-footer">
             <span class="event-count">👥 ${g.members.length}</span>
+            ${annCanWrite() ? `<button class="btn btn-sm btn-ghost" data-action="hg-edit" data-id="${escapeHtml(g.id)}" aria-label="edit">✎</button>` : ""}
             <button class="btn btn-sm btn-primary" data-action="join-homegroup" data-group="${g.id}">${t("joinGroup")}</button>
           </div>
         </div>
@@ -1297,6 +1298,8 @@ function renderDepartmentDetail(deptId) {
   const menuItems = [
     editBtn ? `<div class="dm-edit">${editBtn}</div>` : "",
     canAddPhoto ? `<button class="dm-item" data-dm="photo">📷 ${ua ? "Додати фото" : "Добавить фото"}</button>` : "",
+    annCanWrite() && dep.id === "homegroups" ? `<button class="dm-item" data-dm="addhg"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>${ua ? "Додати домашню групу" : "Добавить домашнюю группу"}</button>` : "",
+    annCanWrite() && dep.id !== "homegroups" ? `<button class="dm-item dm-danger" data-dm="deldept" data-dept="${escapeHtml(dep.id)}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>${ua ? "Видалити відділ" : "Удалить отдел"}</button>` : "",
   ].join("");
 
   return `
@@ -1763,6 +1766,8 @@ document.addEventListener("click", function (ev) {
     }
 
     case "ann-date": openAnnDate(target.dataset.key); break;
+    case "new-dept": if (typeof Admin !== "undefined") Admin.deptForm(""); break;
+    case "hg-edit": if (typeof Admin !== "undefined") Admin.hgForm(target.dataset.id); break;
     case "ann-add": if (typeof Dept !== "undefined") Dept.annForm(""); break;
     case "ann-edit":
       if (target.dataset.da) Dept.annForm(target.dataset.id);
@@ -2052,7 +2057,7 @@ document.addEventListener("click", function (ev) {
 
     case "open-login":
       // уже вошёл — кружок открывает профиль, а не форму входа
-      if (isSignedIn()) { AppState.tab = "profile"; AppState.activeDepartment = null; render(); }
+      if (isSignedIn()) { Profile.expand(); AppState.tab = "profile"; AppState.activeDepartment = null; render(); }
       else modalLogin();
       break;
 
@@ -2207,6 +2212,10 @@ document.addEventListener("click", (e) => {
   if (!menu) return;
   const b = e.target.closest && e.target.closest("[data-dm]");
   if (b && b.dataset.dm === "toggle") { menu.hidden = !menu.hidden; return; }
+  if (b && b.dataset.dm === "addhg") Admin.hgForm("");
+  if (b && b.dataset.dm === "deldept") {
+    Admin.deptDelete(b.dataset.dept).then((ok) => { if (ok) { AppState.activeDepartment = null; render(); } });
+  }
   if (b && b.dataset.dm === "photo") {
     const el = document.querySelector(".dept-photos .photo-add");
     if (el) el.click();
