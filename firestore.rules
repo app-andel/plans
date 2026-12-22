@@ -76,8 +76,10 @@ service cloud.firestore {
         return isMember(cid) && myRole(cid) == 'leader'
           && deptId in get(mdoc(cid, request.auth.uid)).data.departments;
       }
-      function canDept(deptId) {
-        return isMember(cid) && (override('departments_e') == null ? isAdminLevel(cid) || leadsDept(deptId) : override('departments_e'));
+      function canDept(deptId) { return isAdminLevel(cid) || leadsDept(deptId); }
+      // то же, но с учётом галочки для конкретного раздела отдела
+      function canPart(part, deptId) {
+        return isMember(cid) && (override(part) == null ? canDept(deptId) : override(part));
       }
 
       // Видимость мероприятия: public — всем, members — членам общины, leaders — руководителям и выше
@@ -85,22 +87,22 @@ service cloud.firestore {
       match /deptEvents/{id} {
         allow read: if isMember(cid)
           && (resource.data.visibility in ['public', 'members'] || isLeaderUp());
-        allow create: if canDept(request.resource.data.department)
+        allow create: if canPart('events_e', request.resource.data.department)
           && request.resource.data.visibility in ['public', 'members', 'leaders'];
-        allow update: if canDept(resource.data.department) && canDept(request.resource.data.department)
+        allow update: if canPart('events_e', resource.data.department) && canPart('events_e', request.resource.data.department)
           && request.resource.data.visibility in ['public', 'members', 'leaders'];
-        allow delete: if canDept(resource.data.department);
+        allow delete: if canPart('events_e', resource.data.department);
       }
 
       match /plans/{id} {
         allow read: if isMember(cid);
-        allow create: if canDept(request.resource.data.deptId);
-        allow update: if (canDept(resource.data.deptId) && request.resource.data.deptId == resource.data.deptId)
+        allow create: if canPart('plans_e', request.resource.data.deptId);
+        allow update: if (canPart('plans_e', resource.data.deptId) && request.resource.data.deptId == resource.data.deptId)
           // назначенный участник отмечает только свой статус
           || (isMember(cid) && resource.data.personId == request.auth.uid
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
               && request.resource.data.status in ['confirmed', 'needReplace']);
-        allow delete: if canDept(resource.data.deptId);
+        allow delete: if canPart('plans_e', resource.data.deptId);
       }
 
       // График субботней школы и проповеди: видят все участники; меняют администраторы,
@@ -129,37 +131,40 @@ service cloud.firestore {
       // Документ называется «отдел_дата», чтобы нельзя было записать в чужой отдел.
       match /rosterDays/{id} {
         allow read: if isMember(cid);
-        allow create, update: if canDept(request.resource.data.dept)
+        allow create, update: if canPart('roster_e', request.resource.data.dept)
           && id == request.resource.data.dept + '_' + request.resource.data.date
           && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
           && request.resource.data.keys().hasOnly(['dept', 'date', 'note', 'songs', 'slots', 'updated']);
-        allow delete: if canDept(resource.data.dept);
+        allow delete: if canPart('roster_e', resource.data.dept);
       }
       match /rosterMeta/{deptId} {
         allow read: if isMember(cid);
-        allow create, update: if canDept(deptId)
+        allow create, update: if canPart('roster_e', deptId)
           && request.resource.data.keys().hasOnly(['roles', 'songs']);
       }
 
       // Общий план служения: шаблон и то, что вписано вручную на дату. Меняют те же, кто меняет график субботней школы.
+      function canProgram() {
+        return isMember(cid) && (override('program_e') == null ? isAdminLevel(cid) || myRole(cid) == 'secretary' || dutyEditor() : override('program_e'));
+      }
       match /planDays/{date} {
         allow read: if isMember(cid);
-        allow create, update: if canDuty()
+        allow create, update: if canProgram()
           && date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
           && request.resource.data.keys().hasOnly(['items', 'updated']);
-        allow delete: if canDuty();
+        allow delete: if canProgram();
       }
       match /planMeta/{id} {
         allow read: if isMember(cid);
-        allow create, update: if canDuty() && id == 'template'
+        allow create, update: if canProgram() && id == 'template'
           && request.resource.data.keys().hasOnly(['parts', 'updated']);
       }
 
       // План конкретного события (id = событие_дата). Меняют редакторы графика и администраторы;
       // руководитель отдела — только план мероприятия своего отдела.
       function canPlan(p) {
-        return canDuty()
-          || (p.dept != '' && canDept(p.dept)
+        return canProgram()
+          || (p.dept != '' && canPart('plans_e', p.dept)
               && get(/databases/$(database)/documents/communities/$(cid)/deptEvents/$(p.eventId)).data.department == p.dept);
       }
       function planValid(id) {
@@ -195,17 +200,17 @@ service cloud.firestore {
       }
       match /deptAnnouncements/{id} {
         allow read: if isMember(cid);
-        allow create: if canDept(request.resource.data.dept) && annValid()
+        allow create: if canPart('news_e', request.resource.data.dept) && annValid()
           && request.resource.data.by == request.auth.uid;
-        allow update: if canDept(resource.data.dept) && canDept(request.resource.data.dept) && annValid();
-        allow delete: if canDept(resource.data.dept);
+        allow update: if canPart('news_e', resource.data.dept) && canPart('news_e', request.resource.data.dept) && annValid();
+        allow delete: if canPart('news_e', resource.data.dept);
       }
 
       match /deptInfo/{deptId} {
         allow read: if isMember(cid);
-        allow create, update: if canDept(deptId)
+        allow create, update: if canPart('info_e', deptId)
           && request.resource.data.keys().hasOnly(['name_ru', 'name_ua', 'description_ru', 'description_ua', 'icon']);
-        allow delete: if canDept(deptId);
+        allow delete: if canPart('info_e', deptId);
       }
 
       // Проекты для пожертвований: читают все члены.
@@ -346,7 +351,11 @@ service cloud.firestore {
         }
         function overseer() { return head() || (isMember(cid) && myRole(cid) == 'pastor'); }
         function editsPage() {
-          return leadsGroup() || (isMember(cid) && (override('homegroups_e') == null ? head() || myRole(cid) in ['owner', 'admin'] : override('homegroups_e')));
+          return leadsGroup() || (isMember(cid) && (override('gpage_e') == null ? head() || myRole(cid) in ['owner', 'admin'] : override('gpage_e')));
+        }
+
+        function addsPeople() {
+          return leadsGroup() || (isMember(cid) && (override('gpeople_e') == null ? head() || myRole(cid) in ['owner', 'admin'] : override('gpeople_e')));
         }
 
         allow read: if isMember(cid);                      // только число людей
@@ -356,7 +365,7 @@ service cloud.firestore {
         match /people/{uid} {
           // список целиком: руководитель группы, руководитель домашних церквей, пастор
           allow read: if leadsGroup() || overseer() || (isMember(cid) && uid == request.auth.uid);
-          allow create: if editsPage()
+          allow create: if addsPeople()
             && request.resource.data.keys().hasOnly(['name', 'phone', 'joinedAt'])
             && str(request.resource.data.name, 120) && str(request.resource.data.phone, 30)
             && now(request.resource.data.joinedAt);
@@ -468,9 +477,9 @@ service cloud.firestore {
       match /materials/{id} {
         allow read: if isMember(cid)
           && (resource.data.audience == 'all' || isAdminLevel(cid) || inDeptTeam(resource.data.dept));
-        allow create: if canDept(request.resource.data.dept) && materialValid();
-        allow update: if canDept(resource.data.dept) && canDept(request.resource.data.dept) && materialValid();
-        allow delete: if canDept(resource.data.dept);
+        allow create: if canPart('materials_e', request.resource.data.dept) && materialValid();
+        allow update: if canPart('materials_e', resource.data.dept) && canPart('materials_e', request.resource.data.dept) && materialValid();
+        allow delete: if canPart('materials_e', resource.data.dept);
       }
 
       // Молитвенные просьбы: автор выбирает, видит вся община или только служители и руководство
@@ -505,12 +514,12 @@ service cloud.firestore {
       // Фотографии: видят участники, добавляют и удаляют основатель и администратор
       match /photos/{id} {
         allow read: if isMember(cid);
-        allow create: if canDept(request.resource.data.place)
+        allow create: if canPart('photos_e', request.resource.data.place)
           && request.resource.data.keys().hasOnly(['place', 'data', 'cap_ru', 'cap_ua', 'created'])
           && request.resource.data.data is string
           && request.resource.data.data.size() < 700000
           && request.resource.data.data.matches('data:image/jpeg;base64,.*');
-        allow delete: if canDept(resource.data.place);
+        allow delete: if canPart('photos_e', resource.data.place);
       }
 
       match /members/{uid} {

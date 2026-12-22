@@ -9,23 +9,23 @@ const Perms = (function () {
   const L = {
     ru: { title: "Права доступа", role: "Роль", see: "Видит", edit: "Изменяет", ro: "Только просмотр. Менять могут администратор и пастор.",
       note: "Владелец, администратор и пастор всегда имеют полный доступ. «Видит» скрывает раздел в приложении, но не закрывает данные в базе.",
-      departments: "Отделы: планы, материалы, фото", duty: "График служения", homegroups: "Домашние группы: страница и люди", cards: "Карточки на главной", calendar: "Календарь", team: "Команда",
+      departments: "Раздел «Отделы»", events: "Мероприятия отделов", plans: "Планы служения", roster: "График отдела", materials: "Материалы", news: "Объявления отдела", photos: "Фото отделов", info: "Название и описание отдела", duty: "График служения общины", program: "План богослужения", gpage: "Страница и фото группы", gpeople: "Добавление людей", gDept: "Отделы", gDuty: "Служение", gGroups: "Домашние группы", gApp: "Приложение", cards: "Карточки на главной", calendar: "Календарь", team: "Команда",
       member: "Участник", volunteer: "Служитель", leader: "Руководитель отдела", secretary: "Секретарь", presbyter: "Пресвитер", own: "свой отдел", fail: "Не сохранено. Проверьте, опубликованы ли новые правила." },
     ua: { title: "Права доступу", role: "Роль", see: "Бачить", edit: "Редагує", ro: "Лише перегляд. Змінювати можуть адміністратор і пастор.",
       note: "Власник, адміністратор і пастор завжди мають повний доступ. «Бачить» ховає розділ у застосунку, але не закриває дані в базі.",
-      departments: "Відділи: плани, матеріали, фото", duty: "Графік служіння", homegroups: "Домашні групи: сторінка та люди", cards: "Картки на головній", calendar: "Календар", team: "Команда",
+      departments: "Розділ «Відділи»", events: "Заходи відділів", plans: "Плани служіння", roster: "Графік відділу", materials: "Матеріали", news: "Оголошення відділу", photos: "Фото відділів", info: "Назва та опис відділу", duty: "Графік служіння громади", program: "План богослужіння", gpage: "Сторінка та фото групи", gpeople: "Додавання людей", gDept: "Відділи", gDuty: "Служіння", gGroups: "Домашні групи", gApp: "Застосунок", cards: "Картки на головній", calendar: "Календар", team: "Команда",
       member: "Учасник", volunteer: "Служитель", leader: "Керівник відділу", secretary: "Секретар", presbyter: "Пресвітер", own: "свій відділ", fail: "Не збережено. Перевірте, чи опубліковані нові правила." },
   };
   const tx = (k) => L[lang()][k];
   const FULL = ["owner", "admin", "pastor"], ROLES = ["member", "volunteer", "leader", "secretary", "presbyter"];
   // раздел: есть ли галочки «видит» / «изменяет», и у кого это разрешено обычно
+  const boss = (r) => r === "presbyter", deptE = (r) => r === "leader" || r === "presbyter", dutyE = (r) => r === "secretary" || r === "presbyter";
+  const dept = (id) => ({ id, e: deptE, own: true });
   const ROWS = [
-    { id: "departments", v: () => true, e: (r) => r === "leader" || r === "presbyter" },
-    { id: "duty", v: () => true, e: (r) => r === "secretary" || r === "presbyter" },
-    { id: "homegroups", e: () => false },
-    { id: "cards", e: (r) => r === "presbyter" },
-    { id: "calendar", v: () => true },
-    { id: "team", v: (r) => r === "leader" || r === "presbyter" },
+    { head: "gDept" }, { id: "departments", v: () => true }, dept("events"), dept("plans"), dept("roster"), dept("materials"), dept("news"), dept("photos"), dept("info"),
+    { head: "gDuty" }, { id: "duty", v: () => true, e: dutyE }, { id: "program", e: dutyE },
+    { head: "gGroups" }, { id: "gpage", e: () => false }, { id: "gpeople", e: () => false },
+    { head: "gApp" }, { id: "cards", e: boss }, { id: "calendar", v: () => true }, { id: "team", v: (r) => r === "leader" || r === "presbyter" },
   ];
   let data = {}, watched = "", unsub = null, shown = "member";
   const me = () => (cloudOn() ? Cloud.S.member : null);
@@ -60,7 +60,7 @@ const Perms = (function () {
   }
   const table = () => `<div class="th-chips">${ROLES.map((r) => `<button type="button" class="th-chip ${r === shown ? "active" : ""}" data-action="pm-role" data-role="${r}">${tx(r)}</button>`).join("")}</div>
     <div class="pm-row pm-head"><span></span><span>${tx("see")}</span><span>${tx("edit")}</span></div>
-    ${ROWS.map((x) => `<div class="pm-row"><span>${tx(x.id)}${shown === "leader" && x.id === "departments" ? ` <small>(${tx("own")})</small>` : ""}</span>${box(shown, x, "v")}${box(shown, x, "e")}</div>`).join("")}
+    ${ROWS.map((x) => x.head ? `<p class="pm-group">${tx(x.head)}</p>` : `<div class="pm-row"><span>${tx(x.id)}${shown === "leader" && x.own ? ` <small>(${tx("own")})</small>` : ""}</span>${box(shown, x, "v")}${box(shown, x, "e")}</div>`).join("")}
     <p class="th-sub">${mayEdit() ? tx("note") : tx("ro")}</p>`;
   function paint() { const el = document.getElementById("pm-root"); if (el) el.innerHTML = table(); }
 

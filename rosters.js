@@ -59,7 +59,7 @@ const Roster = (function () {
   const col = (name) => firebase.firestore().collection(`communities/${Cloud.S.community.id}/${name}`);
 
   const visible = () => (cloudOn() ? !!Cloud.S.member : currentUser().role !== "guest");
-  const canEdit = (deptId) => visible() && Dept.canManage(deptId);
+  const canEdit = (deptId) => visible() && Dept.canManage(deptId, "roster");
 
   function ping() {
     const a = document.activeElement;

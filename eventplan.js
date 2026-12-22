@@ -51,9 +51,8 @@ const EventPlan = (function () {
   // кто может менять: редакторы графика и администраторы; руководитель — план мероприятия своего отдела
   function canEdit(x) {
     if (cloudOn() && !Cloud.S.member) return false;
-    if (typeof Duty !== "undefined" && Duty.canEdit()) return true;
-    const u = currentUser();
-    return !!x.dept && u.role === "leader" && (u.departments || []).includes(x.dept);
+    if (typeof Duty !== "undefined" && Duty.canEditPlan()) return true;
+    return !!x.dept && Dept.canManage(x.dept, "plans");
   }
 
   // событие или карточка → ключ плана

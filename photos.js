@@ -21,7 +21,7 @@ const Photos = (function () {
   const byPlace = (place) => all().filter((p) => p.place === place).sort((a, b) => b.created - a.created);
   // обложка и галерея — основатель и администратор; фото отдела — ещё и его руководитель
   const canManage = (place) => (!cloudOn() || !!Cloud.S.community)
-    && (place === "cover" || place === "gallery" ? isAdminUser() : Dept.canManage(place));
+    && (place === "cover" || place === "gallery" ? isAdminUser() : Dept.canManage(place, "photos"));
   const safeSrc = (s) => (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s || "") ? s : "");
   const caption = (p) => p["cap_" + lang()] || p.cap_ru || p.cap_ua || "";
 

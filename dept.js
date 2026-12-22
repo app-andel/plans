@@ -20,12 +20,14 @@ const Dept = (function () {
   const tx = (k) => L[lang()][k];
   const cloud = { deptEvents: [], plans: [], deptInfo: [], deptAnnouncements: [] };
 
-  function canManage(deptId) {
+  // part — конкретное право из «Прав доступа»; без него — обычная проверка «руководит отделом»
+  function canManage(deptId, part) {
     const u = currentUser();
     if (cloudOn() && !Cloud.S.member) return false;
-    return Perms.can("departments_e", isAdminUser() || (u.role === "leader" && (u.departments || []).includes(deptId)));
+    const def = isAdminUser() || (u.role === "leader" && (u.departments || []).includes(deptId));
+    return part ? Perms.can(part + "_e", def) : def;
   }
-  const manageable = () => Data.get().departments.filter((d) => d.id !== "homegroups" && canManage(d.id));
+  const manageable = (part) => Data.get().departments.filter((d) => d.id !== "homegroups" && canManage(d.id, part));
 
   /* ---- данные ---- */
   // чужие строки из облака очищаем: часть полей выводится в разметку как есть
@@ -79,21 +81,21 @@ const Dept = (function () {
   }
   const plan = (dep) => (cloudOn() ? cloud.plans.filter((p) => p.deptId === dep.id) : dep.schedule || []);
   const info = (deptId) => cloud.deptInfo.find((x) => x.id === deptId) || {};
-  const canEditEvent = (e) => (cloudOn() ? !!e.deptEvent : true) && canManage(e.department);
+  const canEditEvent = (e) => (cloudOn() ? !!e.deptEvent : true) && canManage(e.department, "events");
   const dropInfo = (deptId) => ref("deptInfo").doc(deptId).delete();
 
   /* ---- кнопки ---- */
   const btn = (action, data, text, cls) =>
     `<button class="btn ${cls || "btn-ghost btn-sm"}" data-action="${action}" ${data}>${text}</button>`;
-  const createButton = (date) => (manageable().length ? btn("dp-event", date ? `data-date="${escapeHtml(date)}"` : "", tx("newEvent"), "btn-primary btn-full") : "");
-  const editButton = (id) => (canManage(id) ? btn("dp-dept", `data-dept="${escapeHtml(id)}"`, "✏️ " + tx("editDept")) : "");
-  const addPlanButton = (id) => (canManage(id) ? btn("dp-task", `data-dept="${escapeHtml(id)}"`, tx("addPlan"), "btn-primary btn-full") : "");
+  const createButton = (date) => (manageable("events").length ? btn("dp-event", date ? `data-date="${escapeHtml(date)}"` : "", tx("newEvent"), "btn-primary btn-full") : "");
+  const editButton = (id) => (canManage(id, "info") ? btn("dp-dept", `data-dept="${escapeHtml(id)}"`, "✏️ " + tx("editDept")) : "");
+  const addPlanButton = (id) => (canManage(id, "plans") ? btn("dp-task", `data-dept="${escapeHtml(id)}"`, tx("addPlan"), "btn-primary btn-full") : "");
   const eventButtons = (e) => (canEditEvent(e) ? `
     <div class="row-buttons">
       ${btn("dp-event", `data-id="${escapeHtml(e.id)}"`, "✏️ " + tx("edit"))}
       ${btn("dp-event-del", `data-id="${escapeHtml(e.id)}"`, "🗑 " + tx("del"))}
     </div>` : "");
-  const planButtons = (deptId, taskId) => (canManage(deptId) ? `
+  const planButtons = (deptId, taskId) => (canManage(deptId, "plans") ? `
     <div class="row-buttons">
       ${btn("dp-task", `data-dept="${escapeHtml(deptId)}" data-id="${escapeHtml(taskId)}"`, "✏️ " + tx("edit"))}
       ${btn("dp-task-del", `data-dept="${escapeHtml(deptId)}" data-id="${escapeHtml(taskId)}"`, "🗑 " + tx("del"))}
@@ -133,7 +135,7 @@ const Dept = (function () {
 
   function eventForm(id, presetDate) {
     const e = id ? events().find((x) => x.id === id) : (presetDate ? { date: presetDate } : {});
-    if (!e || (id ? !canEditEvent(e) : !manageable().length)) return;
+    if (!e || (id ? !canEditEvent(e) : !manageable("events").length)) return;
     openModal(`
       <h2 class="modal-title">${id ? tx("editEvent") : t("createEventTitle")}</h2>
       <div class="form-stack">
@@ -141,7 +143,7 @@ const Dept = (function () {
         <label>${t("eventDate")}<input class="input" id="ce-date" type="date" value="${escapeHtml(e.date || "")}"></label>
         <label>${t("eventTime")}<input class="input" id="ce-time" type="time" value="${escapeHtml(e.time || "")}"></label>
         ${biInputs("ce", "location", t("eventLocation"), e)}
-        <label>${t("eventOrganizer")}<select class="input" id="ce-dept">${manageable().map((d) => option(d.id, shown(d).name, e.department)).join("")}</select></label>
+        <label>${t("eventOrganizer")}<select class="input" id="ce-dept">${manageable("events").map((d) => option(d.id, shown(d).name, e.department)).join("")}</select></label>
         ${biInputs("ce", "description", t("eventDescription"), e, true)}
         <label>${t("eventVisibility")}<select class="input" id="ce-visibility">
           ${option("public", t("visPublic"), e.visibility || "public")}${option("members", t("visMembers"), e.visibility)}${option("leaders", t("visLeaders"), e.visibility)}
@@ -157,7 +159,7 @@ const Dept = (function () {
     const title = await readBi("ce", "title");
     const date = val("ce-date"), time = val("ce-time"), department = val("ce-dept");
     if (!title.title || !date || !time) { toast(t("fillRequired")); return false; }
-    if (!canManage(department)) return false;
+    if (!canManage(department, "events")) return false;
     const repeatSet = Repeat.read(date);
     const joinSet = repeatSet && readJoin();
     if (!joinSet) return false;
@@ -183,7 +185,7 @@ const Dept = (function () {
   }
 
   function taskForm(deptId, id) {
-    if (!canManage(deptId)) return;
+    if (!canManage(deptId, "plans")) return;
     const task = (id && plan(deptById(deptId)).find((x) => x.id === id)) || {};
     openModal(`
       <h2 class="modal-title">${tx("editPlan")}</h2>
@@ -203,7 +205,7 @@ const Dept = (function () {
   async function saveTask(deptId, id) {
     const role = val("at-role"), date = val("at-date");
     if (!role || !date) { toast(t("fillRequired")); return false; }
-    if (!canManage(deptId)) return false;
+    if (!canManage(deptId, "plans")) return false;
     const dep = deptById(deptId);
     const old = (id && plan(dep).find((x) => x.id === id)) || {};
     const personId = val("at-person") || null;
@@ -336,7 +338,7 @@ const Dept = (function () {
   }
 
   function deptForm(deptId) {
-    if (!canManage(deptId)) return;
+    if (!canManage(deptId, "info")) return;
     let d = deptById(deptId);
     if (cloudOn()) d = Cloud.withLabels(d);
     photoDraft = null; cr = null;
@@ -364,7 +366,7 @@ const Dept = (function () {
   async function saveDept(deptId) {
     const name = await readBi("dp", "name"), description = await readBi("dp", "description");
     if (!name.name) { toast(t("fillRequired")); return false; }
-    if (!canManage(deptId)) return false;
+    if (!canManage(deptId, "info")) return false;
     let icon = val("dp-icon") || "⭐";
     if (photoDraft) icon = photoDraft;                 // новое фото
     else if (photoDraft === null && photoCur) icon = photoCur; // прежнее фото не трогали
@@ -391,16 +393,16 @@ const Dept = (function () {
   }
 
   async function removeTask(deptId, id) {
-    if (!canManage(deptId)) return;
+    if (!canManage(deptId, "plans")) return;
     if (cloudOn()) await ref("plans").doc(id).delete();
     else { const dep = deptById(deptId); dep.schedule = dep.schedule.filter((x) => x.id !== id); Data.save(); }
   }
 
   /* ---- оголошення відділів на головній (керівник — лише свого відділу) ---- */
   const annAll = () => (cloudOn() ? cloud.deptAnnouncements.map((a) => Object.assign({}, a, { department: a.dept || "", deptAnn: true })) : []);
-  const canAnn = (deptId) => !!(cloudOn() && Cloud.S.member) && (deptId ? canManage(deptId) : isAdminUser());
-  const annDepts = () => (isAdminUser() ? Data.get().departments.filter((x) => x.id !== "homegroups") : manageable());
-  const canAddAnn = () => !!(cloudOn() && Cloud.S.member) && (isAdminUser() || manageable().length > 0);
+  const canAnn = (deptId) => !!(cloudOn() && Cloud.S.member) && (deptId ? canManage(deptId, "news") : isAdminUser());
+  const annDepts = () => manageable("news");
+  const canAddAnn = () => !!(cloudOn() && Cloud.S.member) && (manageable("news").length > 0);
   const deptLabel = (x) => (Cloud.dept ? Cloud.dept(x).name : x.name);
 
   function annForm(id) {

@@ -50,7 +50,9 @@ const Groups = (function () {
   const m = () => member();
   const homeLead = () => !!m() && !viewMasked() && m().role === "leader" && (m().departments || []).includes("homegroups");
   const seesList = (g) => leads(g) || homeLead() || (!!m() && !viewMasked() && m().role === "pastor");
-  const canEdit = (g) => leads(g) || Perms.can("homegroups_e", homeLead() || (!!m() && !viewMasked() && ["owner", "admin"].includes(m().role)));
+  const usual = () => homeLead() || (!!m() && !viewMasked() && ["owner", "admin"].includes(m().role));
+  const canEdit = (g) => leads(g) || Perms.can("gpage_e", usual());
+  const canAdd = (g) => leads(g) || Perms.can("gpeople_e", usual());
   const flagKey = (g) => "gr-req:" + g;
   const initials = (n) => String(n || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   const tel = (s) => String(s || "").replace(/[^+0-9]/g, "");
@@ -358,7 +360,7 @@ const Groups = (function () {
   /* ---- люди (руководитель группы, руководитель домашних церквей, пастор) ---- */
   // руководитель добавляет человека сам, без заявки (как в команде отдела)
   function addHtml() {
-    if (!canEdit(room.g)) return "";
+    if (!canAdd(room.g)) return "";
     const have = new Set(room.people.map((p) => p.id));
     const rest = adding ? (Cloud.S.members || []).filter((y) => y.name && !have.has(y.id)).sort((a, b) => String(a.name).localeCompare(String(b.name), "uk")) : [];
     return `<button class="btn btn-primary btn-full" data-gr="add-open" aria-expanded="${adding}">＋ ${t("addPerson")}</button>

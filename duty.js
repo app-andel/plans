@@ -77,10 +77,10 @@ const Duty = (function () {
   function clear() { cloudDays = {}; cloudMeta = {}; }
 
   const visible = () => (cloudOn() ? !!Cloud.S.member : currentUser().role !== "guest");
-  function canEdit() {
-    if (!visible() || viewMasked()) return false;
-    return Perms.can("duty_e", isAdminUser() || currentUser().role === "secretary" || (meta().editors || []).includes(currentUser().id));
-  }
+  const usual = () => isAdminUser() || currentUser().role === "secretary" || (meta().editors || []).includes(currentUser().id);
+  const allowed = (key) => visible() && !viewMasked() && Perms.can(key, usual());
+  const canEdit = () => allowed("duty_e");
+  const canEditPlan = () => allowed("program_e");
 
   // patch: { lesson, note, slots: { id: {n,u} | null } }
   function save(date, patch) {
@@ -666,5 +666,5 @@ const Duty = (function () {
       .map((x) => ({ n: x.p.n, u: x.p.u || "", me: isMe(x.p), role: x.r.id, where: tx("school") + " · " + rShort(x.r) }));
   }
 
-  return { render: page, after, homeCard, watch, clear, visible, label: () => tx("nav"), assignmentsOn, people, norm, canEdit, slotOf: slot, roleList: () => roles().map((r) => ({ id: r.id, name: rName(r) })), topicOf: (date) => (days()[date] || {}).topic || "" };
+  return { render: page, after, homeCard, watch, clear, visible, label: () => tx("nav"), assignmentsOn, people, norm, canEdit, canEditPlan, slotOf: slot, roleList: () => roles().map((r) => ({ id: r.id, name: rName(r) })), topicOf: (date) => (days()[date] || {}).topic || "" };
 })();

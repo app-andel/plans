@@ -75,7 +75,7 @@ const Materials = (function () {
 
   function page(deptId) {
     if (!active()) return `<p class="empty-note">${tx("empty")}</p>`;
-    const manage = Dept.canManage(deptId);
+    const manage = Dept.canManage(deptId, "materials");
     const groups = {};
     all().filter((m) => m.dept === deptId).forEach((m) => (groups[m.section || ""] = groups[m.section || ""] || []).push(m));
     const isLink = (m) => /^https:\/\//i.test(m.link);

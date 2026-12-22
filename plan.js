@@ -63,7 +63,7 @@ const Plan = (function () {
   const tpl = () => { const t = cloudOn() ? cloudTpl : local().tpl; return Array.isArray(t) && t.length ? t : defaultTpl(); };
   const days = () => (cloudOn() ? cloudDays : local().days);
   const itemOf = (date, id) => ((((days()[date] || {}).items) || {})[id]) || {};
-  const canEdit = () => typeof Duty !== "undefined" && Duty.canEdit();
+  const canEdit = () => typeof Duty !== "undefined" && Duty.canEditPlan();
   const visible = () => typeof Duty !== "undefined" && Duty.visible();
   const col = (name) => firebase.firestore().collection(`communities/${Cloud.S.community.id}/${name}`);
 

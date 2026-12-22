@@ -1831,3 +1831,4 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 .pm-row input { width: 24px; height: 24px; justify-self: center; accent-color: #3d5c99; }
 .pm-row > span:not(:first-child) { text-align: center; }
 .pm-head { font-weight: 700; font-size: 12px; }
+.pm-group { margin: 16px 0 2px; font-weight: 700; font-size: 13px; color: #2457c5; }
