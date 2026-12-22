@@ -431,8 +431,8 @@ const Groups = (function () {
     const cover = room.photos[0], hero = tab !== "about";
     return `<div class="card gr-page">
       ${preview && !inside(g) ? `<div class="gr-banner">${t("previewOn")} <button class="btn btn-sm btn-ghost" data-gr="preview">${t("previewOff")}</button></div>` : ""}
-      <div class="gr-cover ${hero ? "gr-hero" : ""}">${cover ? `<img src="${esc(cover.data)}" alt="">` : hero ? "" : `<span aria-hidden="true">🏠</span>`}
-        ${hero ? `<blockquote class="gr-verse">«${t("verse")}»<cite>${t("verseRef")}</cite></blockquote>` : ""}
+      <div class="gr-cover ${hero ? "gr-hero" : ""} ${hero && cover ? "gr-hero-photo" : ""}">${cover ? `<img src="${esc(cover.data)}" alt="">` : hero ? "" : `<span aria-hidden="true">🏠</span>`}
+        ${hero && !cover ? `<blockquote class="gr-verse">«${t("verse")}»<cite>${t("verseRef")}</cite></blockquote>` : ""}
         <button class="gr-back" data-gr="back" aria-label="${t("back")}">‹</button>
         ${canEdit(g) && hero ? `<button class="gr-edit-toggle" data-gr="tab" data-v="${tab === "settings" ? "home" : "settings"}" aria-pressed="${tab === "settings"}" aria-label="${tab === "settings" ? t("closeEdit") : t("settings")}" title="${tab === "settings" ? t("closeEdit") : t("settings")}">${tab === "settings" ? "🔒" : "✎"}</button>` : ""}</div>
       ${tab === "about" ? `<h2 class="gr-title">${esc(title(g))}</h2>` : ""}

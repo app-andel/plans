@@ -1850,3 +1850,6 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 .ph-edit-add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 2px dashed var(--primary); color: var(--primary); font-size: 12px; text-align: center; cursor: pointer; }
 .ph-edit-add span { font-size: 26px; line-height: 1; }
 .form-stack .dp-danger { color: #b3261e; }
+
+/* v163 · своё фото группы показываем чистым: без стиха и затемнения */
+.gr-hero.gr-hero-photo::after { display: none; }
