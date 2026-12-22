@@ -405,9 +405,9 @@ service cloud.firestore {
         match /meetings/{mid} {
           allow read: if inGroup();
           allow create, update: if leadsGroup()
-            && request.resource.data.keys().hasOnly(['date', 'time', 'topic'])
+            && request.resource.data.keys().hasOnly(['date', 'time', 'topic', 'plan'])
             && str(request.resource.data.date, 10) && str(request.resource.data.time, 5)
-            && str(request.resource.data.topic, 100);
+            && str(request.resource.data.topic, 100) && str(request.resource.data.get('plan', ''), 2000);
           allow delete: if leadsGroup();
           match /rsvp/{uid} {
             allow read: if leadsGroup() || (inGroup() && uid == request.auth.uid);
@@ -425,6 +425,10 @@ service cloud.firestore {
               && ((resource.data.uid == '' && request.resource.data.uid == request.auth.uid)
                 || (resource.data.uid == request.auth.uid && request.resource.data.uid == ''))
               && str(request.resource.data.name, 120);
+            // руководитель сам назначает человека из группы на роль
+            allow update: if leadsGroup()
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'name'])
+              && str(request.resource.data.uid, 128) && str(request.resource.data.name, 120);
             allow delete: if leadsGroup();
           }
         }

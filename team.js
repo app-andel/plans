@@ -116,7 +116,7 @@ const Team = (function () {
     // состав домашней группы виден только внутри самой группы
     const list = isGroup(dep) ? people(dep).filter((m) => leads(m, dep)) : people(dep);
     return `
-      ${isAdminUser() && isGroup(dep) ? `<button type="button" class="btn btn-primary btn-full" data-action="tm-lead-add" data-dept="${escapeHtml(dep)}">${tx("addLead")}</button>` : ""}
+      ${isAdminUser() && isGroup(dep) && !list.length ? `<button type="button" class="btn btn-primary btn-full" data-action="tm-lead-add" data-dept="${escapeHtml(dep)}">${tx("addLead")}</button>` : ""}
       ${isAdminUser() ? `<button type="button" class="btn btn-primary btn-full" ${isGroup(dep) ? "hidden" : ""} data-action="tm-add" data-dept="${escapeHtml(dep)}">${tx("add")}</button>` : ""}
       ${list.length ? `<div class="card pf"><p class="pf-group-title">${tx("team")}: ${list.length}</p><div>${list.map((m) => person(m, dep)).join("")}</div></div>` : `<p class="empty-note">${tx("empty")}</p>`}`;
   }
