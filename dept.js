@@ -10,12 +10,12 @@ const Dept = (function () {
       addPlan: "＋ Пункт плана", editPlan: "Пункт плана", planTitle: "Что сделать", note: "Подробности", person: "Ответственный",
       editDept: "Изменить отдел", deptName: "Название", deptDesc: "Описание", icon: "Значок", annNew: "Новое объявление", annEdit: "Изменить объявление", annTitle: "Заголовок", annText: "Текст", annDept: "От кого", annAll: "Вся церковь", annVis: "Кто видит", annPublic: "Все", annMembers: "Только члены общины", annUntil: "Актуально до (можно оставить пустым)", annCancel: "Отмена", photoPick: "Фото руководителя", photoClear: "Убрать фото", photoHint: "Перетащите фото и измените масштаб, чтобы лицо было в круге", photoZoom: "Масштаб", photoCenter: "Центрировать", photoDone: "Готово", photoCancel: "Отмена", photoBad: "Не удалось открыть фото", fail: "Не удалось. Проверьте права доступа.",
       mInv: "📧 Пригласить команду по email (событие появится в календаре)", mMeet: "🎥 Добавить ссылку Google Meet", mRem: "⏰ Напомнить за день",
-      mDone: "Приглашения отправлены: {n}", mCancel: "Приглашения отозваны", mPast: "Прошедшее событие не отправлено в календарь", mFail: "Приглашения: " },
+      mOff: "Приглашения отключены администратором", mDone: "Приглашения отправлены: {n}", mCancel: "Приглашения отозваны", mPast: "Прошедшее событие не отправлено в календарь", mFail: "Приглашения: " },
     ua: { newEvent: "＋ Захід відділу", editEvent: "Змінити захід", edit: "Змінити", del: "Видалити", sure: "Видалити?",
       addPlan: "＋ Пункт плану", editPlan: "Пункт плану", planTitle: "Що зробити", note: "Подробиці", person: "Відповідальний",
       editDept: "Змінити відділ", deptName: "Назва", deptDesc: "Опис", icon: "Значок", annNew: "Нове оголошення", annEdit: "Змінити оголошення", annTitle: "Заголовок", annText: "Текст", annDept: "Від кого", annAll: "Уся церква", annVis: "Хто бачить", annPublic: "Усі", annMembers: "Тільки члени громади", annUntil: "Актуально до (можна лишити порожнім)", annCancel: "Скасувати", photoPick: "Фото керівника", photoClear: "Прибрати фото", photoHint: "Перетягніть фото і змініть масштаб, щоб обличчя було в колі", photoZoom: "Масштаб", photoCenter: "Центрувати", photoDone: "Готово", photoCancel: "Скасувати", photoBad: "Не вдалося відкрити фото", fail: "Не вдалося. Перевірте права доступу.",
       mInv: "📧 Запросити команду на пошту (подія зʼявиться в календарі)", mMeet: "🎥 Додати посилання Google Meet", mRem: "⏰ Нагадати за день",
-      mDone: "Запрошення надіслано: {n}", mCancel: "Запрошення відкликано", mPast: "Минулу подію не надіслано в календар", mFail: "Запрошення: " },
+      mOff: "Запрошення вимкнені адміністратором", mDone: "Запрошення надіслано: {n}", mCancel: "Запрошення відкликано", mPast: "Минулу подію не надіслано в календар", mFail: "Запрошення: " },
   };
   const tx = (k) => L[lang()][k];
   const cloud = { deptEvents: [], plans: [], deptInfo: [], deptAnnouncements: [] };
@@ -126,10 +126,23 @@ const Dept = (function () {
         const r = await Sheet.call("invite", { eventId: evId, department: item.department, meet: !!item.mailMeet, remind: !!item.mailRemind,
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, ev });
         if (r.meetLink && r.meetLink !== item.meetLink) await ref("deptEvents").doc(evId).update({ meetLink: r.meetLink });
-        toast(tx("mDone").replace("{n}", r.invited));
+        toast(r.skipped ? tx("mOff") : tx("mDone").replace("{n}", r.invited));
       } else if (prev && prev.mailInvite) {
         await Sheet.call("cancel", { eventId: evId });
         toast(tx("mCancel"));
+      }
+    } catch (e) { console.warn(e); toast(tx("mFail") + e.message); }
+  }
+
+  // назначенному в план — приглашение в Google Календарь; не мешает сохранению
+  async function taskMail(taskId, deptId, personId) {
+    try {
+      if (personId) {
+        const dep = deptById(deptId);
+        const r = await Sheet.call("taskInvite", { taskId, deptName: deptLabel(dep), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
+        toast(r.skipped ? tx("mOff") : tx("mDone").replace("{n}", 1));
+      } else {
+        await Sheet.call("cancel", { eventId: "task_" + taskId });
       }
     } catch (e) { console.warn(e); toast(tx("mFail") + e.message); }
   }
@@ -213,8 +226,11 @@ const Dept = (function () {
     const item = { role, date, time: val("at-time"), note: val("at-note"), personId,
       status: personId === old.personId && old.status ? old.status : "pending" };
     if (cloudOn()) {
+      let taskId = id;
       if (id) await ref("plans").doc(id).update(item);
-      else await ref("plans").add(Object.assign({ deptId }, item));
+      else taskId = (await ref("plans").add(Object.assign({ deptId }, item))).id;
+      // прошедшие задачи не рассылаем
+      if (mailOn() && (personId || old.personId) && date >= new Date().toLocaleDateString("sv")) taskMail(taskId, deptId, personId);
     } else {
       if (id) Object.assign(old, item);
       else dep.schedule.push(Object.assign({ id: Data.uid("task") }, item));
@@ -401,7 +417,11 @@ const Dept = (function () {
 
   async function removeTask(deptId, id) {
     if (!canManage(deptId, "plans")) return;
-    if (cloudOn()) await ref("plans").doc(id).delete();
+    if (cloudOn()) {
+      const task = plan(deptById(deptId)).find((x) => x.id === id);
+      if (task && task.personId && task.date >= new Date().toLocaleDateString("sv") && mailOn()) await taskMail(id, deptId, null);
+      await ref("plans").doc(id).delete();
+    }
     else { const dep = deptById(deptId); dep.schedule = dep.schedule.filter((x) => x.id !== id); Data.save(); }
   }
 

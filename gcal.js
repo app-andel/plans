@@ -35,7 +35,45 @@ const Gcal = (function () {
     </div>`;
   }
   function adminRow() {
-    return ready() && isAdmin() ? Profile.row("calendar", tx("send"), "", 'data-action="gc-send"') : "";
+    if (!Sheet.on() || !isAdmin()) return "";
+    return Profile.row("calendar", nx("row"), "", 'data-action="gc-notify"')
+      + (ready() ? Profile.row("sync", tx("send"), "", 'data-action="gc-send"') : "");
+  }
+
+  /* ---- уведомления календаря: настройки администратора (хранит Google-скрипт) ---- */
+  const N = {
+    ru: { row: "Уведомления календаря", events: "Приглашения на мероприятия отделов", plans: "Приглашения назначенным в план", remind: "Письмо-напоминание за день", hour: "Время напоминания", save: "Сохранить", load: "Загрузка…", ok: "Сохранено", fail: "Не получилось: ", note: "Отключение не отменяет уже отправленные приглашения." },
+    ua: { row: "Сповіщення календаря", events: "Запрошення на заходи відділів", plans: "Запрошення призначеним у план", remind: "Лист-нагадування за день", hour: "Час нагадування", save: "Зберегти", load: "Завантаження…", ok: "Збережено", fail: "Не вдалося: ", note: "Вимкнення не скасовує вже надіслані запрошення." },
+  };
+  const nx = (k) => N[lang()][k];
+  async function notifyOpen() {
+    if (!isAdmin()) return;
+    openModal(`<h2 class="modal-title">${nx("row")}</h2><p class="hint-text" id="gc-n-state">${nx("load")}</p>`);
+    try {
+      const s = (await Sheet.call("settingsGet")).settings;
+      if (!document.getElementById("gc-n-state")) return; // окно уже закрыли
+      const box = (k) => `<label class="checkbox-row"><input type="checkbox" id="gc-n-${k}" ${s[k] ? "checked" : ""}> ${nx(k)}</label>`;
+      openModal(`<h2 class="modal-title">${nx("row")}</h2>
+        <div class="form-stack">${box("events")}${box("plans")}${box("remind")}
+          <label>${nx("hour")}<select class="input" id="gc-n-hour">${Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${h === s.hour ? "selected" : ""}>${pad(h)}:00</option>`).join("")}</select></label>
+          <p class="hint-text">${nx("note")}</p>
+          <button type="button" class="btn btn-primary btn-full" data-action="gc-notify-save">${nx("save")}</button>
+        </div>`);
+    } catch (e) {
+      console.warn(e);
+      const p = document.getElementById("gc-n-state");
+      if (p) p.textContent = nx("fail") + e.message;
+    }
+  }
+  async function notifySave(el) {
+    if (!isAdmin()) return;
+    const on = (k) => document.getElementById("gc-n-" + k).checked;
+    const settings = { events: on("events"), plans: on("plans"), remind: on("remind"), hour: Number(document.getElementById("gc-n-hour").value) };
+    el.disabled = true;
+    try {
+      await Sheet.call("settingsSet", { settings });
+      closeModal(); toast(nx("ok"));
+    } catch (e) { console.warn(e); el.disabled = false; toast(nx("fail") + e.message); }
   }
 
   const pad = (n) => String(n).padStart(2, "0");
@@ -132,6 +170,8 @@ const Gcal = (function () {
     const el = ev.target.closest("[data-action^='gc-']");
     if (!el) return;
     if (el.dataset.action === "gc-send") { send(true); return; }
+    if (el.dataset.action === "gc-notify") { notifyOpen(); return; }
+    if (el.dataset.action === "gc-notify-save") { notifySave(el); return; }
     const on = !me().calendarSync;
     try {
       await firebase.firestore().doc(`${path()}/members/${firebase.auth().currentUser.uid}`).update({ calendarSync: on });
