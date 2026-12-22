@@ -55,7 +55,7 @@ const Groups = (function () {
   const initials = (n) => String(n || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   const tel = (s) => String(s || "").replace(/[^+0-9]/g, "");
 
-  let adding = false, expanded = false, owner = "", opened = "", tab = "about", asking = "", editing = false, preview = false;
+  let adding = false, owner = "", opened = "", tab = "about", asking = "", editing = false, preview = false;
   let cards = {}, room = null, drafts = {}, next = {};
   const off = (list) => list.forEach((f) => f());
   function closeRoom() { if (room) off(room.unsub.concat(Object.values(room.sub).flat())); room = null; }
@@ -165,7 +165,7 @@ const Groups = (function () {
     listen(ref.collection("messages").where("ts", ">=", since).orderBy("ts").limitToLast(100), (s) => { r.msgs = docs(s); });
     if (leads(g)) ref.collection("people").doc(uid()).get().then((s) => { if (!s.exists) return s.ref.set({ name: myName(), phone: "", joinedAt: Date.now() }); }).catch((e) => console.warn(e));
   }
-  function open(g, to) { sync(); adding = false; expanded = false; opened = g; tab = to || (inside(g) ? "home" : "about"); asking = ""; editing = false; preview = false; drafts = {}; openRoom(g); render(); }
+  function open(g, to) { sync(); adding = false; opened = g; tab = to || (inside(g) ? "home" : "about"); asking = ""; editing = false; preview = false; drafts = {}; openRoom(g); render(); }
 
   const input = (key, ph, type, max) => `<input class="input" type="${type || "text"}" data-draft="${key}" placeholder="${ph}" maxlength="${max || 100}">`;
   const lock = (icon, text) => `<p class="gr-lock"><span aria-hidden="true">${icon}</span> ${text}</p>`;
@@ -256,9 +256,6 @@ const Groups = (function () {
   function homeView() {
     const g = room.g, x = group(g) || {}, p = room.profile, nm = room.meetings[0];
     const lname = loc(x, "leader"), when = [loc(x, "day"), x.time].filter(Boolean).join(", ");
-    const about = String(p.about || loc(x, "topic") || "");
-    const count = seesList(g) ? room.people.length : room.count;
-    const facts = [when ? `📅 ${esc(when)}` : "", room.info.address ? `📍 ${esc(room.info.address)}` : "", count ? `👥 ${count} ${t("members")}` : ""].filter(Boolean);
     const rsvp = nm ? (room.rsvp[nm.id] || []).find((y) => y.id === uid()) : null;
     const btn = (going, key) => `<button class="btn btn-sm ${rsvp && rsvp.going === going ? "btn-primary" : "btn-ghost"}" data-gr="rsvp" data-m="${esc(nm.id)}" data-v="${going ? 1 : ""}">${t(key)}</button>`;
     const meet = nm ? `<p class="gr-next-when">${esc(formatDateHuman(nm.date))} · ${esc(nm.time)}</p><p class="gr-text">${esc(nm.topic)}</p>
@@ -278,12 +275,9 @@ const Groups = (function () {
         <button class="btn btn-primary btn-full" data-gr="tab" data-v="people">${t("viewAll")} ›</button></div>` : "";
     return `
       ${reqs}
-      <div class="gr-sum ${expanded ? "is-open" : ""}">
-        <button class="gr-sum-btn" data-gr="sum" aria-expanded="${expanded}">
-          <span><b class="gr-sum-name">${esc(title(g))}</b><small>${t("leader")}: ${esc(lname || t("noLeader"))}</small></span><i aria-hidden="true">›</i></button>
-        ${expanded ? `<div class="gr-sum-more">${about ? `<p class="gr-text">${esc(about)}</p>` : ""}${facts.map((v) => `<p>${v}</p>`).join("")}
-          <button class="gr-link" data-gr="tab" data-v="about">${t("about")} ›</button></div>` : ""}
-      </div>
+      <div class="gr-sum gr-sum-flat"><b class="gr-sum-name">${esc(title(g))}</b>
+        <small>${t("leader")}: ${esc(lname || t("noLeader"))}</small>
+        ${when ? `<small>📅 ${esc(when)}</small>` : ""}</div>
       ${tilesHtml(g)}
       <div class="gr-next"><span class="gr-next-label">${t("nextMeet")}</span>${meet}</div>
       ${dates}
@@ -413,7 +407,6 @@ const Groups = (function () {
       case "home-open": if (typeof closeModal === "function") closeModal(); AppState.activeTab = "departments"; AppState.activeDepartment = "homegroups"; AppState.deptSubtab = "catalog"; return open(g, "home");
       case "back": if (room && (inside(room.g) || (preview && canEdit(room.g))) && tab !== "home") { tab = "home"; return refresh(); } closeRoom(); opened = ""; preview = false; return render();
       case "tab": tab = b.dataset.v; return refresh();
-      case "sum": expanded = !expanded; return refresh();
       case "edit": editing = true; return refresh();
       case "preview": preview = !preview; tab = preview ? "home" : "about"; return refresh();
       case "profile": {
