@@ -18,7 +18,7 @@ const Groups = (function () {
       address: "Адрес встреч", noAddress: "Адрес не указан", requests: "Заявки", ok: "Принять", no: "Отклонить", done: "Связался", leader: "Руководитель", guest: "Гость",
       leave: "Выйти из группы", remove: "Убрать", write: "Сообщение группе…", noMsgs: "Сообщений пока нет", err: "Не удалось. Проверьте связь.", newMsg: "Новое сообщение в группе",
       newReq: "Заявка в группу", desc: "О группе", edit: "Редактировать страницу", photo: "Добавить фото", pending: "Ваша заявка ждёт ответа руководителя", pendingGuest: "Спасибо! Руководитель свяжется с вами по телефону.",
-      who: "Имя и телефон нужны, чтобы руководитель мог с вами связаться", lockMembers: "Адрес и участников видят только члены группы", lockChat: "Чат видят только участники группы",
+      who: "Имя и телефон нужны, чтобы руководитель мог с вами связаться", lockMembers: "Адрес и участников видят только члены группы", lockChat: "Чат видят только участники группы", closeEdit: "Закрыть редактирование",
       lockList: "Список видят руководитель группы, руководитель домашних церквей и пастор", planEmpty: "Служение на встречу ещё не распределено", members: "участников", short: "Укажите имя и телефон",
       roles: ["Прославление", "Слово", "Молитва", "Угощение"], fill: "Не заполнены день, время и руководитель. Страница показывает только то, что указано.", fillBtn: "Указать день, время и руководителя", share: "Показывать мой телефон группе", pubNote: "Эту страницу видят все, в том числе гости. Телефон сюда не вписывайте." },
     ua: { want: "Хочу до групи", sent: "Заявку надіслано", openBtn: "Відкрити", cancel: "Відкликати", phone: "Телефон", name: "Ваше ім'я", send: "Надіслати заявку",
@@ -29,7 +29,7 @@ const Groups = (function () {
       address: "Адреса зустрічей", noAddress: "Адресу не вказано", requests: "Заявки", ok: "Прийняти", no: "Відхилити", done: "Зв'язався", leader: "Керівник", guest: "Гість",
       leave: "Вийти з групи", remove: "Прибрати", write: "Повідомлення групі…", noMsgs: "Повідомлень поки немає", err: "Не вдалося. Перевірте зв'язок.", newMsg: "Нове повідомлення в групі",
       newReq: "Заявка до групи", desc: "Про групу", edit: "Редагувати сторінку", photo: "Додати фото", pending: "Ваша заявка чекає відповіді керівника", pendingGuest: "Дякуємо! Керівник зв'яжеться з вами за телефоном.",
-      who: "Ім'я та телефон потрібні, щоб керівник міг із вами зв'язатися", lockMembers: "Адресу й учасників бачать лише члени групи", lockChat: "Чат бачать лише учасники групи",
+      who: "Ім'я та телефон потрібні, щоб керівник міг із вами зв'язатися", lockMembers: "Адресу й учасників бачать лише члени групи", lockChat: "Чат бачать лише учасники групи", closeEdit: "Закрити редагування",
       lockList: "Список бачать керівник групи, керівник домашніх церков і пастор", planEmpty: "Служіння на зустріч ще не розподілено", members: "учасників", short: "Вкажіть ім'я та телефон",
       roles: ["Прославлення", "Слово", "Молитва", "Частування"], fill: "Не вказано день, час і керівника. Сторінка показує лише те, що заповнено.", fillBtn: "Вказати день, час і керівника", share: "Показувати мій телефон групі", pubNote: "Цю сторінку бачать усі, зокрема гості. Телефон сюди не вписуйте." },
   };
@@ -305,7 +305,6 @@ const Groups = (function () {
       <div class="gr-sum gr-sum-flat"><b class="gr-sum-name">${esc(title(g))}</b>
         <small>${t("leader")}: ${esc(lname || t("noLeader"))}</small>
         ${when ? `<small>📅 ${esc(when)}</small>` : ""}</div>
-      ${canEdit(g) ? `<button class="btn btn-ghost btn-full gr-set" data-gr="tab" data-v="${tab === "settings" ? "home" : "settings"}" aria-pressed="${tab === "settings"}">⚙️ ${t("settings")}</button>` : ""}
       ${tilesHtml(g)}`;
     const section = { chat: chatHtml, meet: meetHtml, plan: planHtml, people: peopleHtml, settings: settingsHtml }[tab];
     if (section) {
@@ -434,7 +433,8 @@ const Groups = (function () {
       ${preview && !inside(g) ? `<div class="gr-banner">${t("previewOn")} <button class="btn btn-sm btn-ghost" data-gr="preview">${t("previewOff")}</button></div>` : ""}
       <div class="gr-cover ${hero ? "gr-hero" : ""}">${cover ? `<img src="${esc(cover.data)}" alt="">` : hero ? "" : `<span aria-hidden="true">🏠</span>`}
         ${hero ? `<blockquote class="gr-verse">«${t("verse")}»<cite>${t("verseRef")}</cite></blockquote>` : ""}
-        <button class="gr-back" data-gr="back" aria-label="${t("back")}">‹</button></div>
+        <button class="gr-back" data-gr="back" aria-label="${t("back")}">‹</button>
+        ${canEdit(g) && hero ? `<button class="gr-edit-toggle" data-gr="tab" data-v="${tab === "settings" ? "home" : "settings"}" aria-pressed="${tab === "settings"}" aria-label="${tab === "settings" ? t("closeEdit") : t("settings")}" title="${tab === "settings" ? t("closeEdit") : t("settings")}">${tab === "settings" ? "🔒" : "✎"}</button>` : ""}</div>
       ${tab === "about" ? `<h2 class="gr-title">${esc(title(g))}</h2>` : ""}
       <div class="stack">${hero ? homeView() : `${inn ? tilesHtml(g) : ""}${view()}`}</div></div>`;
   }
@@ -474,6 +474,7 @@ const Groups = (function () {
           await ref.collection("public").doc("profile").set(v);
           Object.keys(v).forEach((k) => delete drafts["set-" + k]);
           toast(t("saved"));
+          tab = "home";
         } catch (e) { console.warn(e); toast(t("err")); }
         return refresh();
       }

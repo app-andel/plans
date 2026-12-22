@@ -1678,6 +1678,8 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 .gr-cover { position: relative; height: 112px; background: var(--bg-accent, #e3e7f7); display: flex; align-items: center; justify-content: center; font-size: 36px; }
 .gr-cover img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; display: block; }
 .gr-back { position: absolute; top: 10px; left: 10px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.85); color: #333; font-size: 22px; line-height: 1; cursor: pointer; }
+.gr-edit-toggle { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.85); color: #333; font-size: 16px; line-height: 1; cursor: pointer; }
+.gr-edit-toggle[aria-pressed="true"] { background: #2e7d32; color: #fff; }
 .gr-title { font-family: var(--font-voice, serif); font-size: 24px; font-weight: 500; line-height: 1.25; margin: 14px 16px 6px; }
 .gr-page .th-threads { padding: 8px 0 12px; }
 .gr-page .card { background: transparent; box-shadow: none; backdrop-filter: none; border: 1px solid rgba(120, 120, 140, 0.25); border-radius: 14px; padding: 12px 14px; }
@@ -1697,7 +1699,7 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 .gr-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(10, 15, 40, 0.62), rgba(10, 15, 40, 0.05) 70%); }
 .gr-verse { position: absolute; left: 16px; right: 16px; bottom: 14px; z-index: 1; margin: 0; color: #fff; font-family: var(--font-voice, serif); font-style: italic; font-size: 17px; line-height: 1.35; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); }
 .gr-verse cite { display: block; font-size: 12px; font-style: normal; opacity: 0.9; margin-top: 4px; }
-.gr-back { z-index: 2; }
+.gr-back, .gr-edit-toggle { z-index: 2; }
 .gr-sum { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 18px; background: rgba(255, 255, 255, 0.55); flex-wrap: wrap; }
 .gr-sum-ic { width: 52px; height: 52px; border-radius: 50%; border: 3px solid #f2c96b; display: flex; align-items: center; justify-content: center; font-size: 24px; flex: 0 0 auto; background: rgba(255, 255, 255, 0.7); }
 .gr-sum-body { flex: 1; min-width: 140px; }
@@ -1834,7 +1836,6 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 .pm-group { margin: 16px 0 2px; font-weight: 700; font-size: 13px; color: #2457c5; }
 
 /* v161 · настройки группы для лидера */
-.gr-set { margin: 0; }
 .gr-section-settings { background: #e9ebf6; }
 .gr-shot { display: flex; align-items: center; gap: 10px; }
 .gr-shot img { width: 72px; height: 54px; object-fit: cover; border-radius: 10px; }
