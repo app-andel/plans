@@ -1794,3 +1794,14 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 #gr-root .gr-card .gr-row { margin: 0; }
 #gr-root .gr-card .btn { flex: 0 0 auto; width: 40px; height: 40px; min-height: 0; margin: 0; padding: 0; }
 #gr-root .gr-card .event-title { font-size: 17px; }
+
+/* v151 · раскрывающаяся карточка группы под фото */
+.gr-page .gr-sum { display: block; padding: 0; }
+.gr-sum-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 14px 16px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.gr-sum-btn span { flex: 1; min-width: 0; }
+.gr-sum-btn b { display: block; font-size: 17px; }
+.gr-sum-btn small { display: block; margin-top: 3px; font-size: 13px; color: #626a8c; }
+.gr-sum-btn i { font-style: normal; font-size: 24px; line-height: 1; color: #2457c5; transform: rotate(90deg); }
+.gr-sum.is-open .gr-sum-btn i { transform: rotate(-90deg); }
+.gr-sum-more { margin: 0 16px; padding: 10px 0 8px; border-top: 1px solid #e7e9f5; font-size: 14px; }
+.gr-sum-more p { margin: 0 0 8px; }

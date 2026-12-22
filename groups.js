@@ -12,7 +12,7 @@ const Groups = (function () {
   const L = {
     ru: { want: "Хочу в группу", sent: "Заявка отправлена", openBtn: "Открыть", cancel: "Отозвать", phone: "Телефон", name: "Ваше имя", send: "Отправить заявку",
       phoneNote: "Телефон увидит только руководитель группы.", back: "Все группы", preview: "Посмотреть как участник", previewOn: "Предпросмотр: данных группы здесь нет, показан только вид страницы", previewOff: "Выйти из просмотра", home: "Главная", tileChat: "Обсуждения и поддержка", tileMeet: "Встречи", tilePlan: "Кто за что отвечает", nextMeet: "Ближайшая встреча", tasksTitle: "Служение", team: "Наша команда", viewAll: "Посмотреть всех", more: "Подробнее",
-      verse: "Ибо где двое или трое собраны во имя Мое, там Я посреди них.", verseRef: "Матфея 18:20", about: "О группе", meet: "Встречи", plan: "Служение", chat: "Чат", people: "Люди",
+      verse: "Ибо где двое или трое собраны во имя Мое, там Я посреди них.", verseRef: "Матфея 18:20", about: "О группе", noLeader: "не указан", meet: "Встречи", plan: "Служение", chat: "Чат", people: "Люди",
       my: "Моя группа", noMeet: "Встреч пока не запланировано", addMeet: "Запланировать встречу", date: "Дата", time: "Время", topic: "Тема", save: "Сохранить",
       go: "Приду", nogo: "Не смогу", coming: "Придут", addRole: "Своё служение", take: "Возьму", drop: "Отказаться", del: "Удалить", sure: "Вы уверены?",
       address: "Адрес встреч", noAddress: "Адрес не указан", requests: "Заявки", ok: "Принять", no: "Отклонить", done: "Связался", leader: "Руководитель", guest: "Гость",
@@ -23,7 +23,7 @@ const Groups = (function () {
       roles: ["Прославление", "Слово", "Молитва", "Угощение"], fill: "Не заполнены день, время и руководитель. Страница показывает только то, что указано.", fillBtn: "Указать день, время и руководителя", share: "Показывать мой телефон группе", pubNote: "Эту страницу видят все, в том числе гости. Телефон сюда не вписывайте." },
     ua: { want: "Хочу до групи", sent: "Заявку надіслано", openBtn: "Відкрити", cancel: "Відкликати", phone: "Телефон", name: "Ваше ім'я", send: "Надіслати заявку",
       phoneNote: "Телефон побачить лише керівник групи.", back: "Усі групи", preview: "Подивитися як учасник", previewOn: "Попередній перегляд: даних групи тут немає, показано лише вигляд сторінки", previewOff: "Вийти з перегляду", home: "Головна", tileChat: "Обговорення та підтримка", tileMeet: "Зустрічі", tilePlan: "Хто за що відповідає", nextMeet: "Наступна зустріч", tasksTitle: "Служіння", team: "Наша команда", viewAll: "Переглянути всіх", more: "Докладніше",
-      verse: "Бо де двоє чи троє зібрані в Ім'я Моє, там Я серед них.", verseRef: "Матвія 18:20", about: "Про групу", meet: "Зустрічі", plan: "Служіння", chat: "Чат", people: "Люди",
+      verse: "Бо де двоє чи троє зібрані в Ім'я Моє, там Я серед них.", verseRef: "Матвія 18:20", about: "Про групу", noLeader: "не вказано", meet: "Зустрічі", plan: "Служіння", chat: "Чат", people: "Люди",
       my: "Моя група", noMeet: "Зустрічей поки не заплановано", addMeet: "Запланувати зустріч", date: "Дата", time: "Час", topic: "Тема", save: "Зберегти",
       go: "Прийду", nogo: "Не зможу", coming: "Прийдуть", addRole: "Власне служіння", take: "Візьму", drop: "Відмовитися", del: "Видалити", sure: "Ви впевнені?",
       address: "Адреса зустрічей", noAddress: "Адресу не вказано", requests: "Заявки", ok: "Прийняти", no: "Відхилити", done: "Зв'язався", leader: "Керівник", guest: "Гість",
@@ -55,7 +55,7 @@ const Groups = (function () {
   const initials = (n) => String(n || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   const tel = (s) => String(s || "").replace(/[^+0-9]/g, "");
 
-  let owner = "", opened = "", tab = "about", asking = "", editing = false, preview = false;
+  let expanded = false, owner = "", opened = "", tab = "about", asking = "", editing = false, preview = false;
   let cards = {}, room = null, drafts = {}, next = {};
   const off = (list) => list.forEach((f) => f());
   function closeRoom() { if (room) off(room.unsub.concat(Object.values(room.sub).flat())); room = null; }
@@ -165,7 +165,7 @@ const Groups = (function () {
     listen(ref.collection("messages").where("ts", ">=", since).orderBy("ts").limitToLast(100), (s) => { r.msgs = docs(s); });
     if (leads(g)) ref.collection("people").doc(uid()).get().then((s) => { if (!s.exists) return s.ref.set({ name: myName(), phone: "", joinedAt: Date.now() }); }).catch((e) => console.warn(e));
   }
-  function open(g, to) { sync(); opened = g; tab = to || (inside(g) ? "home" : "about"); asking = ""; editing = false; preview = false; drafts = {}; openRoom(g); render(); }
+  function open(g, to) { sync(); expanded = false; opened = g; tab = to || (inside(g) ? "home" : "about"); asking = ""; editing = false; preview = false; drafts = {}; openRoom(g); render(); }
 
   const input = (key, ph, type, max) => `<input class="input" type="${type || "text"}" data-draft="${key}" placeholder="${ph}" maxlength="${max || 100}">`;
   const lock = (icon, text) => `<p class="gr-lock"><span aria-hidden="true">${icon}</span> ${text}</p>`;
@@ -255,9 +255,9 @@ const Groups = (function () {
   function homeView() {
     const g = room.g, x = group(g) || {}, p = room.profile, nm = room.meetings[0];
     const lname = loc(x, "leader"), when = [loc(x, "day"), x.time].filter(Boolean).join(", ");
-    const tagline = String(p.about || loc(x, "topic") || "").split("\n")[0].slice(0, 90);
+    const about = String(p.about || loc(x, "topic") || "");
     const count = seesList(g) ? room.people.length : room.count;
-    const chips = [count ? `👥 ${count} ${t("members")}` : "", when ? `📅 ${esc(when)}` : ""].filter(Boolean);
+    const facts = [when ? `📅 ${esc(when)}` : "", room.info.address ? `📍 ${esc(room.info.address)}` : "", count ? `👥 ${count} ${t("members")}` : ""].filter(Boolean);
     const rsvp = nm ? (room.rsvp[nm.id] || []).find((y) => y.id === uid()) : null;
     const btn = (going, key) => `<button class="btn btn-sm ${rsvp && rsvp.going === going ? "btn-primary" : "btn-ghost"}" data-gr="rsvp" data-m="${esc(nm.id)}" data-v="${going ? 1 : ""}">${t(key)}</button>`;
     const meet = nm ? `<p class="gr-next-when">${esc(formatDateHuman(nm.date))} · ${esc(nm.time)}</p><p class="gr-text">${esc(nm.topic)}</p>
@@ -277,9 +277,12 @@ const Groups = (function () {
         <button class="btn btn-primary btn-full" data-gr="tab" data-v="people">${t("viewAll")} ›</button></div>` : "";
     return `
       ${reqs}
-      <div class="gr-sum"><span class="gr-sum-ic">👥</span><div class="gr-sum-body"><b class="gr-sum-name">${esc(title(g))}</b>
-        ${tagline ? `<p class="th-sub">${esc(tagline)}</p>` : ""}${chips.length ? `<div class="gr-chips">${chips.map((c) => `<span class="gr-chip">${c}</span>`).join("")}</div>` : ""}</div>
-        <button class="gr-link gr-more" data-gr="tab" data-v="about" aria-label="${t("about")}">›</button></div>
+      <div class="gr-sum ${expanded ? "is-open" : ""}">
+        <button class="gr-sum-btn" data-gr="sum" aria-expanded="${expanded}">
+          <span><b class="gr-sum-name">${esc(title(g))}</b><small>${t("leader")}: ${esc(lname || t("noLeader"))}</small></span><i aria-hidden="true">›</i></button>
+        ${expanded ? `<div class="gr-sum-more">${about ? `<p class="gr-text">${esc(about)}</p>` : ""}${facts.map((v) => `<p>${v}</p>`).join("")}
+          <button class="gr-link" data-gr="tab" data-v="about">${t("about")} ›</button></div>` : ""}
+      </div>
       ${tilesHtml(g)}
       <div class="gr-next"><span class="gr-next-label">${t("nextMeet")}</span>${meet}</div>
       ${dates}
@@ -400,6 +403,7 @@ const Groups = (function () {
       case "home-open": if (typeof closeModal === "function") closeModal(); AppState.activeTab = "departments"; AppState.activeDepartment = "homegroups"; AppState.deptSubtab = "catalog"; return open(g, "home");
       case "back": if (room && (inside(room.g) || (preview && canEdit(room.g))) && tab !== "home") { tab = "home"; return refresh(); } closeRoom(); opened = ""; preview = false; return render();
       case "tab": tab = b.dataset.v; return refresh();
+      case "sum": expanded = !expanded; return refresh();
       case "edit": editing = true; return refresh();
       case "preview": preview = !preview; tab = preview ? "home" : "about"; return refresh();
       case "profile": {

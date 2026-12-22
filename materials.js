@@ -29,7 +29,14 @@ const Materials = (function () {
       ];
     }
     const x = /^https:\/\/docs\.google\.com\/(document|spreadsheets|presentation)\/(?:u\/\d+\/)?d\/([\w-]+)/.exec(u || "");
-    return x ? [{ k: "google", src: `https://docs.google.com/${x[1]}/d/${x[2]}/preview` }] : [];
+    if (!x) return [];
+    const google = { k: "google", src: `https://docs.google.com/${x[1]}/d/${x[2]}/preview` };
+    if (x[1] !== "document") return [google];
+    // документ: второй вариант показывает его движком Word; загруженный .docx (rtpof=true) открываем так сразу
+    const uploaded = /[?&]rtpof=true/.test(u);
+    const file = uploaded ? "https://drive.google.com/uc?export=download&id=" + x[2] : `https://docs.google.com/document/d/${x[2]}/export?format=docx`;
+    const word = { k: "word", src: "https://view.officeapps.live.com/op/embed.aspx?src=" + encodeURIComponent(file) };
+    return uploaded ? [word, google] : [google, word];
   }
   const embedUrl = (u) => (viewers(u)[0] || {}).src || "";
   const MAX_LINK = 300000; // ссылка из студии может быть очень длинной
