@@ -1814,3 +1814,14 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 .gr-rota select { flex: 1.3; min-width: 0; margin: 0; }
 .gr-section .card { background: #fff; }
 .gr-section .input { border: 1px solid #d9ddee; border-radius: 12px; background: #fff; padding: 10px 12px; }
+[data-gr="home-open"] { margin-top: 10px; }
+
+/* v157 · раздел «выезжает» из значка и соединён с ним */
+.gr-page .gr-tile.active { position: relative; box-shadow: none; border-radius: 18px 18px 0 0; }
+.gr-page .gr-tile.active::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px; background: inherit; }
+.gr-page .stack > .gr-section { margin-top: 0; padding: 12px; border-radius: 18px; transform-origin: var(--x) top; }
+.gr-section-chat { background: #e6eeff; } .gr-section-meet { background: #e5f4ea; }
+.gr-section-plan { background: #f0eafc; } .gr-section-people { background: #fdf1e2; }
+.gr-slide { animation: gr-slide 0.28s ease-out; }
+@keyframes gr-slide { from { opacity: 0; transform: scale(0.25, 0.05); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gr-slide { animation: none; } }

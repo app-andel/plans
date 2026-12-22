@@ -55,7 +55,7 @@ const Groups = (function () {
   const initials = (n) => String(n || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   const tel = (s) => String(s || "").replace(/[^+0-9]/g, "");
 
-  let editMeet = "", adding = false, owner = "", opened = "", tab = "about", asking = "", editing = false, preview = false;
+  let slide = false, editMeet = "", adding = false, owner = "", opened = "", tab = "about", asking = "", editing = false, preview = false;
   let cards = {}, room = null, drafts = {}, next = {};
   const off = (list) => list.forEach((f) => f());
   function closeRoom() { if (room) off(room.unsub.concat(Object.values(room.sub).flat())); room = null; }
@@ -280,7 +280,13 @@ const Groups = (function () {
         ${when ? `<small>📅 ${esc(when)}</small>` : ""}</div>
       ${tilesHtml(g)}`;
     const section = { chat: chatHtml, meet: meetHtml, plan: planHtml, people: peopleHtml }[tab];
-    if (section) return `${top}<div class="stack gr-section">${section()}</div>`;
+    if (section) {
+      const ids = ["chat", "meet", "plan"].concat(seesList(g) ? ["people"] : []), anim = slide;
+      slide = false; // анимация только при открытии, не при каждом обновлении данных
+      // настройки самой группы (день, время, руководитель) — прямо в разделе встреч
+      const setup = tab === "meet" && annCanWrite() ? `<button class="btn btn-ghost btn-full" data-action="hg-edit" data-id="${esc(g)}">⚙️ ${t("fillBtn")}</button>` : "";
+      return `${top}<div class="stack gr-section gr-section-${tab} ${anim ? "gr-slide" : ""}" style="--x:${((ids.indexOf(tab) + 0.5) / ids.length) * 100}%">${section()}${setup}</div>`;
+    }
     return `${top}
       <div class="gr-next"><span class="gr-next-label">${t("nextMeet")}</span>${meet}</div>
       ${dates}
@@ -413,9 +419,9 @@ const Groups = (function () {
       }
       case "cancel": return ref.collection("requests").doc(uid()).delete();
       case "open": return open(g);
-      case "home-open": if (typeof closeModal === "function") closeModal(); AppState.activeTab = "departments"; AppState.activeDepartment = "homegroups"; AppState.deptSubtab = "catalog"; return open(g, "home");
+      case "home-open": if (typeof closeModal === "function") closeModal(); AppState.tab = "departments"; AppState.activeDepartment = "homegroups"; AppState.deptSubtab = "catalog"; return open(g, "home");
       case "back": if (room && (inside(room.g) || (preview && canEdit(room.g))) && tab !== "home") { tab = "home"; return refresh(); } closeRoom(); opened = ""; preview = false; return render();
-      case "tab": tab = b.dataset.v; return refresh();
+      case "tab": slide = b.dataset.v !== tab; tab = b.dataset.v; return refresh();
       case "edit": editing = true; return refresh();
       case "preview": preview = !preview; tab = preview ? "home" : "about"; return refresh();
       case "profile": {
