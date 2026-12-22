@@ -1839,3 +1839,14 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 .gr-section-settings { background: #e9ebf6; }
 .gr-shot { display: flex; align-items: center; gap: 10px; }
 .gr-shot img { width: 72px; height: 54px; object-fit: cover; border-radius: 10px; }
+
+/* v162 · отдел: одна кнопка-карандаш, фото внутри формы */
+.ph-edit-title { margin: 4px 0 8px; font-weight: 600; }
+.ph-edit-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ph-edit-item, .ph-edit-add { position: relative; aspect-ratio: 1; border-radius: 14px; overflow: hidden; }
+.ph-edit-item img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ph-edit-del { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.92); color: #b3261e; cursor: pointer; }
+.ph-edit-mark { position: absolute; left: 4px; right: 4px; bottom: 4px; padding: 3px; border-radius: 8px; background: rgba(20, 24, 48, 0.65); color: #fff; font-size: 11px; text-align: center; }
+.ph-edit-add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 2px dashed var(--primary); color: var(--primary); font-size: 12px; text-align: center; cursor: pointer; }
+.ph-edit-add span { font-size: 26px; line-height: 1; }
+.form-stack .dp-danger { color: #b3261e; }

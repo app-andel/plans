@@ -116,6 +116,59 @@ const Photos = (function () {
       </section>`;
   }
 
+  // фото внутри формы отдела: добавить и удалить, не закрывая форму
+  function editor(place) {
+    if (!canManage(place)) return "";
+    const list = byPlace(place), ua = lang() === "ua";
+    return `
+      <div class="ph-edit" data-place="${escapeHtml(place)}">
+        <p class="ph-edit-title">${t("deptPhotos")}</p>
+        <div class="ph-edit-grid">
+          ${list.map((p, i) => `
+          <div class="ph-edit-item">
+            <img src="${safeSrc(p.data)}" alt="${escapeHtml(caption(p))}">
+            ${i ? "" : `<span class="ph-edit-mark">${ua ? "Обкладинка" : "Обложка"}</span>`}
+            <button type="button" class="ph-edit-del" data-action="ph-edit-del" data-place="${escapeHtml(place)}" data-id="${escapeHtml(p.id)}" aria-label="${t("deletePhoto")}">✕</button>
+          </div>`).join("")}
+          ${list.length < LIMIT ? `<label class="ph-edit-add"><span>＋</span>${t("addPhoto")}<input type="file" accept="image/*" data-ph-edit hidden></label>` : ""}
+        </div>
+      </div>`;
+  }
+  function editorRefresh(place) {
+    const el = document.querySelector(".ph-edit");
+    if (el && el.dataset.place === place) el.outerHTML = editor(place);
+    render();
+  }
+  async function add(place, item, file) {
+    item.data = await compress(file);
+    const old = place === "cover" || place === "background" ? byPlace(place) : [];
+    if (cloudOn()) {
+      await col().add(item);
+      await Promise.all(old.map((p) => col().doc(p.id).delete()));
+    } else {
+      const list = localList().filter((p) => !old.some((o) => o.id === p.id));
+      list.push(Object.assign({ id: Data.uid("ph") }, item));
+      localStorage.setItem(KEY, JSON.stringify(list));
+      refreshBg(list);
+    }
+  }
+  async function drop(id) {
+    if (cloudOn()) await col().doc(id).delete();
+    else { const left = localList().filter((p) => p.id !== id); localStorage.setItem(KEY, JSON.stringify(left)); refreshBg(left); }
+  }
+  document.addEventListener("change", async function (ev) {
+    const input = ev.target;
+    if (!input.matches || !input.matches("input[data-ph-edit]") || !input.files[0]) return;
+    const place = input.closest(".ph-edit").dataset.place;
+    if (!canManage(place)) return;
+    input.disabled = true;
+    try {
+      await add(place, { place, cap_ru: "", cap_ua: "", created: Date.now() }, input.files[0]);
+      toast(t("savedOk"));
+    } catch (e) { console.warn(e); toast(t("photoFail")); }
+    editorRefresh(place);
+  });
+
   function addModal(place) {
     const bg = place === "background";
     openModal(`
@@ -171,8 +224,8 @@ const Photos = (function () {
   async function save(place) {
     const file = document.getElementById("ph-file").files[0];
     if (!file) { toast(t("choosePhoto")); return; }
-    const old = place === "cover" || place === "background" ? byPlace(place) : [];
-    if (!old.length && byPlace(place).length >= LIMIT) { toast(t("photoLimit")); return; }
+    const single = place === "cover" || place === "background";
+    if (!single && byPlace(place).length >= LIMIT) { toast(t("photoLimit")); return; }
     const item = {
       place,
       cap_ru: (document.getElementById("ph-cap-ru") || { value: "" }).value.trim(),
@@ -180,16 +233,7 @@ const Photos = (function () {
       created: Date.now(),
     };
     try {
-      item.data = await compress(file);
-      if (cloudOn()) {
-        await col().add(item);
-        await Promise.all(old.map((p) => col().doc(p.id).delete()));
-      } else {
-        const list = localList().filter((p) => !old.some((o) => o.id === p.id));
-        list.push(Object.assign({ id: Data.uid("ph") }, item));
-        localStorage.setItem(KEY, JSON.stringify(list));
-        refreshBg(list);
-      }
+      await add(place, item, file);
       closeModal();
       toast(t("savedOk"));
       render();
@@ -201,8 +245,7 @@ const Photos = (function () {
 
   async function remove(id) {
     try {
-      if (cloudOn()) await col().doc(id).delete();
-      else { const left = localList().filter((p) => p.id !== id); localStorage.setItem(KEY, JSON.stringify(left)); refreshBg(left); }
+      await drop(id);
       closeModal();
       render();
     } catch (e) {
@@ -218,9 +261,12 @@ const Photos = (function () {
     if (action === "ph-view") viewModal(id);
     else if (!canManage(place || (all().find((p) => p.id === id) || {}).place)) return;
     else if (action === "ph-add") addModal(place);
+    else if (action === "ph-edit-del") {
+      if (confirm(t("deletePhoto") + "?")) drop(id).catch((e) => { console.warn(e); toast(t("photoFail")); }).then(() => editorRefresh(place));
+    }
     else if (action === "ph-save") { el.disabled = true; save(place).finally(() => { el.disabled = false; }); }
     else if (action === "ph-del" && confirm(t("deletePhoto") + "?")) remove(id);
   });
 
-  return { watch, clear, cover, deptCover, block, backgroundBlock, loaded: () => !cloudOn() || loaded };
+  return { watch, clear, cover, deptCover, editor, block, backgroundBlock, loaded: () => !cloudOn() || loaded };
 })();

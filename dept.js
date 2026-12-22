@@ -88,7 +88,8 @@ const Dept = (function () {
   const btn = (action, data, text, cls) =>
     `<button class="btn ${cls || "btn-ghost btn-sm"}" data-action="${action}" ${data}>${text}</button>`;
   const createButton = (date) => (manageable("events").length ? btn("dp-event", date ? `data-date="${escapeHtml(date)}"` : "", tx("newEvent"), "btn-primary btn-full") : "");
-  const editButton = (id) => (canManage(id, "info") ? btn("dp-dept", `data-dept="${escapeHtml(id)}"`, "✏️ " + tx("editDept")) : "");
+  const canEditDept = (id) => canManage(id, "info") || canManage(id, "photos") || annCanWrite();
+  const editButton = (id) => (canEditDept(id) ? `<button class="dept-menu-btn" data-action="dp-dept" data-dept="${escapeHtml(id)}" aria-label="${tx("editDept")}" title="${tx("editDept")}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></svg></button>` : "");
   const addPlanButton = (id) => (canManage(id, "plans") ? btn("dp-task", `data-dept="${escapeHtml(id)}"`, tx("addPlan"), "btn-primary btn-full") : "");
   const eventButtons = (e) => (canEditEvent(e) ? `
     <div class="row-buttons">
@@ -338,7 +339,8 @@ const Dept = (function () {
   }
 
   function deptForm(deptId) {
-    if (!canManage(deptId, "info")) return;
+    if (!canEditDept(deptId)) return;
+    const canInfo = canManage(deptId, "info"), ua = lang() === "ua";
     let d = deptById(deptId);
     if (cloudOn()) d = Cloud.withLabels(d);
     photoDraft = null; cr = null;
@@ -347,6 +349,8 @@ const Dept = (function () {
     openModal(`
       <h2 class="modal-title">${tx("editDept")}</h2>
       <div class="form-stack">
+        ${Photos.editor(deptId)}
+        ${canInfo ? `
         ${biInputs("dp", "name", tx("deptName"), d)}
         ${biInputs("dp", "description", tx("deptDesc"), d, true)}
         <div class="dp-face" id="dp-face">
@@ -359,7 +363,10 @@ const Dept = (function () {
         <input type="file" id="dp-photo-file" accept="image/*" hidden>
         <div id="dp-crop" hidden></div>
         <label>${tx("icon")}<input class="input" id="dp-icon" maxlength="8" value="${escapeHtml(emoji)}"></label>
-        <button class="btn btn-primary btn-full" data-action="dp-dept-save" data-dept="${escapeHtml(deptId)}">${t("save")}</button>
+        <button class="btn btn-primary btn-full" data-action="dp-dept-save" data-dept="${escapeHtml(deptId)}">${t("save")}</button>` : ""}
+        ${annCanWrite() ? (deptId === "homegroups"
+          ? `<button class="btn btn-ghost btn-full" data-action="dp-hg-add">＋ ${ua ? "Додати домашню групу" : "Добавить домашнюю группу"}</button>`
+          : `<button class="btn btn-ghost btn-full dp-danger" data-action="dp-dept-del" data-dept="${escapeHtml(deptId)}">${ua ? "Видалити відділ" : "Удалить отдел"}</button>`) : ""}
       </div>`);
   }
 
@@ -470,6 +477,10 @@ const Dept = (function () {
       if (action === "dp-event") eventForm(id, date);
       else if (action === "dp-task") taskForm(dept, id);
       else if (action === "dp-dept") deptForm(dept);
+      else if (action === "dp-hg-add") { if (annCanWrite()) Admin.hgForm(""); }
+      else if (action === "dp-dept-del") {
+        if (annCanWrite() && await Admin.deptDelete(dept)) { closeModal(); AppState.activeDepartment = null; render(); }
+      }
       else if (action === "dp-event-save") saved(await saveEvent(id));
       else if (action === "dp-task-save") saved(await saveTask(dept, id));
       else if (action === "dp-dept-save") saved(await saveDept(dept));

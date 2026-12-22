@@ -1301,14 +1301,6 @@ function renderDepartmentDetail(deptId) {
   const editBtn = String(Dept.editButton(dep.id) || "").trim();
   // на главной отдела первое фото стоит обложкой, в сетке остальные
   const photosHtml = Photos.block(dep.id, t("deptPhotos"), 1);
-  const canAddPhoto = (hub || isHG) && /photo-add/.test(photosHtml);
-  const menuItems = [
-    editBtn ? `<div class="dm-edit">${editBtn}</div>` : "",
-    canAddPhoto ? `<button class="dm-item" data-dm="photo">📷 ${ua ? "Додати фото" : "Добавить фото"}</button>` : "",
-    annCanWrite() && dep.id === "homegroups" ? `<button class="dm-item" data-dm="addhg"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>${ua ? "Додати домашню групу" : "Добавить домашнюю группу"}</button>` : "",
-    annCanWrite() && dep.id !== "homegroups" ? `<button class="dm-item dm-danger" data-dm="deldept" data-dept="${escapeHtml(dep.id)}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>${ua ? "Видалити відділ" : "Удалить отдел"}</button>` : "",
-  ].join("");
-
   const sections = [
     { id: "schedule", icon: "📅", label: t("tabSchedule"), note: ua ? "Хто і коли служить" : "Кто и когда служит", cls: "chat" },
     Roster.visible() ? { id: "roster", icon: `<svg class="dp-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h6M9 4h6v3H9zM7 5H5v16h14V5h-2M8 12h1M12 12h4M8 16h1M12 16h4"/></svg>`, label: Roster.label(), note: ua ? "Склад і ролі" : "Состав и роли", cls: "plan" } : null,
@@ -1316,7 +1308,7 @@ function renderDepartmentDetail(deptId) {
     !cloudOn() || TeamHub.canChat(dep.id) ? { id: "chat", icon: "💬", label: cloudOn() ? TeamHub.chatLabel(dep.id) : t("tabChat"), note: ua ? "Обговорення" : "Обсуждение", cls: "chat" } : null,
     { id: "team", icon: "👥", label: t("tabTeam"), note: ua ? "Люди відділу" : "Люди отдела", cls: "plan" },
   ].filter(Boolean);
-  const menu = menuItems ? `<button class="dept-menu-btn" data-dm="toggle" aria-label="${ua ? "Налаштування" : "Настройки"}">⋯</button><div class="dept-menu" hidden>${menuItems}</div>` : "";
+  const menu = editBtn;
   const dayBlock = (d) => {
     const o = new Date(d + "T00:00:00"), lg = ua ? "uk" : "ru";
     return `<div class="gr-date"><span>${escapeHtml(o.toLocaleDateString(lg, { weekday: "short" }))}</span><b>${o.getDate()}</b><span>${escapeHtml(o.toLocaleDateString(lg, { month: "short" }))}</span></div>`;
@@ -2223,23 +2215,6 @@ document.addEventListener("click", (e) => {
   if (!menu) return;
   const b = e.target.closest && e.target.closest(".ann-menu-btn");
   if (b) { menu.hidden = !menu.hidden; return; }
-  if (!menu.hidden) menu.hidden = true;
-});
-
-/* меню «⋮» в шапке отдела */
-document.addEventListener("click", (e) => {
-  const menu = document.querySelector(".dept-menu");
-  if (!menu) return;
-  const b = e.target.closest && e.target.closest("[data-dm]");
-  if (b && b.dataset.dm === "toggle") { menu.hidden = !menu.hidden; return; }
-  if (b && b.dataset.dm === "addhg") Admin.hgForm("");
-  if (b && b.dataset.dm === "deldept") {
-    Admin.deptDelete(b.dataset.dept).then((ok) => { if (ok) { AppState.activeDepartment = null; render(); } });
-  }
-  if (b && b.dataset.dm === "photo") {
-    const el = document.querySelector(".dept-photos .photo-add");
-    if (el) el.click();
-  }
   if (!menu.hidden) menu.hidden = true;
 });
 
