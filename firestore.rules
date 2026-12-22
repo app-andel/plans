@@ -402,8 +402,10 @@ service cloud.firestore {
         // страница группы — «визитка»: видна всем, в том числе гостям (без телефонов)
         match /public/profile {
           allow read: if true;
-          allow write: if editsPage() && request.resource.data.keys().hasOnly(['about'])
-            && str(request.resource.data.about, 1500);
+          allow write: if editsPage() && request.resource.data.keys().hasOnly(['about', 'name', 'day', 'time', 'leader'])
+            && str(request.resource.data.get('about', ''), 1500) && str(request.resource.data.get('name', ''), 80)
+            && str(request.resource.data.get('day', ''), 40) && str(request.resource.data.get('time', ''), 5)
+            && str(request.resource.data.get('leader', ''), 120);
         }
         match /photos/{pid} {
           allow read: if true;

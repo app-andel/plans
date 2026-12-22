@@ -1832,3 +1832,9 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 .pm-row > span:not(:first-child) { text-align: center; }
 .pm-head { font-weight: 700; font-size: 12px; }
 .pm-group { margin: 16px 0 2px; font-weight: 700; font-size: 13px; color: #2457c5; }
+
+/* v161 · настройки группы для лидера */
+.gr-set { margin: 0; }
+.gr-section-settings { background: #e9ebf6; }
+.gr-shot { display: flex; align-items: center; gap: 10px; }
+.gr-shot img { width: 72px; height: 54px; object-fit: cover; border-radius: 10px; }

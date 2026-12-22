@@ -181,7 +181,7 @@ const Team = (function () {
   /* ---- добавить и убрать (администратор) ---- */
   function openAdd(dep, asLead) {
     // руководителем домашней церкви назначают только тех, у кого уже роль руководителя
-    const rest = Cloud.S.members.filter((m) => asLead ? !leads(m, dep) && (!isGroup(dep) || m.role === "leader") : !inTeam(m, dep) && !leads(m, dep)).sort(byName);
+    const rest = Cloud.S.members.filter((m) => asLead ? !leads(m, dep) : !inTeam(m, dep) && !leads(m, dep)).sort(byName);
     openModal(`
       <h2 class="modal-title">${tx(asLead ? "addLeadTitle" : "addTitle")}</h2>
       ${rest.length ? `<div class="card pf">${rest.map((m) => `<div class="pf-item">
