@@ -146,9 +146,21 @@ const Groups = (function () {
           .onSnapshot((s) => { next[g.id].m = s.empty ? null : s.docs[0].data(); refresh(); }, () => {}));
       }
       const x = next[g.id].m;
-      return `<div class="card"><p class="th-sub">🏠 ${t("my")}</p><p class="event-title">${esc(loc(g, "district"))}</p>
-        <p class="event-meta">${x ? `📅 ${esc(formatDateHuman(x.date))}, ${esc(x.time)} · ${esc(x.topic)}` : t("noMeet")}</p>
-        <button class="btn btn-sm btn-primary" data-gr="home-open" data-g="${esc(g.id)}">${t("openBtn")}</button></div>`;
+      const d = x ? new Date(x.date + "T00:00:00") : null, lg = lang() === "ua" ? "uk" : "ru";
+      const side = d
+        ? `<b>${d.getDate()}</b><span>${esc(d.toLocaleDateString(lg, { month: "short" }).replace(".", ""))}</span>`
+        : ic(IC.people);
+      const when = x ? [d.toLocaleDateString(lg, { weekday: "long" }), x.time].filter(Boolean).join(", ") : t("noMeet");
+      return `<button type="button" class="gr-mine" data-gr="home-open" data-g="${esc(g.id)}">
+        <span class="gr-mine-date">${side}</span>
+        <span class="gr-mine-body">
+          <span class="gr-mine-label">${esc((shown(deptById("homegroups")) || {}).name || "")} · ${t("my")}</span>
+          <span class="gr-mine-name">${esc(loc(g, "district"))}</span>
+          <span class="gr-mine-when">${esc(when)}</span>
+          ${x && x.topic ? `<span class="gr-mine-topic">${esc(x.topic)}</span>` : ""}
+        </span>
+        <span class="gr-mine-go" aria-hidden="true">›</span>
+      </button>`;
     }).join("");
   }
   const home = () => { setTimeout(refresh, 0); return `<div id="gr-home" class="stack">${homeHtml()}</div>`; };
