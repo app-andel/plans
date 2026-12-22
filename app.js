@@ -2113,7 +2113,8 @@ document.addEventListener("DOMContentLoaded", function () {
     btn.addEventListener("click", () => {
       AppState.tab = btn.dataset.tab;
       Profile.close();
-      if (AppState.tab !== "departments") AppState.activeDepartment = null;
+      AppState.activeDepartment = null; // в том числе повторное нажатие «Відділи»
+      if (typeof Groups !== "undefined") Groups.leave();
       render();
     });
   });

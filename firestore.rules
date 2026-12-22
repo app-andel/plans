@@ -335,7 +335,7 @@ service cloud.firestore {
         match /people/{uid} {
           // список целиком: руководитель группы, руководитель домашних церквей, пастор
           allow read: if leadsGroup() || overseer() || (isMember(cid) && uid == request.auth.uid);
-          allow create: if leadsGroup()
+          allow create: if editsPage()
             && request.resource.data.keys().hasOnly(['name', 'phone', 'joinedAt'])
             && str(request.resource.data.name, 120) && str(request.resource.data.phone, 30)
             && now(request.resource.data.joinedAt);
