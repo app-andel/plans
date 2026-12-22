@@ -48,12 +48,27 @@ service cloud.firestore {
       // Картки на головному екрані: читають усі члени общини, пишуть адміністратор / пастор / пресвітер / засновник
       match /homeCards/{id} {
         allow read: if isMember(cid);
-        allow create, update: if isAdminLevel(cid)
+        allow create, update: if canCards()
           && request.resource.data.title is string
           && request.resource.data.title.size() > 0 && request.resource.data.title.size() < 130
           && request.resource.data.color in ['violet', 'blue', 'green', 'orange', 'red', 'dark']
           && request.resource.data.visibility in ['public', 'members', 'leaders'];
-        allow delete: if isAdminLevel(cid);
+        allow delete: if canCards();
+      }
+
+      // «Права доступу»: галочки по ролям. Нет настройки — действуют обычные права.
+      function permDoc() { return /databases/$(database)/documents/communities/$(cid)/settings/perms; }
+      function override(key) {
+        return myRole(cid) in ['owner', 'admin', 'pastor'] || !exists(permDoc())
+          ? null : get(permDoc()).data.get(myRole(cid), {}).get(key, null);
+      }
+      match /settings/perms {
+        allow read: if isMember(cid);
+        allow write: if isMember(cid) && myRole(cid) in ['owner', 'admin', 'pastor']
+          && request.resource.data.keys().hasOnly(['member', 'volunteer', 'leader', 'secretary', 'presbyter']);
+      }
+      function canCards() {
+        return isMember(cid) && (override('cards_e') == null ? isAdminLevel(cid) : override('cards_e'));
       }
 
       // Руководитель управляет только своим отделом; основатель и администратор — всеми
@@ -61,7 +76,9 @@ service cloud.firestore {
         return isMember(cid) && myRole(cid) == 'leader'
           && deptId in get(mdoc(cid, request.auth.uid)).data.departments;
       }
-      function canDept(deptId) { return isAdminLevel(cid) || leadsDept(deptId); }
+      function canDept(deptId) {
+        return isMember(cid) && (override('departments_e') == null ? isAdminLevel(cid) || leadsDept(deptId) : override('departments_e'));
+      }
 
       // Видимость мероприятия: public — всем, members — членам общины, leaders — руководителям и выше
       function isLeaderUp() { return myRole(cid) in ['leader', 'secretary', 'admin', 'owner', 'pastor', 'presbyter']; }
@@ -92,7 +109,9 @@ service cloud.firestore {
         return exists(/databases/$(database)/documents/communities/$(cid)/dutyMeta/settings)
           && request.auth.uid in get(/databases/$(database)/documents/communities/$(cid)/dutyMeta/settings).data.get('editors', []);
       }
-      function canDuty() { return isMember(cid) && (isAdminLevel(cid) || myRole(cid) == 'secretary' || dutyEditor()); }
+      function canDuty() {
+        return isMember(cid) && (override('duty_e') == null ? isAdminLevel(cid) || myRole(cid) == 'secretary' || dutyEditor() : override('duty_e'));
+      }
       match /duty/{date} {
         allow read: if isMember(cid);
         allow create, update: if canDuty()
@@ -326,7 +345,9 @@ service cloud.firestore {
             && 'homegroups' in get(mdoc(cid, request.auth.uid)).data.get('departments', []);
         }
         function overseer() { return head() || (isMember(cid) && myRole(cid) == 'pastor'); }
-        function editsPage() { return leadsGroup() || head() || (isMember(cid) && myRole(cid) in ['owner', 'admin']); }
+        function editsPage() {
+          return leadsGroup() || (isMember(cid) && (override('homegroups_e') == null ? head() || myRole(cid) in ['owner', 'admin'] : override('homegroups_e')));
+        }
 
         allow read: if isMember(cid);                      // только число людей
         allow write: if leadsGroup() && request.resource.data.keys().hasOnly(['count'])

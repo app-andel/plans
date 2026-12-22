@@ -50,7 +50,7 @@ const Groups = (function () {
   const m = () => member();
   const homeLead = () => !!m() && !viewMasked() && m().role === "leader" && (m().departments || []).includes("homegroups");
   const seesList = (g) => leads(g) || homeLead() || (!!m() && !viewMasked() && m().role === "pastor");
-  const canEdit = (g) => leads(g) || homeLead() || (!!m() && !viewMasked() && ["owner", "admin"].includes(m().role));
+  const canEdit = (g) => leads(g) || Perms.can("homegroups_e", homeLead() || (!!m() && !viewMasked() && ["owner", "admin"].includes(m().role)));
   const flagKey = (g) => "gr-req:" + g;
   const initials = (n) => String(n || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   const tel = (s) => String(s || "").replace(/[^+0-9]/g, "");
@@ -175,6 +175,8 @@ const Groups = (function () {
     const g = room.g, x = group(g) || {}, p = room.profile, mine = inside(g);
     const when = [loc(x, "day"), x.time].filter(Boolean).join(", "), lname = loc(x, "leader");
     const photos = room.photos.slice(1);
+    // описание, которое лишь повторяет название, не показываем второй раз
+    const raw = String(p.about || loc(x, "topic") || ""), desc = raw.trim().toLowerCase() === title(g).trim().toLowerCase() ? "" : raw;
     let join = "";
     if (!mine) {
       if (requested(g)) join = `<div class="card"><p>${t(member() ? "pending" : "pendingGuest")}</p>${member() && card(g).request ? `<button class="btn btn-ghost btn-full" data-gr="cancel">${t("cancel")}</button>` : ""}</div>`;
@@ -193,9 +195,9 @@ const Groups = (function () {
     return `
       ${addHtml()}
       ${chips.length ? `<div class="gr-chips">${chips.map((c) => `<span class="gr-chip">${c}</span>`).join("")}</div>` : ""}
-      ${lname || p.about || loc(x, "topic") ? `<div class="card gr-lead-box">
+      ${lname || desc ? `<div class="card gr-lead-box">
         ${lname ? `<div class="gr-lead"><span class="gr-av">${esc(initials(lname))}</span><span><b>${esc(lname)}</b><br><span class="th-sub">${t("leader")}</span></span></div>` : ""}
-        ${p.about || loc(x, "topic") ? `<p class="gr-text">${esc(p.about || loc(x, "topic"))}</p>` : ""}</div>` : ""}
+        ${desc ? `<p class="gr-text">${esc(desc)}</p>` : ""}</div>` : ""}
       ${photos.length ? `<div class="gr-photos">${photos.map((f) => `<img src="${esc(f.data)}" alt="">`).join("")}</div>` : ""}
       ${annCanWrite() && (!when || !lname) ? `<div class="card form-stack"><p class="th-sub">${t("fill")}</p><button class="btn btn-primary btn-full" data-action="hg-edit" data-id="${esc(g)}">${t("fillBtn")}</button></div>` : ""}
       ${join}

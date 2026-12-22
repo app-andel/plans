@@ -99,7 +99,7 @@ const HomeCards = (function () {
   }
 
   function useCloud() { return cloudOn() && !!Cloud.CID; }
-  function canManage() { return hasAtLeast("admin"); }
+  function canManage() { return Perms.can("cards_e", hasAtLeast("admin")); }
 
   function all() {
     if (useCloud()) { startCloud(); return remote; }

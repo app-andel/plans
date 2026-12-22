@@ -23,7 +23,7 @@ const Dept = (function () {
   function canManage(deptId) {
     const u = currentUser();
     if (cloudOn() && !Cloud.S.member) return false;
-    return isAdminUser() || (u.role === "leader" && (u.departments || []).includes(deptId));
+    return Perms.can("departments_e", isAdminUser() || (u.role === "leader" && (u.departments || []).includes(deptId)));
   }
   const manageable = () => Data.get().departments.filter((d) => d.id !== "homegroups" && canManage(d.id));
 

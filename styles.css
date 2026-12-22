@@ -1825,3 +1825,9 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 .gr-slide { animation: gr-slide 0.28s ease-out; }
 @keyframes gr-slide { from { opacity: 0; transform: scale(0.25, 0.05); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .gr-slide { animation: none; } }
+
+/* v159 · права доступа */
+.pm-row { display: grid; grid-template-columns: minmax(0, 1fr) 62px 62px; align-items: center; gap: 6px; padding: 10px 0; border-bottom: 1px solid #e7e9f5; font-size: 14px; }
+.pm-row input { width: 24px; height: 24px; justify-self: center; accent-color: #3d5c99; }
+.pm-row > span:not(:first-child) { text-align: center; }
+.pm-head { font-weight: 700; font-size: 12px; }

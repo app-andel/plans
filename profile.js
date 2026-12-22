@@ -148,7 +148,7 @@ const Profile = (function () {
       ? row("people", tx(manager ? "settings" : "community"), badge + value(manager ? "" : communityName) + chevron, 'data-action="cm-open-settings"')
       : "";
     const adminRows = cloud && manager
-      ? communityRow + Admin.button() + Admin.designButton() + Gcal.adminRow()
+      ? communityRow + Perms.row() + Admin.button() + Admin.designButton() + Gcal.adminRow()
       : "";
     const gas = !cloud && isAdminUser()
       ? fold("gas", "link", t("gasUrlLabel"), "", () => `

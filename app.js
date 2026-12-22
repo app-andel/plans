@@ -1583,15 +1583,21 @@ function render() {
   // руководитель и администратор: вместо «Профиль» внизу кнопка «Команда» (профиль открывает кружок сверху)
   const me = cloudOn() ? Cloud.S.member : null;
   const leadsGroup = !!(me && !viewMasked() && me.role !== "member" && (me.groupLeads || []).length);
-  const showTeam = cloudOn() && isSignedIn() && (currentUser().role === "leader" || isAdminUser() || leadsGroup);
+  const showTeam = cloudOn() && isSignedIn() && Perms.can("team_v", currentUser().role === "leader" || isAdminUser() || leadsGroup);
   document.querySelector('.nav-btn[data-tab="team"]').hidden = !showTeam;
   document.querySelector('.nav-btn[data-tab="profile"]').hidden = showTeam;
   if (AppState.tab === "team" && !showTeam) AppState.tab = "home";
 
   // график субботней школы — только участникам общины
-  document.querySelector('.nav-btn[data-tab="duty"]').hidden = !Duty.visible();
+  const dutyOn = Duty.visible() && Perms.can("duty_v", true);
+  document.querySelector('.nav-btn[data-tab="duty"]').hidden = !dutyOn;
   document.getElementById("nav-duty-label").textContent = Duty.label();
-  if (AppState.tab === "duty" && !Duty.visible()) AppState.tab = "home";
+  if (AppState.tab === "duty" && !dutyOn) AppState.tab = "home";
+  ["calendar", "departments"].forEach((id) => {
+    const on = Perms.can(id + "_v", true);
+    document.querySelector(`.nav-btn[data-tab="${id}"]`).hidden = !on;
+    if (AppState.tab === id && !on) AppState.tab = "home";
+  });
 
   const nav = document.querySelectorAll(".nav-btn");
   nav.forEach((b) => b.classList.toggle("active", b.dataset.tab === AppState.tab));
