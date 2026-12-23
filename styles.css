@@ -1881,7 +1881,7 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 .pk-option.on::after { content: " ✓"; }
 
 /* инструментальная / караоке */
-.rs-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0 8px 8px; }
-.pl-band { margin: 8px 0; padding: 12px 14px; font-size: 14px; }
-.pl-band summary { cursor: pointer; }
-.pl-band p { margin: 6px 0 0; }
+.rs-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.pl-live summary { cursor: pointer; list-style: none; }
+.pl-live summary::-webkit-details-marker { display: none; }
+.pl-band { display: block; margin: 4px 0 0 32px; font-size: 13.5px; }

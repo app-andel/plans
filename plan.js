@@ -165,10 +165,18 @@ const Plan = (function () {
   function songsFor(date, it) {
     const mode = songMode(it);
     if (mode === "no" || typeof Roster === "undefined") return [];
-    const all = Roster.songsOn(date);
-    if (mode === "all") return all.filter(Boolean);
+    const all = Roster.songsOn(date).map((s, i) => ({ s, kind: Roster.songKindOn(date, i) }));
     const [from, to] = mode.split("-").map(Number);
-    return all.slice(from - 1, to || from).filter(Boolean);
+    return (mode === "all" ? all : all.slice(from - 1, to || from)).filter((x) => x.s);
+  }
+  const songText = (x) => "♪ " + x.s + (x.kind ? " · " + Roster.kindLabel(x.kind) : "");
+  // живую песню можно раскрыть: кто играет и поет (при правке — обычная строка, нажатие открывает пункт)
+  function songHtml(date, x, edit) {
+    if (x.kind !== "live" || edit) return `<span class="pl-text">${esc(songText(x))}</span>`;
+    const band = Roster.bandOn(date);
+    return `<details class="pl-live"><summary class="pl-text">${esc(songText(x))} ▾</summary>${band.length
+      ? band.map((p) => `<span class="pl-band">${esc(p.role)}: <b>${esc(p.n)}</b></span>`).join("")
+      : `<span class="pl-band">${esc(Roster.noBand())}</span>`}</details>`;
   }
   const songLabel = (v) => {
     if (v === "no") return tx("sNo");
@@ -193,17 +201,12 @@ const Plan = (function () {
     const v = resolve(date, it);
     const inner = `<span class="pl-title">${n}. ${esc(it.title)}</span>
       ${v.text ? `<span class="pl-text">${it.tl ? `<b class="pl-tl">${esc(it.tl)}:</b> ` : ""}${esc(v.text).replace(/\n/g, "<br>")}</span>` : ""}
-      ${v.songs.map((s) => `<span class="pl-text">♪ ${esc(s)}</span>`).join("")}
+      ${v.songs.map((x) => songHtml(date, x, edit)).join("")}
       ${v.people.map((p) => `<span class="pl-person${p.n === "?" ? " pl-q" : ""}">${esc(p.n)}</span>`).join("")}`;
     return edit ? `<div class="pl-item pl-drag" role="button" data-drag="${esc(it.id)}" data-action="pl-item" data-date="${date}" data-id="${esc(it.id)}">${inner}</div>` : `<div class="pl-item">${inner}</div>`;
   }
 
   // план на дату; scope — где он показан (вкладка или карточка), чтобы карандаш включался только там
-  // «инструментальная / караоке» над планом; состав раскрывается по нажатию
-  const bandHtml = (date) => (typeof Roster === "undefined" ? "" : Roster.bandOn(date).map((b) => b.people.length
-    ? `<details class="card pl-band"><summary><b>${esc(b.title)}</b> · ${esc(b.label)}</summary>${b.people.map((p) => `<p>${esc(p.role)}: <b>${esc(p.n)}</b></p>`).join("")}</details>`
-    : `<p class="card pl-band"><b>${esc(b.title)}</b></p>`).join(""));
-
   function dayView(date, scope, partClass) {
     const can = canEdit(), edit = can && editing.has(scope);
     const parts = tpl().map((part) => `<section class="pl-part ${partClass || ""}" data-part="${esc(part.id)}"><h3 class="pl-part-title">${esc(part.title)}</h3>
@@ -212,8 +215,8 @@ const Plan = (function () {
         <button type="button" class="btn btn-ghost btn-sm" data-action="pl-item-add" data-date="${date}" data-part-id="${esc(part.id)}">${tx("addItem")}</button>
         <button type="button" class="btn btn-ghost btn-sm" data-action="pl-part-edit" data-part-id="${esc(part.id)}">${tx("editPart")}</button></div>` : ""}
     </section>`).join("");
-    if (!can) return bandHtml(date) + parts;
-    return `${bandHtml(date)}${edit ? `<p class="hint-text tip">${tx("hint")}</p>` : ""}
+    if (!can) return parts;
+    return `${edit ? `<p class="hint-text tip">${tx("hint")}</p>` : ""}
       <div ${edit ? 'data-sortable="service"' : ""}>${parts}</div>
       ${edit ? `<div class="row-buttons">
         <button type="button" class="btn btn-ghost btn-sm" data-action="pl-part-add">${tx("addPart")}</button>
@@ -224,7 +227,7 @@ const Plan = (function () {
   function draft(date) {
     return tpl().map((part) => ["# " + part.title].concat((part.items || []).map((it) => {
       const v = resolve(date, it), names = v.people.map((p) => p.n).filter((n) => n !== "?").join(", ");
-      return it.title + (names ? " — " + names : "") + v.songs.map((s) => "\n♪ " + s).join("");
+      return it.title + (names ? " — " + names : "") + v.songs.map((x) => "\n" + songText(x)).join("");
     })).join("\n")).join("\n\n");
   }
 
@@ -324,7 +327,7 @@ const Plan = (function () {
         const v = resolve(date, it);
         lines.push(`${i + 1}. ${it.title.toUpperCase()}`);
         if (v.text) v.text.split("\n").forEach((l, k) => lines.push("     " + (k === 0 && it.tl ? it.tl + ": " : "") + l));
-        v.songs.forEach((s) => lines.push("     ♪ " + s));
+        v.songs.forEach((x) => lines.push("     " + songText(x)));
         v.people.forEach((p) => lines.push("     • " + p.n));
         lines.push("");
       });
@@ -355,7 +358,7 @@ const Plan = (function () {
         title: part.title,
         items: (part.items || []).map((it) => {
           const v = resolve(date, it);
-          return { title: it.title, note: (v.text ? [(it.tl ? it.tl + ": " : "") + v.text] : []).concat(v.songs.map((s) => "♪ " + s)).join("\n"), people: v.people.map((p) => p.n).filter((n) => n !== "?") };
+          return { title: it.title, note: (v.text ? [(it.tl ? it.tl + ": " : "") + v.text] : []).concat(v.songs.map(songText)).join("\n"), people: v.people.map((p) => p.n).filter((n) => n !== "?") };
         }),
       })),
     };

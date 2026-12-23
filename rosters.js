@@ -20,7 +20,7 @@ const Roster = (function () {
       conflict: "Этот человек в этот день занят ещё:", free: "Свободен", filled: "заполнено", fail: "Не сохранилось. Проверьте права и интернет.",
       hint: "Нажмите на имя или прочерк, чтобы назначить человека. Если он в этот день уже занят в другом графике, это будет показано.",
       viewHint: "Здесь график служения этого отдела.", mine: "Ваше служение", school: "Субботняя школа", clash: "Совпадения в этом дне", today: "Сегодня",
-      inst: "🎸 Инструментальная", kara: "🎤 Караоке", band: "Состав группы", songNames: ["Песня в начале 1", "Песня в начале 2", "После субботней школы", "Начало 2 части", "Перед проповедью", "Песня в конце"], moreSong: "Ещё песня",
+      live: "🎸 вживую", kara: "🎤 караоке", noBand: "Состав на этот день ещё не назначен", songNames: ["Песня в начале 1", "Песня в начале 2", "После субботней школы", "Начало 2 части", "Перед проповедью", "Песня в конце"], moreSong: "Ещё песня",
       library: "Список песен", libraryHint: "Вставьте все песни, по одной в строке. Потом их можно выбирать нажатием.", songSearch: "Найти или написать песню", songClear: "Убрать песню" },
     ua: { nav: "Графік служіння", title: "Графік служіння", empty: "На цей місяць днів ще немає.", addDay: "＋ Додати день",
       addTitle: "Додати дні", date: "Дата", addOne: "Додати цей день", orMonth: "Або одразу всі дні місяця:", createMonth: "Створити дні: {m}",
@@ -32,7 +32,7 @@ const Roster = (function () {
       conflict: "Ця людина в цей день зайнята ще:", free: "Вільний", filled: "заповнено", fail: "Не збереглося. Перевірте права та інтернет.",
       hint: "Натисніть на імʼя або риску, щоб призначити людину. Якщо вона в цей день уже зайнята в іншому графіку, це буде показано.",
       viewHint: "Тут графік служіння цього відділу.", mine: "Ваше служіння", school: "Суботня школа", clash: "Збіги в цей день", today: "Сьогодні",
-      inst: "🎸 Інструментальна", kara: "🎤 Караоке", band: "Склад групи", songNames: ["Пісня на початок 1", "Пісня на початок 2", "Після суботньої школи", "Початок 2 частини", "Спів перед проповіддю", "Пісня на кінець"], moreSong: "Ще пісня",
+      live: "🎸 наживо", kara: "🎤 караоке", noBand: "Склад на цей день ще не призначений", songNames: ["Пісня на початок 1", "Пісня на початок 2", "Після суботньої школи", "Початок 2 частини", "Спів перед проповіддю", "Пісня на кінець"], moreSong: "Ще пісня",
       library: "Список пісень", libraryHint: "Вставте всі пісні, по одній в рядку. Потім їх можна обирати натисканням.", songSearch: "Знайти або написати пісню", songClear: "Прибрати пісню" },
   };
   const tx = (k) => L[lang()][k];
@@ -77,17 +77,15 @@ const Roster = (function () {
     const used = Object.values(allDays()).filter((d) => d.dept === deptId).reduce((l, d) => l.concat(d.songs || []), []);
     return [...new Set((metaOf(deptId).library || []).concat(used).filter(Boolean))];
   };
-  // вид музыки на день: "inst" | "kara" | ""; при караоке строки инструментов не нужны
-  const INSTRUMENT_RE = /клав|гитар|гітар|бас|барабан|ударн|скрипк|флейт|укулел|фортеп|піан|пиан|кахон/i;
-  const INSTRUMENTS = ["keys", "guitar", "bass", "drums"];
-  const modeOf = (deptId, date) => (slot(deptId, date, "_mode") || {}).v || "";
-  const dayRoles = (deptId, date) => roles(deptId).filter((r) => modeOf(deptId, date) !== "kara" || !(INSTRUMENTS.includes(r.id) || INSTRUMENT_RE.test(rName(r))));
-  const shownSlot = (deptId, date, roleId) => (dayRoles(deptId, date).some((r) => r.id === roleId) ? slot(deptId, date, roleId) : null);
-  // для плана: вид музыки и кто играет
-  const bandOn = (date) => (Data.get().departments || []).filter((d) => hasSongs(d.id) && modeOf(d.id, date)).map((d) => ({
-    title: tx(modeOf(d.id, date)), label: tx("band"),
-    people: dayRoles(d.id, date).filter((r) => slot(d.id, date, r.id)).map((r) => ({ role: rName(r), n: slot(d.id, date, r.id).n })),
-  }));
+  // пометка у каждой песни: "live" (играет группа) | "kara" | ""
+  const songKind = (deptId, date, i) => (slot(deptId, date, "_song" + i) || {}).v || "";
+  const songKindOn = (date, i) => {
+    const d = (Data.get().departments || []).find((x) => hasSongs(x.id) && songKind(x.id, date, i));
+    return d ? songKind(d.id, date, i) : "";
+  };
+  // кто играет и поет в этот день (без звукооператора)
+  const bandOn = (date) => (Data.get().departments || []).filter((d) => hasSongs(d.id)).reduce((list, d) => list.concat(
+    roles(d.id).filter((r) => r.id !== "sound" && !/звук/i.test(rName(r)) && slot(d.id, date, r.id)).map((r) => ({ role: rName(r), n: slot(d.id, date, r.id).n }))), []);
   const col = (name) => firebase.firestore().collection(`communities/${Cloud.S.community.id}/${name}`);
 
   const visible = () => (cloudOn() ? !!Cloud.S.member : currentUser().role !== "guest");
@@ -172,7 +170,7 @@ const Roster = (function () {
       if (d.date !== date) return;
       const ro = roles(d.dept);
       Object.entries(d.slots || {}).forEach(([rid, p]) => {
-        if (!p || !p.n || !shownSlot(d.dept, date, rid)) return;
+        if (!p || !p.n) return;
         const r = ro.find((x) => x.id === rid);
         out.push({ n: p.n, u: p.u || "", dept: d.dept, role: rid, where: deptShort(d.dept) + " · " + (r ? rName(r) : rid) });
       });
@@ -219,21 +217,20 @@ const Roster = (function () {
 
   function dayCard(deptId, date, open) {
     const d = dayOf(deptId, date) || {};
-    const ro = dayRoles(deptId, date), asg = assignmentsOn(date), mode = modeOf(deptId, date);
+    const ro = roles(deptId), asg = assignmentsOn(date);
     const filled = ro.filter((r) => slot(deptId, date, r.id)).length;
     const clashes = ro.filter((r) => { const p = slot(deptId, date, r.id); return p && asg.some((a) => same(a, p) && !(a.dept === deptId && a.role === r.id)); }).length;
     const mine = ro.some((r) => isMe(slot(deptId, date, r.id)));
     const head = `<button class="du-head" data-action="rs-toggle" data-dept="${esc(deptId)}" data-date="${date}" aria-expanded="${open}">
       <span class="du-date"><b>${toDate(date).getDate()}</b><small>${esc(toDate(date).toLocaleDateString(locale(), { month: "short" }).replace(".", ""))}</small></span>
-      <span class="du-sum"><b>${esc(fmt(date, { weekday: "long" }))}</b><span>${filled}/${ro.length} ${tx("filled")}${mode ? " · " + tx(mode) : ""}${d.note ? " · " + esc(d.note) : ""}</span></span>
+      <span class="du-sum"><b>${esc(fmt(date, { weekday: "long" }))}</b><span>${filled}/${ro.length} ${tx("filled")}${d.note ? " · " + esc(d.note) : ""}</span></span>
       ${clashes ? `<span class="rs-badge" title="${esc(tx("clash"))}">⚠ ${clashes}</span>` : ""}${mine ? `<span class="du-dot"></span>` : ""}<span class="du-chev">${open ? "▴" : "▾"}</span></button>`;
     if (!open) return `<div class="du-day card${date < today() ? " du-old" : ""}">${head}</div>`;
     const songs = Array.isArray(d.songs) ? d.songs : [];
     const places = Array.from({ length: Math.max(songNames().length, songs.length) }, (_, i) => i);
     const songButton = (i) => `<button class="du-slot du-class" ${canEdit(deptId) ? `data-action="rs-song" data-dept="${esc(deptId)}" data-date="${date}" data-i="${i}"` : "disabled"}>
-      <span>${esc(songNames()[i] || tx("moreSong"))}</span><b class="${songs[i] ? "" : "du-none"}">${songs[i] ? esc(songs[i]) : tx("noSlot")}</b></button>`;
+      <span>${esc(songNames()[i] || tx("moreSong"))}${songKind(deptId, date, i) ? " · " + tx(songKind(deptId, date, i)) : ""}</span><b class="${songs[i] ? "" : "du-none"}">${songs[i] ? esc(songs[i]) : tx("noSlot")}</b></button>`;
     return `<div class="du-day du-open card">${head}
-      ${hasSongs(deptId) && canEdit(deptId) ? `<div class="rs-mode">${["inst", "kara"].map((v) => `<button type="button" class="btn btn-sm ${mode === v ? "btn-primary" : "btn-ghost"}" data-action="rs-mode" data-dept="${esc(deptId)}" data-date="${date}" data-v="${v}" aria-pressed="${mode === v}">${tx(v)}</button>`).join("")}</div>` : ""}
       <div class="du-grid">${ro.map((r) => slotButton(deptId, date, r, asg)).join("")}</div>
       ${hasSongs(deptId) ? `<h3 class="section-subtitle rs-songs-title">🎼 ${tx("songs")}</h3>
         <div class="du-grid">${places.filter((i) => canEdit(deptId) || songs[i]).map(songButton).join("")}</div>` : ""}
@@ -326,6 +323,7 @@ const Roster = (function () {
     openModal(`
       <h2 class="modal-title">${esc(songNames()[i] || tx("moreSong"))}</h2>
       <p class="modal-sub">${esc(fmt(date, { weekday: "long", day: "numeric", month: "long" }))}</p>
+      <div class="rs-mode">${["live", "kara"].map((v) => `<button type="button" class="btn btn-sm ${songKind(deptId, date, i) === v ? "btn-primary" : "btn-ghost"}" data-action="rs-kind" data-dept="${esc(deptId)}" data-date="${date}" data-i="${i}" data-v="${v}" aria-pressed="${songKind(deptId, date, i) === v}">${tx(v)}</button>`).join("")}</div>
       <input class="input" id="rs-song-search" placeholder="${tx("songSearch")}" autocomplete="off" maxlength="120">
       <button class="btn btn-primary btn-full" id="rs-song-add" ${attr} hidden></button>
       <div class="du-people">${library(deptId).sort((a, b) => a.localeCompare(b, "uk", { numeric: true })).map((s) =>
@@ -427,7 +425,11 @@ const Roster = (function () {
       save(dept, date, { slots: { [role]: person } });
     }
     else if (action === "rs-edit") editModal(dept, date);
-    else if (action === "rs-mode") save(dept, date, { slots: { _mode: modeOf(dept, date) === el.dataset.v ? null : { v: el.dataset.v } } });
+    else if (action === "rs-kind") {
+      const i = el.dataset.i, v = songKind(dept, date, i) === el.dataset.v ? "" : el.dataset.v;
+      el.parentNode.querySelectorAll("button").forEach((b) => { const on = b === el && !!v; b.classList.toggle("btn-primary", on); b.classList.toggle("btn-ghost", !on); b.setAttribute("aria-pressed", String(on)); });
+      save(dept, date, { slots: { ["_song" + i]: v ? { v } : null } });
+    }
     else if (action === "rs-song") songModal(dept, date, Number(el.dataset.i));
     else if (action === "rs-song-set") {
       const value = clean(el.id === "rs-song-add" ? document.getElementById("rs-song-search").value : name);
@@ -483,5 +485,5 @@ const Roster = (function () {
   const datesOf = (deptId) => Object.values(allDays()).filter((d) => d.dept === deptId).map((d) => d.date);
   // правка из общего графика субботней школы пишется в график отдела
   const setSlot = (deptId, date, roleId, value) => { if (!canEdit(deptId)) return false; save(deptId, date, { slots: { [roleId]: value } }); return true; };
-  return { datesOf, setSlot, songsOn, songNames, bandOn, page, homeCard, watch, clear, visible, label: () => tx("nav"), assignmentsOn, busyFor, slotOf: shownSlot, roleList: (deptId) => roles(deptId).map((r) => ({ id: r.id, name: rName(r) })), deptShort };
+  return { datesOf, setSlot, songsOn, songNames, songKindOn, bandOn, kindLabel: (v) => tx(v), noBand: () => tx("noBand"), page, homeCard, watch, clear, visible, label: () => tx("nav"), assignmentsOn, busyFor, slotOf: slot, roleList: (deptId) => roles(deptId).map((r) => ({ id: r.id, name: rName(r) })), deptShort };
 })();
