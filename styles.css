@@ -1896,5 +1896,6 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 
 /* перетаскивание отделов долгим нажатием */
 .dept-list-card[data-drag] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.dept-list-card.pl-gap { visibility: hidden; }
+[data-sortable="depts"], [data-sortable="depts"] * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.dept-list-card.pl-gap { opacity: .25; }
 .dept-list-card.pl-ghost { position: fixed; z-index: 9000; margin: 0; box-sizing: border-box; background: #fff; color: #1f2433; box-shadow: 0 8px 22px rgba(30,40,90,.28); pointer-events: none; will-change: transform; }

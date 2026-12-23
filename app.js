@@ -1565,6 +1565,12 @@ function checkSplash() {
 }
 
 function render() {
+  // обновление из облака во время перетаскивания подменило бы карточку под пальцем
+  if (window.PlanDrag && window.PlanDrag.busy()) {
+    clearTimeout(render.later);
+    render.later = setTimeout(render, 400);
+    return;
+  }
   const d = Data.get();
   document.documentElement.lang = d.settings.language === "ua" ? "uk" : "ru";
   document.getElementById("app-title").textContent = t("appName");

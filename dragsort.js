@@ -112,7 +112,11 @@
       s.box.dispatchEvent(new CustomEvent("plansort", { bubbles: true, detail: now }));
   }
 
-  window.PlanDrag = { active: () => !!(st && st.on) };
+  window.PlanDrag = {
+    active: () => !!(st && st.on),
+    // палец уже на пункте (ещё до «подъёма») — перерисовывать страницу нельзя
+    busy: () => !!(st && st.el.isConnected),
+  };
 
   document.addEventListener("touchstart", (e) => { if (e.touches.length === 1) start(e.target, e.touches[0].clientX, e.touches[0].clientY); else cancel(); }, { passive: true });
   document.addEventListener("touchmove", (e) => move(e.touches[0].clientX, e.touches[0].clientY, e), { passive: false });
@@ -121,6 +125,6 @@
   document.addEventListener("mousedown", (e) => { if (e.button === 0 && Date.now() > muteUntil) start(e.target, e.clientX, e.clientY); });
   document.addEventListener("mousemove", (e) => move(e.clientX, e.clientY, e));
   document.addEventListener("mouseup", end);
-  document.addEventListener("contextmenu", (e) => { if (e.target.closest && e.target.closest("[data-drag]")) e.preventDefault(); });
+  document.addEventListener("contextmenu", (e) => { if (e.target.closest && e.target.closest("[data-drag], [data-sortable]")) e.preventDefault(); });
   document.addEventListener("click", (e) => { if (Date.now() < muteUntil) { e.preventDefault(); e.stopPropagation(); } }, true);
 })();
