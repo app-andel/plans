@@ -154,8 +154,8 @@ const Dept = (function () {
     } catch (e) { console.warn(e); toast(tx("mFail") + e.message); }
   }
 
-  function eventForm(id, presetDate) {
-    const e = id ? events().find((x) => x.id === id) : (presetDate ? { date: presetDate } : {});
+  function eventForm(id, presetDate, presetDept) {
+    const e = id ? events().find((x) => x.id === id) : (presetDate ? { date: presetDate, department: presetDept } : {});
     if (!e || (id ? !canEditEvent(e) : !manageable("events").length)) return;
     openModal(`
       <h2 class="modal-title">${id ? tx("editEvent") : t("createEventTitle")}</h2>
@@ -501,7 +501,7 @@ const Dept = (function () {
     const saved = (ok) => { if (ok) { closeModal(); toast(t("savedOk")); render(); } };
     try {
       el.disabled = true;
-      if (action === "dp-event") eventForm(id, date);
+      if (action === "dp-event") eventForm(id, date, dept);
       else if (action === "dp-task") taskForm(dept, id);
       else if (action === "dp-dept") deptForm(dept);
       else if (action === "dp-hg-add") { if (annCanWrite()) Admin.hgForm(""); }
