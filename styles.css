@@ -1879,3 +1879,9 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 .pk-option { display: block; width: 100%; min-height: 44px; padding: 10px 14px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font: 500 14px var(--font-body); text-align: left; cursor: pointer; }
 .pk-option.on { background: var(--primary-glass); color: var(--primary-deep); font-weight: 700; }
 .pk-option.on::after { content: " ✓"; }
+
+/* инструментальная / караоке */
+.rs-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0 8px 8px; }
+.pl-band { margin: 8px 0; padding: 12px 14px; font-size: 14px; }
+.pl-band summary { cursor: pointer; }
+.pl-band p { margin: 6px 0 0; }

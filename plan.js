@@ -199,6 +199,11 @@ const Plan = (function () {
   }
 
   // план на дату; scope — где он показан (вкладка или карточка), чтобы карандаш включался только там
+  // «инструментальная / караоке» над планом; состав раскрывается по нажатию
+  const bandHtml = (date) => (typeof Roster === "undefined" ? "" : Roster.bandOn(date).map((b) => b.people.length
+    ? `<details class="card pl-band"><summary><b>${esc(b.title)}</b> · ${esc(b.label)}</summary>${b.people.map((p) => `<p>${esc(p.role)}: <b>${esc(p.n)}</b></p>`).join("")}</details>`
+    : `<p class="card pl-band"><b>${esc(b.title)}</b></p>`).join(""));
+
   function dayView(date, scope, partClass) {
     const can = canEdit(), edit = can && editing.has(scope);
     const parts = tpl().map((part) => `<section class="pl-part ${partClass || ""}" data-part="${esc(part.id)}"><h3 class="pl-part-title">${esc(part.title)}</h3>
@@ -207,8 +212,8 @@ const Plan = (function () {
         <button type="button" class="btn btn-ghost btn-sm" data-action="pl-item-add" data-date="${date}" data-part-id="${esc(part.id)}">${tx("addItem")}</button>
         <button type="button" class="btn btn-ghost btn-sm" data-action="pl-part-edit" data-part-id="${esc(part.id)}">${tx("editPart")}</button></div>` : ""}
     </section>`).join("");
-    if (!can) return parts;
-    return `${edit ? `<p class="hint-text tip">${tx("hint")}</p>` : ""}
+    if (!can) return bandHtml(date) + parts;
+    return `${bandHtml(date)}${edit ? `<p class="hint-text tip">${tx("hint")}</p>` : ""}
       <div ${edit ? 'data-sortable="service"' : ""}>${parts}</div>
       ${edit ? `<div class="row-buttons">
         <button type="button" class="btn btn-ghost btn-sm" data-action="pl-part-add">${tx("addPart")}</button>
