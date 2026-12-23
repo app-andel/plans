@@ -170,7 +170,7 @@ const Profile = (function () {
             <span class="pf-seg">${[["ru", "RU"], ["ua", "UA"]].map(([id, text]) =>
               `<button type="button" class="${current === id ? "active" : ""}" aria-pressed="${current === id}" data-action="set-language" data-lang="${id}">${text}</button>`).join("")}</span>
           </div>
-          ${cloud ? Access.security() + Gcal.block() + Badge.block() : ""}
+          ${cloud ? Access.security() + Gcal.block() + Push.block() + Badge.block() : ""}
           ${cloud && !manager ? communityRow : ""}
         </div>
         ${canViewAsMember() ? `<div class="pf-group">${row("user", tx(viewMasked() ? "viewBack" : "viewAs"), "", `data-view-toggle="${viewMasked() ? "off" : "on"}"`)}</div>` : ""}

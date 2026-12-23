@@ -4,7 +4,7 @@
    без интернета и могло быть установлено на домашний экран.
    ========================================================================= */
 
-const CACHE_NAME = "church-app-cache-v168";
+const CACHE_NAME = "church-app-cache-v170";
 
 const APP_SHELL = [
   "./",
@@ -29,6 +29,7 @@ const APP_SHELL = [
   "./prayers.js",
   "./calendar.js",
   "./sheet.js",
+  "./push.js",
   "./gcal.js",
   "./badge.js",
   "./notify.js",
@@ -92,4 +93,18 @@ self.addEventListener("fetch", (event) => {
       }
     })
   );
+});
+
+// push-уведомления: скрипт присылает только поле data
+self.addEventListener("push", (event) => {
+  let d = {};
+  try { d = event.data.json().data || {}; } catch (e) { /* пустое сообщение */ }
+  event.waitUntil(self.registration.showNotification(d.title || "Церковь", {
+    body: d.body || "", icon: "./icon-192.png", tag: d.tag || undefined,
+  }));
+});
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: "window" }).then((list) =>
+    list.length ? list[0].focus() : self.clients.openWindow("./index.html")));
 });

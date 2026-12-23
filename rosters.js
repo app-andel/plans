@@ -56,6 +56,11 @@ const Roster = (function () {
   const rName = (r) => r[lang()] || r.ru || r.ua || "";
   const dayOf = (deptId, date) => allDays()[deptId + "_" + date] || null;
   const slot = (deptId, date, roleId) => ((((dayOf(deptId, date) || {}).slots) || {})[roleId]) || null;
+  // названия песен на дату из графиков отделов (без тональности)
+  const KEY_RE = /\s+[—–-]\s*[A-H](#|b|♯|♭)?(m|maj|min)?7?\s*$/;
+  const songsOn = (date) => (Data.get().departments || []).filter((d) => hasSongs(d.id))
+    .reduce((list, d) => list.concat((dayOf(d.id, date) || {}).songs || []), [])
+    .map((s) => String(s).replace(KEY_RE, "").trim()).filter(Boolean);
   const col = (name) => firebase.firestore().collection(`communities/${Cloud.S.community.id}/${name}`);
 
   const visible = () => (cloudOn() ? !!Cloud.S.member : currentUser().role !== "guest");
@@ -389,5 +394,5 @@ const Roster = (function () {
     add.textContent = `${tx("add")}: ${v}`;
   });
 
-  return { page, homeCard, watch, clear, visible, label: () => tx("nav"), assignmentsOn, busyFor, slotOf: slot, roleList: (deptId) => roles(deptId).map((r) => ({ id: r.id, name: rName(r) })), deptShort };
+  return { songsOn, page, homeCard, watch, clear, visible, label: () => tx("nav"), assignmentsOn, busyFor, slotOf: slot, roleList: (deptId) => roles(deptId).map((r) => ({ id: r.id, name: rName(r) })), deptShort };
 })();

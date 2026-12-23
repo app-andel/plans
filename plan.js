@@ -11,7 +11,7 @@ const Plan = (function () {
     ru: { plan: "План", title: "План служения", copy: "Скопировать текст", copied: "План скопирован", tpl: "Шаблон", back: "‹ К плану", tplTitle: "Шаблон плана",
       tplHint: "Здесь собирается порядок служения. Каждому пункту можно привязать строку из графика — тогда имя подтянется само.",
       addPart: "＋ Часть", addItem: "＋ Пункт", reset: "Вернуть стандартный шаблон", sureReset: "Вернуть стандартный шаблон? Ваш шаблон будет заменён.", sureDel: "Удалить?",
-      partTitle: "Название части (можно со временем)", itemTitle: "Название пункта", textLabel: "Подпись к тексту (например, Название или Объявления)", link: "Брать человека из графика",
+      partTitle: "Название части (можно со временем)", itemTitle: "Название пункта", textLabel: "Подпись к тексту (например, Название или Объявления)", link: "Брать человека из графика", songs: "Песни музыкального отдела", sNo: "— не показывать —", sAll: "Все песни", sN: "Песня",
       manual: "— вручную —", topicFrom: "Подтягивать название урока из графика", school: "Субботняя школа", save: "Сохранить", more: "Дополнительно люди (по одному в строке, «?» — пока не известно)",
       text: "Текст", from: "Подтягивается", empty: "пока никого", unknown: "?", fail: "Не сохранилось. Проверьте права и интернет.", today: "Сегодня",
       sat: "Суббота", name: "ПЛАН СЛУЖЕНИЯ", img: "🖼 Поделиться картинкой", making: "Готовлю картинку…", imgFail: "Не удалось создать картинку", imgSaved: "Картинка сохранена",
@@ -20,7 +20,7 @@ const Plan = (function () {
     ua: { plan: "План", title: "План служіння", copy: "Скопіювати текст", copied: "План скопійовано", tpl: "Шаблон", back: "‹ До плану", tplTitle: "Шаблон плану",
       tplHint: "Тут збирається порядок служіння. Кожному пункту можна привʼязати рядок із графіка — тоді імʼя підтягнеться саме.",
       addPart: "＋ Частина", addItem: "＋ Пункт", reset: "Повернути стандартний шаблон", sureReset: "Повернути стандартний шаблон? Ваш шаблон буде замінено.", sureDel: "Видалити?",
-      partTitle: "Назва частини (можна з часом)", itemTitle: "Назва пункту", textLabel: "Підпис до тексту (наприклад, Назва або Оголошення)", link: "Брати людину з графіка",
+      partTitle: "Назва частини (можна з часом)", itemTitle: "Назва пункту", textLabel: "Підпис до тексту (наприклад, Назва або Оголошення)", link: "Брати людину з графіка", songs: "Пісні музичного відділу", sNo: "— не показувати —", sAll: "Усі пісні", sN: "Пісня",
       manual: "— вручну —", topicFrom: "Підтягувати назву уроку з графіка", school: "Суботня школа", save: "Зберегти", more: "Додатково люди (по одному в рядку, «?» — поки невідомо)",
       text: "Текст", from: "Підтягується", empty: "поки нікого", unknown: "?", fail: "Не збереглося. Перевірте права та інтернет.", today: "Сьогодні",
       sat: "Субота", name: "ПЛАН СЛУЖІННЯ", img: "🖼 Поділитися картинкою", making: "Готую картинку…", imgFail: "Не вдалося створити картинку", imgSaved: "Картинку збережено",
@@ -136,6 +136,19 @@ const Plan = (function () {
   }
   const linkLabel = (link) => { const o = linkOptions().find((x) => x.v === link); return o ? o.l : ""; };
 
+  // какие песни показывать в пункте; пока не выбрано — все в «Загальний спів (2 пісні)» стандартного шаблона
+  const SONG_CHOICES = ["no", "all", "1", "2", "3", "4", "1-2"];
+  const songMode = (it) => it.songs || (it.id === "d4" ? "all" : "no");
+  function songsFor(date, it) {
+    const mode = songMode(it);
+    if (mode === "no" || typeof Roster === "undefined") return [];
+    const all = Roster.songsOn(date);
+    if (mode === "all") return all;
+    const [from, to] = mode.split("-").map(Number);
+    return all.slice(from - 1, to || from);
+  }
+  const songLabel = (v) => (v === "no" ? tx("sNo") : v === "all" ? tx("sAll") : tx("sN") + " " + v.replace("-", "–"));
+
   // что показывать в пункте на эту дату: люди (из графика + вручную) и текст
   function resolve(date, it) {
     const ov = itemOf(date, it.id), people = [];
@@ -143,7 +156,7 @@ const Plan = (function () {
     if (it.link && !ov.r) { const p = linkedPerson(it.link, date); people.push({ n: p ? p.n : "?", linked: true }); }
     (Array.isArray(ov.p) ? ov.p : []).forEach((n) => people.push({ n, linked: false }));
     const text = ov.x || (it.tf === "topic" && typeof Duty !== "undefined" ? Duty.topicOf(date) : "");
-    return { people, text };
+    return { people, text, songs: songsFor(date, it) };
   }
 
   /* ---------------- отрисовка плана ---------------- */
@@ -151,6 +164,7 @@ const Plan = (function () {
     const v = resolve(date, it);
     const inner = `<span class="pl-title">${n}. ${esc(it.title)}</span>
       ${v.text ? `<span class="pl-text">${it.tl ? `<b class="pl-tl">${esc(it.tl)}:</b> ` : ""}${esc(v.text).replace(/\n/g, "<br>")}</span>` : ""}
+      ${v.songs.map((s) => `<span class="pl-text">♪ ${esc(s)}</span>`).join("")}
       ${v.people.map((p) => `<span class="pl-person${p.n === "?" ? " pl-q" : ""}">${esc(p.n)}</span>`).join("")}`;
     return edit ? `<div class="pl-item pl-drag" role="button" data-drag="${esc(it.id)}" data-action="pl-item" data-date="${date}" data-id="${esc(it.id)}">${inner}</div>` : `<div class="pl-item">${inner}</div>`;
   }
@@ -175,8 +189,8 @@ const Plan = (function () {
   // тот же план простым текстом — заготовка для своего плана
   function draft(date) {
     return tpl().map((part) => ["# " + part.title].concat((part.items || []).map((it) => {
-      const names = resolve(date, it).people.map((p) => p.n).filter((n) => n !== "?").join(", ");
-      return it.title + (names ? " — " + names : "");
+      const v = resolve(date, it), names = v.people.map((p) => p.n).filter((n) => n !== "?").join(", ");
+      return it.title + (names ? " — " + names : "") + v.songs.map((s) => "\n♪ " + s).join("");
     })).join("\n")).join("\n\n");
   }
 
@@ -216,6 +230,7 @@ const Plan = (function () {
         <label>${esc(it.tl || tx("note"))}<textarea class="input" id="pl-text" rows="3" maxlength="3000" placeholder="${esc(topic)}">${esc(ov.x || "")}</textarea></label>
         <details><summary>${tx("more2")}</summary><div class="form-stack">
           <label>${tx("link")}<select class="input" id="pl-ilink">${linkOptions().map((o) => `<option value="${esc(o.v)}" ${o.v === (it.link || "") ? "selected" : ""}>${esc(o.l)}</option>`).join("")}</select></label>
+          <label>${tx("songs")}<select class="input" id="pl-isongs">${SONG_CHOICES.map((c) => `<option value="${c}" ${c === songMode(it) ? "selected" : ""}>${songLabel(c)}</option>`).join("")}</select></label>
           <label>${tx("textLabel")}<input class="input" id="pl-itl" maxlength="40" value="${esc(it.tl || "")}"></label>
           <label class="checkbox-row"><input type="checkbox" id="pl-itf" ${it.tf === "topic" ? "checked" : ""}> ${tx("topicFrom")}</label>
         </div></details>
@@ -243,6 +258,7 @@ const Plan = (function () {
     if (auto && names[0] === auto) names = names.slice(1);
     else if (link && link === oldLink) replaced = !!(names.length || (auto && !old.r) || old.r);
     item.title = title;
+    if (val("pl-isongs") !== songMode(item)) item.songs = val("pl-isongs");
     if (link) item.link = link; else delete item.link;
     if (tl) item.tl = tl; else delete item.tl;
     if (document.getElementById("pl-itf").checked) item.tf = "topic"; else delete item.tf;
@@ -274,6 +290,7 @@ const Plan = (function () {
         const v = resolve(date, it);
         lines.push(`${i + 1}. ${it.title.toUpperCase()}`);
         if (v.text) v.text.split("\n").forEach((l, k) => lines.push("     " + (k === 0 && it.tl ? it.tl + ": " : "") + l));
+        v.songs.forEach((s) => lines.push("     ♪ " + s));
         v.people.forEach((p) => lines.push("     • " + p.n));
         lines.push("");
       });
@@ -304,7 +321,7 @@ const Plan = (function () {
         title: part.title,
         items: (part.items || []).map((it) => {
           const v = resolve(date, it);
-          return { title: it.title, note: v.text ? (it.tl ? it.tl + ": " : "") + v.text : "", people: v.people.map((p) => p.n).filter((n) => n !== "?") };
+          return { title: it.title, note: (v.text ? [(it.tl ? it.tl + ": " : "") + v.text] : []).concat(v.songs.map((s) => "♪ " + s)).join("\n"), people: v.people.map((p) => p.n).filter((n) => n !== "?") };
         }),
       })),
     };
