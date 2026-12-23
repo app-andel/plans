@@ -1247,10 +1247,13 @@ function renderEventCard(e) {
    --------------------------------------------------------------------- */
 function renderDepartmentsList() {
   const d = Data.get();
+  // свой порядок отделов (долгое нажатие и перетаскивание); новые отделы — в конце
+  const order = d.settings.deptOrder || [];
+  const pos = (dep) => (order.indexOf(dep.id) + 1) || order.length + 1;
   return `
-    <div class="stack">
-      ${d.departments.map(shown).map((dep) => `
-        <div class="card dept-list-card" data-action="open-department" data-dept="${dep.id}">
+    <div data-sortable="depts"><div class="stack" data-part="depts">
+      ${d.departments.slice().sort((x, y) => pos(x) - pos(y)).map(shown).map((dep) => `
+        <div class="card dept-list-card" data-action="open-department" data-dept="${dep.id}" data-drag="${dep.id}">
           <span class="dept-icon">${UiIcons.face(dep)}</span>
           <div class="dept-link-main">
             <p class="dept-link-title">${escapeHtml(dep.name)}</p>
@@ -1259,10 +1262,17 @@ function renderDepartmentsList() {
           <span class="chev">›</span>
         </div>
       `).join("")}
-    </div>
+    </div></div>
     ${!cloudOn() && isAdminUser() ? `<button class="btn btn-primary btn-full" data-action="open-create-department">${t("newDepartment")}</button>` : annCanWrite() ? `<button class="btn btn-primary btn-full" data-action="new-dept">${t("newDepartment")}</button>` : ""}
   `;
 }
+
+// отделы переставили пальцем — запоминаем порядок на этом телефоне
+document.addEventListener("plansort", (e) => {
+  if (e.target.dataset.sortable !== "depts") return;
+  Data.get().settings.deptOrder = e.detail[0].ids;
+  Data.save();
+});
 
 function renderHomeGroups() {
   if (cloudOn()) return Groups.catalog();
