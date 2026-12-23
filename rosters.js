@@ -12,7 +12,7 @@ const Roster = (function () {
   const L = {
     ru: { nav: "График служения", title: "График служения", empty: "На этот месяц дней ещё нет.", addDay: "＋ Добавить день",
       addTitle: "Добавить дни", date: "Дата", addOne: "Добавить этот день", orMonth: "Или сразу все дни месяца:", createMonth: "Создать дни: {m}",
-      wd: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"], pickDays: "Выберите хотя бы один день недели", badDate: "Выберите дату",
+      wd: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"], pickDays: "Выберите хотя бы один день недели", repeatDays: "Повторять по дням недели (если нужно):", badDate: "Выберите дату",
       noSlot: "—", edit: "Заметка и песни", editNote: "Заметка", note: "Заметка", songs: "Список песен", songsHint: "По одной песне в строке. Можно с тональностью: Великий Бог — G",
       delDay: "Убрать день", sureDay: "Убрать этот день из графика?", done: "Готово", save: "Сохранить", settings: "Настройки графика", rows: "Названия строк",
       newRow: "Новая строка (например, второй вход)", moreRow: "＋ Ещё строка", withSongs: "Показывать список песен в днях",
@@ -21,10 +21,10 @@ const Roster = (function () {
       hint: "Нажмите на имя или прочерк, чтобы назначить человека. Если он в этот день уже занят в другом графике, это будет показано.",
       viewHint: "Здесь график служения этого отдела.", mine: "Ваше служение", school: "Субботняя школа", clash: "Совпадения в этом дне", today: "Сегодня",
       live: "🎸 вживую", kara: "🎤 караоке", noBand: "Состав на этот день ещё не назначен", songNames: ["Песня в начале 1", "Песня в начале 2", "После субботней школы", "Начало 2 части", "Перед проповедью", "Песня в конце"], moreSong: "Ещё песня",
-      tabDays: "Дни", tabCal: "Календарь", myDuty: "Моё участие", noMine: "В ближайшие три месяца вас нет в графиках.", toCal: "⏰ Добавить в календарь телефона", toCalHint: "Добавит все ваши служения с напоминанием накануне. После изменений в графике нажмите ещё раз.", noEvents: "В этот день мероприятий нет.", addHere: "➕ Добавить день служения", addEvent: "📅 Добавить мероприятие отдела", autoOn: "✅ Служения добавляются в Google Календарь и обновляются сами. Ничего скачивать не нужно.", autoEnable: "🔄 Добавлять в календарь автоматически", autoHint: "Включите один раз: служения придут приглашениями на email и будут обновляться сами (проверка раз в час).", library: "Список песен", libraryHint: "Вставьте все песни, по одной в строке. Потом их можно выбирать нажатием.", songSearch: "Найти или написать песню", songClear: "Убрать песню" },
+      tabDays: "Дни", tabCal: "Календарь", myDuty: "Моё участие", noMine: "В ближайшие три месяца вас нет в графиках.", toCal: "⏰ Добавить в календарь телефона", toCalHint: "Добавит все ваши служения с напоминанием накануне. После изменений в графике нажмите ещё раз.", noEvents: "В этот день мероприятий нет.", addHere: "➕ Создать график служения", addEvent: "📅 Создать мероприятие", autoOn: "✅ Служения добавляются в Google Календарь и обновляются сами. Ничего скачивать не нужно.", autoEnable: "🔄 Добавлять в календарь автоматически", autoHint: "Включите один раз: служения придут приглашениями на email и будут обновляться сами (проверка раз в час).", library: "Список песен", libraryHint: "Вставьте все песни, по одной в строке. Потом их можно выбирать нажатием.", songSearch: "Найти или написать песню", songClear: "Убрать песню" },
     ua: { nav: "Графік служіння", title: "Графік служіння", empty: "На цей місяць днів ще немає.", addDay: "＋ Додати день",
       addTitle: "Додати дні", date: "Дата", addOne: "Додати цей день", orMonth: "Або одразу всі дні місяця:", createMonth: "Створити дні: {m}",
-      wd: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"], pickDays: "Оберіть хоча б один день тижня", badDate: "Оберіть дату",
+      wd: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"], pickDays: "Оберіть хоча б один день тижня", repeatDays: "Повторювати по днях тижня (якщо потрібно):", badDate: "Оберіть дату",
       noSlot: "—", edit: "Примітка і пісні", editNote: "Примітка", note: "Примітка", songs: "Список пісень", songsHint: "По одній пісні в рядку. Можна з тональністю: Великий Бог — G",
       delDay: "Прибрати день", sureDay: "Прибрати цей день з графіка?", done: "Готово", save: "Зберегти", settings: "Налаштування графіка", rows: "Назви рядків",
       newRow: "Новий рядок (наприклад, другий вхід)", moreRow: "＋ Ще рядок", withSongs: "Показувати список пісень у днях",
@@ -33,7 +33,7 @@ const Roster = (function () {
       hint: "Натисніть на імʼя або риску, щоб призначити людину. Якщо вона в цей день уже зайнята в іншому графіку, це буде показано.",
       viewHint: "Тут графік служіння цього відділу.", mine: "Ваше служіння", school: "Суботня школа", clash: "Збіги в цей день", today: "Сьогодні",
       live: "🎸 наживо", kara: "🎤 караоке", noBand: "Склад на цей день ще не призначений", songNames: ["Пісня на початок 1", "Пісня на початок 2", "Після суботньої школи", "Початок 2 частини", "Спів перед проповіддю", "Пісня на кінець"], moreSong: "Ще пісня",
-      tabDays: "Дні", tabCal: "Календар", myDuty: "Моя участь", noMine: "У найближчі три місяці вас немає в графіках.", toCal: "⏰ Додати в календар телефона", toCalHint: "Додасть усі ваші служіння з нагадуванням напередодні. Після змін у графіку натисніть ще раз.", noEvents: "У цей день заходів немає.", addHere: "➕ Додати день служіння", addEvent: "📅 Додати захід відділу", autoOn: "✅ Служіння додаються в Google Календар і оновлюються самі. Нічого завантажувати не потрібно.", autoEnable: "🔄 Додавати в календар автоматично", autoHint: "Увімкніть один раз: служіння прийдуть запрошеннями на пошту й оновлюватимуться самі (перевірка раз на годину).", library: "Список пісень", libraryHint: "Вставте всі пісні, по одній в рядку. Потім їх можна обирати натисканням.", songSearch: "Знайти або написати пісню", songClear: "Прибрати пісню" },
+      tabDays: "Дні", tabCal: "Календар", myDuty: "Моя участь", noMine: "У найближчі три місяці вас немає в графіках.", toCal: "⏰ Додати в календар телефона", toCalHint: "Додасть усі ваші служіння з нагадуванням напередодні. Після змін у графіку натисніть ще раз.", noEvents: "У цей день заходів немає.", addHere: "➕ Створити графік служіння", addEvent: "📅 Створити захід", autoOn: "✅ Служіння додаються в Google Календар і оновлюються самі. Нічого завантажувати не потрібно.", autoEnable: "🔄 Додавати в календар автоматично", autoHint: "Увімкніть один раз: служіння прийдуть запрошеннями на пошту й оновлюватимуться самі (перевірка раз на годину).", library: "Список пісень", libraryHint: "Вставте всі пісні, по одній в рядку. Потім їх можна обирати натисканням.", songSearch: "Знайти або написати пісню", songClear: "Прибрати пісню" },
   };
   const tx = (k) => L[lang()][k];
   const locale = () => (lang() === "ua" ? "uk-UA" : "ru-RU");
@@ -281,6 +281,7 @@ const Roster = (function () {
     return list.length ? `<section class="card rs-mine"><h2 class="section-title">${tx("nav") === "График" ? "Служение в отделах" : "Служіння у відділах"}</h2>${dutyList(list)}</section>` : "";
   }
   const autoCalendar = () => !!(window.FIREBASE_CONFIG || {}).rosterCalendar && cloudOn() && !!Cloud.S.member;
+  const eventRow = (e) => `<div data-ep-wrap><p><b>${esc(e.time || "")}</b> ${esc(loc(e, "title"))}</p>${Dept.eventButtons(e)}</div>`;
   function calendarView(deptId) {
     const { y, m } = month(), events = monthEvents(deptId), duties = myDuties().map((x) => ({ k: x.k, mine: x.mine.filter((a) => inDept(a, deptId)) })).filter((x) => x.mine.length);
     const mineOn = (k) => assignmentsOn(k).filter((a) => isMe(a) && inDept(a, deptId));
@@ -291,9 +292,12 @@ const Roster = (function () {
       cells += `<button class="cal-cell${mineOn(k).length ? " rs-cal-mine" : ""}${k === today() ? " cal-today" : ""}${k === S.day ? " cal-selected" : ""}" data-action="rs-day" data-date="${k}">
         <span class="cal-num">${n}</span><span class="cal-dots">${events[k] || dayOf(deptId, k) ? "<i></i>" : ""}</span></button>`;
     }
-    const day = S.day ? `<div class="card rs-cal-info"><h3 class="section-subtitle">${esc(fmt(S.day, { weekday: "long", day: "numeric", month: "long" }))}</h3>
-      ${(events[S.day] || []).map((e) => `<p><b>${esc(e.time || "")}</b> ${esc(loc(e, "title"))}</p>`).join("") || `<p class="empty-note">${tx("noEvents")}</p>`}
-      ${mineOn(S.day).map((a) => `<p class="du-tag du-class">${esc(a.where)}</p>`).join("")}</div>` : "";
+    // окно дня — только когда в нём что-то есть
+    const picked = S.day ? events[S.day] || [] : [];
+    const school = S.day ? mineOn(S.day).filter((a) => a.dept === "_duty") : [];
+    const day = picked.length || school.length ? `<div class="card rs-cal-info"><h3 class="section-subtitle">${esc(fmt(S.day, { weekday: "long", day: "numeric", month: "long" }))}</h3>
+      ${picked.map(eventRow).join("")}
+      ${school.map((a) => `<p class="du-tag du-class">${esc(a.where)}</p>`).join("")}</div>` : "";
     const ed = canEdit(deptId);
     // выбранный день: состав (и песни) заполняются прямо здесь; мероприятие создаётся от этого отдела
     const tools = !S.day ? "" : `${dayOf(deptId, S.day) ? dayCard(deptId, S.day, true)
@@ -338,12 +342,16 @@ const Roster = (function () {
         <button data-action="rs-month" data-d="-1" aria-label="‹">‹</button><b>${esc(monthLabel())}</b><button data-action="rs-month" data-d="1" aria-label="›">›</button>
       </div>`;
     if (S.view === "cal") return nav + calendarView(deptId);
+    const events = monthEvents(deptId);
+    const dates = [...new Set(list.concat(Object.keys(events)))].sort();
+    const item = (k) => {
+      const card = dayOf(deptId, k) ? dayCard(deptId, k, S.open[deptId] === k) : "";
+      if (!events[k]) return card;
+      return `${card}<div class="card rs-cal-info"><h3 class="section-subtitle">${esc(fmt(k, { weekday: "long", day: "numeric", month: "long" }))}</h3>${events[k].map(eventRow).join("")}</div>`;
+    };
     return `${nav}
-      ${ed ? `<div class="rs-toolbar">
-        <button class="btn btn-primary" data-action="rs-add" data-dept="${esc(deptId)}">${tx("addDay")}</button>
-      </div>` : ""}
       <p class="hint-text tip">${tx(ed ? "hint" : "viewHint")}</p>
-      ${list.length ? `<div class="stack">${list.map((k) => dayCard(deptId, k, S.open[deptId] === k)).join("")}</div>`
+      ${dates.length ? `<div class="stack">${dates.map(item).join("")}</div>`
         : `<div class="card du-empty"><p class="empty-note">${tx("empty")}</p></div>`}`;
   }
 
@@ -366,19 +374,6 @@ const Roster = (function () {
   }
 
   /* ---------------- окна ---------------- */
-  function addModal(deptId) {
-    openModal(`
-      <h2 class="modal-title">${tx("addTitle")}</h2>
-      <div class="form-stack">
-        <label>${tx("date")}<input class="input" type="date" id="rs-date"></label>
-        <button class="btn btn-primary btn-full" data-action="rs-add-one" data-dept="${esc(deptId)}">${tx("addOne")}</button>
-        <p class="section-subtitle">${tx("orMonth")}</p>
-        <div class="rs-wd">${[1, 2, 3, 4, 5, 6, 0].map((wd, i) => `<label class="rs-chip"><input type="checkbox" class="rs-wdc" value="${wd}" ${wd === 6 ? "checked" : ""}> ${tx("wd")[i]}</label>`).join("")}</div>
-        <button class="btn btn-ghost btn-full" data-action="rs-add-month" data-dept="${esc(deptId)}">${tx("createMonth").replace("{m}", esc(monthLabel()))}</button>
-        ${canLibrary(deptId) ? `<button class="btn btn-ghost btn-full" data-action="rs-library" data-dept="${esc(deptId)}">🎼 ${tx("library")}</button>` : ""}
-      </div>`);
-  }
-
   function pickModal(deptId, date, roleId) {
     const r = roles(deptId).find((x) => x.id === roleId);
     if (!r || !canEdit(deptId)) return;
@@ -450,6 +445,10 @@ const Roster = (function () {
         <button class="btn btn-ghost btn-full" data-action="rs-row-more">${tx("moreRow")}</button>
         <label class="checkbox-row"><input type="checkbox" id="rs-songs-on" ${hasSongs(deptId) ? "checked" : ""}> ${tx("withSongs")}</label>
         <button class="btn btn-primary btn-full" data-action="rs-settings-save" data-dept="${esc(deptId)}">${tx("save")}</button>
+        <p class="section-subtitle">${tx("repeatDays")}</p>
+        <div class="rs-wd">${[1, 2, 3, 4, 5, 6, 0].map((wd, i) => `<label class="rs-chip"><input type="checkbox" class="rs-wdc" value="${wd}"> ${tx("wd")[i]}</label>`).join("")}</div>
+        <button class="btn btn-ghost btn-full" data-action="rs-add-month" data-dept="${esc(deptId)}">${tx("createMonth").replace("{m}", esc(monthLabel()))}</button>
+        ${canLibrary(deptId) ? `<button class="btn btn-ghost btn-full" data-action="rs-library" data-dept="${esc(deptId)}">🎼 ${tx("library")}</button>` : ""}
       </div>`);
   }
 
@@ -485,16 +484,7 @@ const Roster = (function () {
     else if (action === "rs-day") { S.day = date; render(); }
     else if (action === "rs-ics") downloadIcs();
     else if (action === "rs-toggle") { S.open[dept] = S.open[dept] === date ? "" : date; render(); }
-    else if (action === "rs-add") addModal(dept);
     else if (action === "rs-cal-add") { if (!dayOf(dept, date)) save(dept, date, { slots: {} }); render(); }
-    else if (action === "rs-add-one") {
-      const v = document.getElementById("rs-date").value;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) { toast(tx("badDate")); return; }
-      const dt = toDate(v);
-      S.m = { y: dt.getFullYear(), m: dt.getMonth() }; S.open[dept] = v; S.day = v;
-      closeModal();
-      if (!dayOf(dept, v)) save(dept, v, { slots: {} }); else render();
-    }
     else if (action === "rs-add-month") {
       const wds = [...document.querySelectorAll(".rs-wdc:checked")].map((c) => Number(c.value));
       if (!wds.length) { toast(tx("pickDays")); return; }
