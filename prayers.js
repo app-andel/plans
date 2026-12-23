@@ -83,10 +83,11 @@ const Prayers = (function () {
   function block() {
     if (!isMember()) return "";
     const items = list();
+    if (!items.length) return ""; // без просьб блок на главной не показываем
     return `
       <section>
         <h2 class="section-title">${tx("title")}</h2>
-        <div class="stack">${items.length ? items.map(card).join("") : `<p class="empty-note">${tx("empty")}</p>`}</div>
+        <div class="stack">${items.map(card).join("")}</div>
       </section>`;
   }
 
