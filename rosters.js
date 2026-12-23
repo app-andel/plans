@@ -21,7 +21,7 @@ const Roster = (function () {
       hint: "Нажмите на имя или прочерк, чтобы назначить человека. Если он в этот день уже занят в другом графике, это будет показано.",
       viewHint: "Здесь график служения этого отдела.", mine: "Ваше служение", school: "Субботняя школа", clash: "Совпадения в этом дне", today: "Сегодня",
       live: "🎸 вживую", kara: "🎤 караоке", noBand: "Состав на этот день ещё не назначен", songNames: ["Песня в начале 1", "Песня в начале 2", "После субботней школы", "Начало 2 части", "Перед проповедью", "Песня в конце"], moreSong: "Ещё песня",
-      library: "Список песен", libraryHint: "Вставьте все песни, по одной в строке. Потом их можно выбирать нажатием.", songSearch: "Найти или написать песню", songClear: "Убрать песню" },
+      tabDays: "Дни", tabCal: "Календарь", myDuty: "Моё участие", noMine: "В ближайшие три месяца вас нет в графиках.", toCal: "⏰ Добавить в календарь телефона", toCalHint: "Добавит все ваши служения с напоминанием накануне. После изменений в графике нажмите ещё раз.", noEvents: "В этот день мероприятий нет.", library: "Список песен", libraryHint: "Вставьте все песни, по одной в строке. Потом их можно выбирать нажатием.", songSearch: "Найти или написать песню", songClear: "Убрать песню" },
     ua: { nav: "Графік служіння", title: "Графік служіння", empty: "На цей місяць днів ще немає.", addDay: "＋ Додати день",
       addTitle: "Додати дні", date: "Дата", addOne: "Додати цей день", orMonth: "Або одразу всі дні місяця:", createMonth: "Створити дні: {m}",
       wd: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"], pickDays: "Оберіть хоча б один день тижня", badDate: "Оберіть дату",
@@ -33,7 +33,7 @@ const Roster = (function () {
       hint: "Натисніть на імʼя або риску, щоб призначити людину. Якщо вона в цей день уже зайнята в іншому графіку, це буде показано.",
       viewHint: "Тут графік служіння цього відділу.", mine: "Ваше служіння", school: "Суботня школа", clash: "Збіги в цей день", today: "Сьогодні",
       live: "🎸 наживо", kara: "🎤 караоке", noBand: "Склад на цей день ще не призначений", songNames: ["Пісня на початок 1", "Пісня на початок 2", "Після суботньої школи", "Початок 2 частини", "Спів перед проповіддю", "Пісня на кінець"], moreSong: "Ще пісня",
-      library: "Список пісень", libraryHint: "Вставте всі пісні, по одній в рядку. Потім їх можна обирати натисканням.", songSearch: "Знайти або написати пісню", songClear: "Прибрати пісню" },
+      tabDays: "Дні", tabCal: "Календар", myDuty: "Моя участь", noMine: "У найближчі три місяці вас немає в графіках.", toCal: "⏰ Додати в календар телефона", toCalHint: "Додасть усі ваші служіння з нагадуванням напередодні. Після змін у графіку натисніть ще раз.", noEvents: "У цей день заходів немає.", library: "Список пісень", libraryHint: "Вставте всі пісні, по одній в рядку. Потім їх можна обирати натисканням.", songSearch: "Знайти або написати пісню", songClear: "Прибрати пісню" },
   };
   const tx = (k) => L[lang()][k];
   const locale = () => (lang() === "ua" ? "uk-UA" : "ru-RU");
@@ -83,9 +83,13 @@ const Roster = (function () {
     const d = (Data.get().departments || []).find((x) => hasSongs(x.id) && songKind(x.id, date, i));
     return d ? songKind(d.id, date, i) : "";
   };
-  // кто играет и поет в этот день (без звукооператора)
+  // кто поет и играет в этот день; оператор, помощник и прочие строки не показываются
+  const BAND_IDS = ["worship", "vocal1", "vocal2", "keys", "guitar", "bass", "drums"];
+  const BAND_RE = /вокал|спів|пени|прославл|клав|гитар|гітар|бас|барабан|ударн|скрипк|флейт|укулел|фортеп|піан|пиан|кахон|саксоф|труб/i;
+  const SKIP_RE = /звук|оператор|помощ|поміч/i;
+  const inBand = (r) => (BAND_IDS.includes(r.id) || BAND_RE.test(rName(r))) && !SKIP_RE.test(rName(r));
   const bandOn = (date) => (Data.get().departments || []).filter((d) => hasSongs(d.id)).reduce((list, d) => list.concat(
-    roles(d.id).filter((r) => r.id !== "sound" && !/звук/i.test(rName(r)) && slot(d.id, date, r.id)).map((r) => ({ role: rName(r), n: slot(d.id, date, r.id).n }))), []);
+    roles(d.id).filter((r) => inBand(r) && slot(d.id, date, r.id)).map((r) => ({ role: rName(r), n: slot(d.id, date, r.id).n }))), []);
   const col = (name) => firebase.firestore().collection(`communities/${Cloud.S.community.id}/${name}`);
 
   const visible = () => (cloudOn() ? !!Cloud.S.member : currentUser().role !== "guest");
@@ -240,15 +244,83 @@ const Roster = (function () {
     </div>`;
   }
 
+  /* ---------------- календарь отдела и моё участие ---------------- */
+  // мероприятия этого отдела и общие, доступные этому человеку
+  function monthEvents(deptId) {
+    const { y, m } = month(), first = key(new Date(y, m, 1, 12)), last = key(new Date(y, m + 1, 0, 12)), map = {};
+    Dept.events().filter((e) => (!e.department || e.department === deptId || e.visibility === "public") && canSeeVisibility(e.visibility)).forEach((e) => {
+      const dates = Repeat.isRepeating(e) ? Repeat.dates(e, first, 45) : [e.date];
+      dates.filter((d) => d >= first && d <= last).forEach((d) => { (map[d] = map[d] || []).push(e); });
+    });
+    return map;
+  }
+  // мои роли на три месяца вперёд из всех графиков
+  function myDuties() {
+    const out = [], d = new Date();
+    for (let i = 0; i < 92; i++) {
+      const k = key(d); d.setDate(d.getDate() + 1);
+      const mine = assignmentsOn(k).filter(isMe);
+      if (mine.length) out.push({ k, mine });
+    }
+    return out;
+  }
+  function calendarView(deptId) {
+    const { y, m } = month(), events = monthEvents(deptId), duties = myDuties();
+    const mineOn = (k) => assignmentsOn(k).filter(isMe);
+    let cells = "";
+    for (let i = 0; i < (new Date(y, m, 1).getDay() + 6) % 7; i++) cells += `<span class="cal-cell cal-empty"></span>`;
+    for (let n = 1; n <= new Date(y, m + 1, 0).getDate(); n++) {
+      const k = key(new Date(y, m, n, 12));
+      cells += `<button class="cal-cell${mineOn(k).length ? " rs-cal-mine" : ""}${k === today() ? " cal-today" : ""}${k === S.day ? " cal-selected" : ""}" data-action="rs-day" data-date="${k}">
+        <span class="cal-num">${n}</span><span class="cal-dots">${events[k] ? "<i></i>" : ""}</span></button>`;
+    }
+    const day = S.day ? `<div class="card rs-cal-info"><h3 class="section-subtitle">${esc(fmt(S.day, { weekday: "long", day: "numeric", month: "long" }))}</h3>
+      ${(events[S.day] || []).map((e) => `<p><b>${esc(e.time || "")}</b> ${esc(loc(e, "title"))}</p>`).join("") || `<p class="empty-note">${tx("noEvents")}</p>`}
+      ${mineOn(S.day).map((a) => `<p class="du-tag du-class">${esc(a.where)}</p>`).join("")}</div>` : "";
+    return `<div class="card rs-cal"><div class="cal-grid">${tx("wd").map((w) => `<span class="rs-cal-wd">${w}</span>`).join("")}${cells}</div></div>
+      ${day}
+      <section class="card rs-mine"><h2 class="section-title">${tx("myDuty")}</h2>
+        ${duties.length ? duties.map(({ k, mine }) => `<div class="rs-mine-day"><p class="rs-mine-date">${esc(fmt(k, { weekday: "short", day: "numeric", month: "long" }))}</p>
+          ${mine.map((a) => `<p class="du-tag du-class">${esc(a.where)}</p>`).join("")}</div>`).join("")
+          + `<button class="btn btn-primary btn-full" data-action="rs-ics">${tx("toCal")}</button><p class="hint-text">${tx("toCalHint")}</p>`
+          : `<p class="empty-note">${tx("noMine")}</p>`}
+      </section>`;
+  }
+  // весь день без времени: точное время служения в графиках не записано
+  function icsText() {
+    const x = (s) => String(s).replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+    const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//church-app//roster//UA"];
+    myDuties().forEach(({ k, mine }) => {
+      const next = toDate(k); next.setDate(next.getDate() + 1);
+      const title = "⛪ " + mine.map((a) => a.where).join("; ");
+      lines.push("BEGIN:VEVENT", `UID:roster-${k}-${currentUser().id}@church-app`, "DTSTAMP:" + stamp, "SEQUENCE:" + Math.floor(Date.now() / 1000),
+        "DTSTART;VALUE=DATE:" + k.replace(/-/g, ""), "DTEND;VALUE=DATE:" + key(next).replace(/-/g, ""), "SUMMARY:" + x(title),
+        "BEGIN:VALARM", "TRIGGER:-PT6H", "ACTION:DISPLAY", "DESCRIPTION:" + x(title), "END:VALARM", "END:VEVENT");
+    });
+    lines.push("END:VCALENDAR");
+    return lines.join("\r\n");
+  }
+  function downloadIcs() {
+    const url = URL.createObjectURL(new Blob([icsText()], { type: "text/calendar;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = "my-service.ics";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+  }
+
   function page(deptId) {
     if (!visible()) return "";
+    const switcher = `<div class="calendar-switch">${[["days", "tabDays"], ["cal", "tabCal"]].map(([v, l]) => `<button class="switch-btn ${(S.view || "days") === v ? "active" : ""}" data-action="rs-view" data-view="${v}">${tx(l)}</button>`).join("")}</div>`;
     const list = monthDays(deptId), ed = canEdit(deptId);
     const up = list.find((k) => k >= today()) || list[0];
     if (S.open[deptId] === undefined) S.open[deptId] = up || "";
-    return `
+    const nav = `${switcher}
       <div class="du-quarter card">
         <button data-action="rs-month" data-d="-1" aria-label="‹">‹</button><b>${esc(monthLabel())}</b><button data-action="rs-month" data-d="1" aria-label="›">›</button>
-      </div>
+      </div>`;
+    if (S.view === "cal") return nav + calendarView(deptId);
+    return `${nav}
       ${ed ? `<div class="rs-toolbar">
         <button class="btn btn-primary" data-action="rs-add" data-dept="${esc(deptId)}">${tx("addDay")}</button>
         ${hasSongs(deptId) ? `<button class="btn btn-ghost" data-action="rs-library" data-dept="${esc(deptId)}">🎼 ${tx("library")}</button>` : ""}
@@ -388,8 +460,11 @@ const Roster = (function () {
     if (action === "rs-month") {
       const m = month(), n = m.m + Number(d);
       S.m = { y: m.y + Math.floor(n / 12), m: (n + 12) % 12 };
-      S.open = {}; render();
+      S.open = {}; S.day = ""; render();
     }
+    else if (action === "rs-view") { S.view = el.dataset.view; render(); }
+    else if (action === "rs-day") { S.day = date; render(); }
+    else if (action === "rs-ics") downloadIcs();
     else if (action === "rs-toggle") { S.open[dept] = S.open[dept] === date ? "" : date; render(); }
     else if (action === "rs-add") addModal(dept);
     else if (action === "rs-add-one") {
@@ -485,5 +560,5 @@ const Roster = (function () {
   const datesOf = (deptId) => Object.values(allDays()).filter((d) => d.dept === deptId).map((d) => d.date);
   // правка из общего графика субботней школы пишется в график отдела
   const setSlot = (deptId, date, roleId, value) => { if (!canEdit(deptId)) return false; save(deptId, date, { slots: { [roleId]: value } }); return true; };
-  return { datesOf, setSlot, songsOn, songNames, songKindOn, bandOn, kindLabel: (v) => tx(v), noBand: () => tx("noBand"), page, homeCard, watch, clear, visible, label: () => tx("nav"), assignmentsOn, busyFor, slotOf: slot, roleList: (deptId) => roles(deptId).map((r) => ({ id: r.id, name: rName(r) })), deptShort };
+  return { icsText, datesOf, setSlot, songsOn, songNames, songKindOn, bandOn, kindLabel: (v) => tx(v), noBand: () => tx("noBand"), page, homeCard, watch, clear, visible, label: () => tx("nav"), assignmentsOn, busyFor, slotOf: slot, roleList: (deptId) => roles(deptId).map((r) => ({ id: r.id, name: rName(r) })), deptShort };
 })();

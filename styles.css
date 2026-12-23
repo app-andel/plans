@@ -1885,3 +1885,11 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 .pl-live summary { cursor: pointer; list-style: none; }
 .pl-live summary::-webkit-details-marker { display: none; }
 .pl-band { display: block; margin: 4px 0 0 32px; font-size: 13.5px; }
+
+/* календарь в графике отдела */
+.rs-cal { padding: 10px; }
+.rs-cal .cal-cell { min-width: 0; }
+.rs-cal-wd { text-align: center; font-size: 11px; color: var(--ink-muted); }
+.rs-cal .cal-cell.rs-cal-mine { background: var(--primary-glass); box-shadow: inset 0 0 0 2px var(--primary-deep); }
+.rs-cal .cal-cell.cal-selected { background: var(--primary-deep); color: #fff; }
+.rs-cal-info { padding: 12px 14px; }
