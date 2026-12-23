@@ -1305,7 +1305,6 @@ function renderDepartmentDetail(deptId) {
     { id: "schedule", icon: "📅", label: t("tabSchedule"), note: ua ? "Хто і коли служить" : "Кто и когда служит", cls: "chat" },
     Roster.visible() ? { id: "roster", icon: `<svg class="dp-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h6M9 4h6v3H9zM7 5H5v16h14V5h-2M8 12h1M12 12h4M8 16h1M12 16h4"/></svg>`, label: Roster.label(), note: ua ? "Склад і ролі" : "Состав и роли", cls: "plan" } : null,
     { id: "materials", icon: "📚", label: Materials.label(), note: ua ? "Плани та матеріали" : "Планы и материалы", cls: "meet" },
-    !cloudOn() || TeamHub.canChat(dep.id) ? { id: "chat", icon: "💬", label: cloudOn() ? TeamHub.chatLabel(dep.id) : t("tabChat"), note: ua ? "Обговорення" : "Обсуждение", cls: "chat" } : null,
     { id: "team", icon: "👥", label: t("tabTeam"), note: ua ? "Люди відділу" : "Люди отдела", cls: "plan" },
   ].filter(Boolean);
   const menu = editBtn;
@@ -1333,7 +1332,7 @@ function renderDepartmentDetail(deptId) {
       <div class="dept-hero-body"><span class="dept-icon dept-icon-lg">${UiIcons.face(dep)}</span>
         <div><h2 class="dept-header-title">${escapeHtml(dep.name)}</h2><p class="dept-header-sub">${escapeHtml(dep.description)}</p></div></div>
     </div>
-    <div class="gr-tiles dp-tiles${sections.length === 4 ? " gr-tiles-4" : ""}">${sections.map((x) => `<button class="gr-tile gr-tile-${x.cls} ${sub === x.id ? "active" : ""}" aria-pressed="${sub === x.id}" data-action="set-dept-subtab" data-sub="${sub === x.id && !isHG ? "home" : x.id}"><span class="gr-tile-ic">${x.icon}</span><b>${escapeHtml(x.label)}</b></button>`).join("")}</div>
+    <div class="gr-tiles dp-tiles${sections.length === 4 ? " gr-tiles-4" : ""}">${sections.map((x) => [x, x.id === "team" && sub === "chat" ? "chat" : x.id]).map(([x, id]) => `<button class="gr-tile gr-tile-${x.cls} ${sub === id ? "active" : ""}" aria-pressed="${sub === id}" data-action="set-dept-subtab" data-sub="${sub === id && !isHG ? "home" : x.id}"><span class="gr-tile-ic">${x.icon}</span><b>${escapeHtml(x.label)}</b></button>`).join("")}</div>
     ${nextDuty}`;
 
   return `
@@ -1343,6 +1342,7 @@ function renderDepartmentDetail(deptId) {
     ${sub === "schedule" ? renderDeptSchedule(dep) : ""}
     ${sub === "roster" ? Roster.page(dep.id) : ""}
     ${sub === "materials" ? Materials.page(dep.id) : ""}
+    ${sub === "team" || sub === "chat" ? teamSwitch(dep, sub) : ""}
     ${sub === "chat" ? renderDeptChat(dep) : ""}
     ${sub === "team" ? `<div class="dept-teamwrap">${renderDeptTeam(dep)}</div>` : ""}
 
@@ -1383,6 +1383,12 @@ function renderDeptSchedule(dep) {
       }).join("") : `<p class="empty-note">${t("noTasks")}</p>`}
     </div>
   `;
+}
+
+// «Команда»: люди и чат отдела в одном разделе
+function teamSwitch(dep, sub) {
+  const chat = cloudOn() ? TeamHub.chatLabel(dep.id) : t("tabChat");
+  return `<div class="calendar-switch">${[["team", "Люди"], ["chat", chat]].map(([id, label]) => `<button class="switch-btn ${sub === id ? "active" : ""}" data-action="set-dept-subtab" data-sub="${id}">${escapeHtml(label)}</button>`).join("")}</div>`;
 }
 
 function renderDeptChat(dep) {
