@@ -47,7 +47,7 @@ const Cal = (function () {
 
   // события, доступные этой роли (и выбранному отделу)
   function visible() {
-    return Dept.events().filter((e) => canSeeVisibility(e.visibility) && (!S.dept || e.department === S.dept));
+    return Dept.events().concat(cloudOn() ? Groups.events() : []).filter((e) => canSeeVisibility(e.visibility) && (!S.dept || e.department === S.dept));
   }
 
   // даты события внутри месяца
@@ -109,7 +109,7 @@ const Cal = (function () {
         ${open ? `<div class="sch-body" data-ep-wrap>
           ${hasDesc ? `<p class="event-desc">${escapeHtml(loc(e, "description"))}</p>` : ""}
           ${Dept.meetLine(e)}
-          ${EventPlan.block(EventPlan.fromEvent(e, date))}
+          ${e.groupMeet ? "" : EventPlan.block(EventPlan.fromEvent(e, date))}
           ${Dept.eventButtons(e)}
         </div>` : ""}
       </div>`;
@@ -140,16 +140,16 @@ const Cal = (function () {
   /* ---- месяц ---- */
   function row(e, date) {
     const dep = shown(deptById(e.department));
-    const badge = e.visibility === "members" ? " · 👥 " + t("calendarMembers") : e.visibility === "leaders" ? " · 🔑 " + t("calendarLeaders") : "";
+    const badge = e.visibility === "team" || e.groupMeet ? " · 🔒 " + (lang() === "ua" ? "Тільки свої" : "Только свои") : e.visibility === "members" ? " · 👥 " + t("calendarMembers") : e.visibility === "leaders" ? " · 🔑 " + t("calendarLeaders") : "";
     return `
       <div class="card cal-row" data-ep-wrap style="--cc:${colorOf(e)}">
         <span class="event-time">${escapeHtml(e.time || "")}${badge}</span>
         <h3 class="event-title">${escapeHtml(loc(e, "title"))}</h3>
-        <p class="event-meta">📍 ${escapeHtml(loc(e, "location"))}${dep ? " · " + dep.icon + " " + escapeHtml(dep.name.split(" (")[0]) : ""}</p>
+        <p class="event-meta">${loc(e, "location") ? "📍 " + escapeHtml(loc(e, "location")) : ""}${dep ? " · " + dep.icon + " " + escapeHtml(dep.name.split(" (")[0]) : ""}</p>
         ${Dept.meetLine(e)}
         ${Repeat.isRepeating(e) ? `<p class="event-meta">${tx("repeat")}</p>` : ""}
         ${e.description || e.description_ru || e.description_ua ? `<p class="event-desc">${escapeHtml(loc(e, "description"))}</p>` : ""}
-        ${EventPlan.block(EventPlan.fromEvent(e, date))}
+        ${e.groupMeet ? "" : EventPlan.block(EventPlan.fromEvent(e, date))}
         ${Dept.eventButtons(e)}
       </div>`;
   }

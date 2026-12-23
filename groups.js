@@ -84,7 +84,7 @@ const Groups = (function () {
   let cards = {}, room = null, drafts = {}, next = {};
   const off = (list) => list.forEach((f) => f());
   function closeRoom() { if (room) off(room.unsub.concat(Object.values(room.sub).flat())); room = null; }
-  function reset() { closeRoom(); Object.values(cards).forEach((c) => off(c.unsub)); cards = {}; next = {}; owner = ""; opened = ""; asking = ""; editing = false; drafts = {}; }
+  function reset() { closeRoom(); Object.values(cards).forEach((c) => off(c.unsub)); cards = {}; next = {}; meets = {}; owner = ""; opened = ""; asking = ""; editing = false; drafts = {}; }
   const sync = () => { const me = member() ? uid() : ""; if (owner !== me) { reset(); owner = me; } return !!me; };
 
   // моё положение в группе: person — я в ней, request — заявка отправлена
@@ -598,5 +598,24 @@ const Groups = (function () {
 
   const leave = () => { closeRoom(); opened = ""; preview = false; adding = false; };
 
-  return { catalog, home, screen, isOpen, reset, watch, leave };
+  /* ---- встречи своих групп для общего календаря ---- */
+  let meets = {};
+  function events() {
+    if (!sync()) return [];
+    const from = new Date(Date.now() - 90 * 864e5).toLocaleDateString("sv");
+    return all().filter((g) => inside(g.id)).reduce((list, g) => {
+      if (!meets[g.id]) {
+        const entry = meets[g.id] = { list: [] };
+        card(g.id).unsub.push(gref(g.id).collection("meetings").where("date", ">=", from)
+          .onSnapshot((s) => { entry.list = s.docs.map((d) => Object.assign({ id: d.id }, d.data())); if (AppState.tab === "calendar") render(); }, () => {}));
+      }
+      const name = loc(g, "district");
+      return list.concat(meets[g.id].list.map((m) => ({
+        id: "gm_" + g.id + "_" + m.id, title: name + (m.topic ? ": " + m.topic : ""), date: m.date, time: m.time,
+        department: "homegroups", visibility: "members", groupMeet: true,
+      })));
+    }, []);
+  }
+
+  return { events, catalog, home, screen, isOpen, reset, watch, leave };
 })();

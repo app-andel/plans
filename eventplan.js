@@ -59,7 +59,7 @@ const EventPlan = (function () {
   function target(o) {
     const id = String(o.id).replace(/\//g, "_");
     const date = /^\d{4}-\d{2}-\d{2}$/.test(o.date || "") ? o.date : "0000-00-00";
-    const x = { key: id + "_" + date, eventId: id, date, title: o.title || "", visibility: o.visibility || "public", dept: o.dept || "" };
+    const x = { key: id + "_" + date, eventId: id, date, title: o.title || "", visibility: o.visibility === "team" ? "members" : o.visibility || "public", dept: o.dept || "" };
     targets[x.key] = x;
     return x;
   }

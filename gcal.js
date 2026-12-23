@@ -119,7 +119,8 @@ const Gcal = (function () {
       db.doc(path() + "/content/events").get(server),
     ]);
     const all = ((common.exists && common.data().items) || [])
-      .concat(dept.docs.map((d) => Object.assign({}, d.data(), { id: d.id })));
+      .concat(dept.docs.map((d) => Object.assign({}, d.data(), { id: d.id })))
+      .filter((e) => e.visibility !== "team"); // «только команда» — приглашениями, не в общий календарь
     const subs = members.docs.map((d) => d.data()).filter((m) => m.calendarSync && m.email);
     return {
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,

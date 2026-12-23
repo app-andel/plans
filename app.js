@@ -944,7 +944,7 @@ function hasAtLeast(role) {
 // гость — общие; член церкви и выше — ещё «для членов»; руководитель и выше — ещё «для руководителей».
 function canSeeVisibility(v) {
   if (!v || v === "public") return true;
-  if (v === "members") return hasAtLeast("member");
+  if (v === "members" || v === "team") return hasAtLeast("member"); // «team» дополнительно отбирает Dept.events()
   if (v === "leaders") return hasAtLeast("leader");
   return false;
 }

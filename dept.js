@@ -18,7 +18,7 @@ const Dept = (function () {
       mOff: "Запрошення вимкнені адміністратором", mDone: "Запрошення надіслано: {n}", mCancel: "Запрошення відкликано", mPast: "Минулу подію не надіслано в календар", mFail: "Запрошення: " },
   };
   const tx = (k) => L[lang()][k];
-  const cloud = { deptEvents: [], plans: [], deptInfo: [], deptAnnouncements: [] };
+  const cloud = { teamEvents: [], deptEvents: [], plans: [], deptInfo: [], deptAnnouncements: [] };
 
   // part — конкретное право из «Прав доступа»; без него — обычная проверка «руководит отделом»
   function canManage(deptId, part) {
@@ -49,32 +49,39 @@ const Dept = (function () {
   }
   // планы и описания отделов; мероприятия слушаются отдельно, с учётом роли (watchEvents)
   function watch(cid) {
-    return Object.keys(cloud).filter((name) => name !== "deptEvents").map((name) =>
+    return Object.keys(cloud).filter((name) => name !== "deptEvents" && name !== "teamEvents").map((name) =>
       listen(firebase.firestore().collection(`communities/${cid}/${name}`), name));
   }
   // Мероприятия «для руководителей» сервер отдаёт только руководителям и выше,
   // поэтому остальные запрашивают только общие и «для членов»
   const LEADERS = ["leader", "secretary", "admin", "owner", "pastor", "presbyter"];
-  let evUnsub = null;
+  let evUnsub = null, teamUnsub = null;
   function watchEvents(cid, role) {
     if (evUnsub) { evUnsub(); evUnsub = null; }
-    cloud.deptEvents = [];
+    if (teamUnsub) { teamUnsub(); teamUnsub = null; }
+    cloud.deptEvents = []; cloud.teamEvents = [];
     if (!role) return;
     const base = firebase.firestore().collection(`communities/${cid}/deptEvents`);
     const q = LEADERS.includes(role) ? base : base.where("visibility", "in", ["public", "members"]);
     evUnsub = listen(q, "deptEvents");
+    // мероприятия «только команда» своих отделов — отдельным запросом
+    if (!LEADERS.includes(role) && myDepts().length) teamUnsub = listen(base.where("visibility", "==", "team").where("department", "in", myDepts()), "teamEvents");
   }
   function clear() {
     if (evUnsub) { evUnsub(); evUnsub = null; }
+    if (teamUnsub) { teamUnsub(); teamUnsub = null; }
     Object.keys(cloud).forEach((k) => { cloud[k] = []; });
   }
 
+  // «только команда»: свой отдел, а также администратор и пастор
+  const myDepts = () => { const m = Cloud.S.member || {}; return Array.from(new Set((m.departments || []).concat(m.teams || []))).slice(0, 30); };
+  const mine = (e) => e.visibility !== "team" || isAdminUser() || myDepts().includes(e.department);
   // общие мероприятия + мероприятия отделов; записи участников лежат на устройстве
   function events() {
     const d = Data.get();
     if (!cloudOn()) return d.events;
     d.deptParticipants = d.deptParticipants || {};
-    return d.events.concat(cloud.deptEvents.map((e) => Object.assign({}, e, {
+    return d.events.concat(cloud.deptEvents.concat(cloud.teamEvents).filter((e, i, list) => mine(e) && list.findIndex((x) => x.id === e.id) === i).map((e) => Object.assign({}, e, {
       deptEvent: true,
       participants: (d.deptParticipants[e.id] = d.deptParticipants[e.id] || []),
     })));
@@ -160,7 +167,7 @@ const Dept = (function () {
         <label>${t("eventOrganizer")}<select class="input" id="ce-dept">${manageable("events").map((d) => option(d.id, shown(d).name, e.department)).join("")}</select></label>
         ${biInputs("ce", "description", t("eventDescription"), e, true)}
         <label>${t("eventVisibility")}<select class="input" id="ce-visibility">
-          ${option("public", t("visPublic"), e.visibility || "public")}${option("members", t("visMembers"), e.visibility)}${option("leaders", t("visLeaders"), e.visibility)}
+          ${option("team", lang() === "ua" ? "Тільки команда відділу" : "Только команда отдела", e.visibility || "team")}${option("public", t("visPublic"), e.visibility)}${option("members", t("visMembers"), e.visibility)}${option("leaders", t("visLeaders"), e.visibility)}
         </select></label>
         ${Repeat.fields(e)}
         ${joinFields(e)}

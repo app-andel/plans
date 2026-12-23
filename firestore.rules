@@ -86,11 +86,14 @@ service cloud.firestore {
       function isLeaderUp() { return myRole(cid) in ['leader', 'secretary', 'admin', 'owner', 'pastor', 'presbyter']; }
       match /deptEvents/{id} {
         allow read: if isMember(cid)
-          && (resource.data.visibility in ['public', 'members'] || isLeaderUp());
+          && (resource.data.visibility in ['public', 'members'] || isLeaderUp()
+            || (resource.data.visibility == 'team'
+              && (resource.data.department in get(mdoc(cid, request.auth.uid)).data.get('teams', [])
+                || resource.data.department in get(mdoc(cid, request.auth.uid)).data.get('departments', []))));
         allow create: if canPart('events_e', request.resource.data.department)
-          && request.resource.data.visibility in ['public', 'members', 'leaders'];
+          && request.resource.data.visibility in ['public', 'members', 'leaders', 'team'];
         allow update: if canPart('events_e', resource.data.department) && canPart('events_e', request.resource.data.department)
-          && request.resource.data.visibility in ['public', 'members', 'leaders'];
+          && request.resource.data.visibility in ['public', 'members', 'leaders', 'team'];
         allow delete: if canPart('events_e', resource.data.department);
       }
 
