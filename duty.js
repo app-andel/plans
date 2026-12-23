@@ -58,7 +58,30 @@ const Duty = (function () {
   const roles = () => (Array.isArray(meta().roles) && meta().roles.length ? meta().roles : DEFAULT_ROLES);
   const rName = (r) => r[lang()] || r.ru || r.ua || "";
   const rShort = (r) => r["s" + lang()] || rName(r);
-  const slot = (date, id) => (((days()[date] || {}).slots) || {})[id] || null;
+  const ownSlot = (date, id) => (((days()[date] || {}).slots) || {})[id] || null;
+
+  /* ---- классы берутся из графика отдела «Субботняя школа» (по названиям строк) ---- */
+  const CLASS_RE = { c1: /роял|фортеп|піан|пиан/i, c2: /центр/i, c3: /кухн/i, youth: /молод|подрост|підліт/i };
+  const SCHOOL_RE = /(суб+отн|суббот)\S*\s+школ/i;
+  function schoolDept() {
+    if (typeof Roster === "undefined") return "";
+    const d = (Data.get().departments || []).find((x) => SCHOOL_RE.test([(shown(x) || {}).name, x.name, x.name_ru, x.name_ua].join(" ")));
+    return d ? d.id : "";
+  }
+  // строка графика отдела, соответствующая классу в общем графике
+  function linkOf(roleId) {
+    const re = CLASS_RE[roleId], dept = re ? schoolDept() : "";
+    const row = dept ? Roster.roleList(dept).find((r) => re.test(r.name)) : null;
+    return row ? { dept, role: row.id } : null;
+  }
+  const fromDept = (date, id) => { const l = linkOf(id); return l ? Roster.slotOf(l.dept, date, l.role) : null; };
+  const slot = (date, id) => fromDept(date, id) || ownSlot(date, id);
+  // даты графика: свои и те, где в отделе уже кто-то назначен на класс
+  function allDates() {
+    const dept = schoolDept(), out = new Set(Object.keys(days()));
+    if (dept) Roster.datesOf(dept).forEach((k) => { if (toDate(k).getDay() === 6 && Object.keys(CLASS_RE).some((id) => fromDept(k, id))) out.add(k); });
+    return [...out];
+  }
   const ref = (path) => firebase.firestore().doc(`communities/${Cloud.S.community ? Cloud.S.community.id : Cloud.CID}/${path}`);
 
   function ping() {
@@ -126,7 +149,7 @@ const Duty = (function () {
     while (d.getMonth() < n * 3 + 3 && d.getFullYear() === y) { out.push(key(d)); d.setDate(d.getDate() + 7); }
     return out;
   }
-  const inQuarter = () => { const { y, n } = quarter(); return Object.keys(days()).filter((k) => toDate(k).getFullYear() === y && Math.floor(toDate(k).getMonth() / 3) === n).sort(); };
+  const inQuarter = () => { const { y, n } = quarter(); return allDates().filter((k) => toDate(k).getFullYear() === y && Math.floor(toDate(k).getMonth() / 3) === n).sort(); };
 
   /* ---------------- «это я» ---------------- */
   // порядок слов, мягкий знак и апострофы не важны
@@ -154,7 +177,7 @@ const Duty = (function () {
     return own ? n === norm(own) : !p.u && n === norm(u.name);
   }
   const myRoles = (date) => roles().filter((r) => isMe(slot(date, r.id)));
-  const myDates = () => Object.keys(days()).filter((k) => k >= today() && myRoles(k).length).sort();
+  const myDates = () => allDates().filter((k) => k >= today() && myRoles(k).length).sort();
 
   // все имена: из графика и из списка участников
   function people(roleId) {
@@ -214,7 +237,7 @@ const Duty = (function () {
     return `<div class="du-scroll card"><table class="du-table">
       <thead><tr><th></th>${rs.map((r) => `<th class="du-${r.g}">${esc(rShort(r))}</th>`).join("")}</tr></thead>
       <tbody>${list.map((k) => {
-        const d = days()[k];
+        const d = days()[k] || {};
         return `<tr class="${k < today() ? "du-old" : ""}${k === list.find((x) => x >= today()) ? " du-next" : ""}">
           <th><button data-action="du-goto" data-date="${k}">${short(k)}${d.lesson ? `<small>№${esc(d.lesson)}</small>` : ""}</button></th>
           ${rs.map((r) => {
@@ -229,7 +252,7 @@ const Duty = (function () {
   // что именно ушло в календарь телефона — чтобы заметить изменения
   const sentKey = () => "duty_sent_" + currentUser().id;
   const sent = () => { try { return JSON.parse(localStorage.getItem(sentKey()) || "null"); } catch (e) { return null; } };
-  const signature = () => Object.fromEntries(myDates().map((k) => [k, myRoles(k).map((r) => r.id).join(",") + "|" + (days()[k].lesson || "") + (days()[k].topic || "")]));
+  const signature = () => Object.fromEntries(myDates().map((k) => [k, myRoles(k).map((r) => r.id).join(",") + "|" + ((days()[k] || {}).lesson || "") + ((days()[k] || {}).topic || "")]));
   function staleInfo() {
     const old = sent();
     if (!old) return null;
@@ -253,8 +276,8 @@ const Duty = (function () {
       ${st ? `<div class="card du-stale">${tx("stale")}${st.removed.length ? ` ${tx("removed")}: ${st.removed.map(short).join(", ")}.` : ""}</div>` : ""}
       ${list.length ? `<div class="stack">${list.map((k) => `
         <div class="card du-mine">
-          <p class="du-mine-date">${esc(fmt(k))}${days()[k].lesson ? ` <small>${tx("lesson")} ${esc(days()[k].lesson)}</small>` : ""}</p>
-          ${days()[k].topic ? `<p class="du-topic">«${esc(days()[k].topic)}»</p>` : ""}
+          <p class="du-mine-date">${esc(fmt(k))}${(days()[k] || {}).lesson ? ` <small>${tx("lesson")} ${esc((days()[k] || {}).lesson)}</small>` : ""}</p>
+          ${(days()[k] || {}).topic ? `<p class="du-topic">«${esc((days()[k] || {}).topic)}»</p>` : ""}
           ${myRoles(k).map((r) => `<p class="du-tag du-${r.g}">${esc(rName(r))}</p>`).join("")}
           <a class="map-link" href="${esc(googleUrl(k))}" target="_blank" rel="noopener">${tx("google")}</a>
         </div>`).join("")}</div>
@@ -314,7 +337,7 @@ const Duty = (function () {
   const stamp = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
   function eventOf(k) {
     const start = new Date(`${k}T${startTime()}:00`);
-    const d = days()[k];
+    const d = days()[k] || {};
     return {
       start: stamp(start), end: stamp(new Date(start.getTime() + 2 * 3600000)),
       title: "⛪ " + myRoles(k).map(rName).join(", "),
@@ -618,6 +641,13 @@ const Duty = (function () {
       const known = people(role).find((p) => norm(p.n) === norm(n));
       const clash = n && typeof Roster !== "undefined" ? Roster.busyFor({ n, u: uid || (known && known.u) || "" }, date) : [];
       if (clash.length && !window.confirm(`${tx("already")}: ${clash.map((a) => a.where).join("; ")}.\n${tx("anyway")}`)) return;
+      const link = linkOf(role);
+      // если имя пришло из отдела, менять нужно там же, иначе правка не будет видна
+      if (link && fromDept(date, role) && !Roster.setSlot(link.dept, date, link.role, n ? { n, u: uid || (known && known.u) || "" } : null)) {
+        closeModal();
+        toast(lang() === "ua" ? "Це імʼя з графіка відділу «Суботня школа». Змініть його там." : "Это имя из графика отдела «Субботняя школа». Измените его там.");
+        return;
+      }
       closeModal();
       save(date, { slots: { [role]: n ? { n, u: uid || (known && known.u) || "" } : null } });
     }
@@ -662,7 +692,7 @@ const Duty = (function () {
   // для графиков отделов: кто занят в субботней школе в этот день
   function assignmentsOn(date) {
     if (!visible()) return [];
-    return roles().map((r) => ({ r, p: slot(date, r.id) })).filter((x) => x.p && x.p.n)
+    return roles().map((r) => ({ r, p: ownSlot(date, r.id) })).filter((x) => x.p && x.p.n)
       .map((x) => ({ n: x.p.n, u: x.p.u || "", me: isMe(x.p), role: x.r.id, where: tx("school") + " · " + rShort(x.r) }));
   }
 
