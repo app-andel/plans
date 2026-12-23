@@ -285,12 +285,11 @@ const Roster = (function () {
       ${(events[S.day] || []).map((e) => `<p><b>${esc(e.time || "")}</b> ${esc(loc(e, "title"))}</p>`).join("") || `<p class="empty-note">${tx("noEvents")}</p>`}
       ${mineOn(S.day).map((a) => `<p class="du-tag du-class">${esc(a.where)}</p>`).join("")}</div>` : "";
     const ed = canEdit(deptId);
-    const add = ed ? `<button class="btn btn-primary btn-full" data-action="rs-add" data-dept="${esc(deptId)}">${tx("addDay")}</button>` : "";
     // выбранный день: состав (и песни) заполняются прямо здесь; мероприятие создаётся от этого отдела
     const tools = !S.day ? "" : `${dayOf(deptId, S.day) ? dayCard(deptId, S.day, true)
       : ed ? `<button class="btn btn-primary btn-full" data-action="rs-cal-add" data-dept="${esc(deptId)}" data-date="${S.day}">${tx("addHere")}</button>` : ""}
       ${Dept.canManage(deptId, "events") ? `<button class="btn btn-ghost btn-full" data-action="dp-event" data-dept="${esc(deptId)}" data-date="${S.day}">${tx("addEvent")}</button>` : ""}`;
-    return `${add}<div class="card rs-cal"><div class="cal-grid">${tx("wd").map((w) => `<span class="rs-cal-wd">${w}</span>`).join("")}${cells}</div></div>
+    return `<div class="card rs-cal"><div class="cal-grid">${tx("wd").map((w) => `<span class="rs-cal-wd">${w}</span>`).join("")}${cells}</div></div>
       ${day}
       ${tools}
       <section class="card rs-mine"><h2 class="section-title">${tx("myDuty")}</h2>
