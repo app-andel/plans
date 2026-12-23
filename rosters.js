@@ -245,10 +245,10 @@ const Roster = (function () {
   }
 
   /* ---------------- календарь отдела и моё участие ---------------- */
-  // мероприятия этого отдела и общие, доступные этому человеку
+  // только мероприятия этого отдела, доступные этому человеку (общие — в общем календаре)
   function monthEvents(deptId) {
     const { y, m } = month(), first = key(new Date(y, m, 1, 12)), last = key(new Date(y, m + 1, 0, 12)), map = {};
-    Dept.events().filter((e) => (!e.department || e.department === deptId || e.visibility === "public") && canSeeVisibility(e.visibility)).forEach((e) => {
+    Dept.events().filter((e) => e.department === deptId && canSeeVisibility(e.visibility)).forEach((e) => {
       const dates = Repeat.isRepeating(e) ? Repeat.dates(e, first, 45) : [e.date];
       dates.filter((d) => d >= first && d <= last).forEach((d) => { (map[d] = map[d] || []).push(e); });
     });
