@@ -136,18 +136,24 @@ const Plan = (function () {
   }
   const linkLabel = (link) => { const o = linkOptions().find((x) => x.v === link); return o ? o.l : ""; };
 
-  // какие песни показывать в пункте; пока не выбрано — все в «Загальний спів (2 пісні)» стандартного шаблона
-  const SONG_CHOICES = ["no", "all", "1", "2", "3", "4", "1-2"];
-  const songMode = (it) => it.songs || (it.id === "d4" ? "all" : "no");
+  // какие песни показывать в пункте; пока не выбрано — по местам стандартного шаблона
+  const SONG_CHOICES = ["no", "all", "1-2", "1", "2", "3", "4", "5", "6"];
+  const SONG_DEFAULT = { d4: "1-2", d9: "3", d14: "4", d19: "5", d23: "6" };
+  const songMode = (it) => it.songs || SONG_DEFAULT[it.id] || "no";
   function songsFor(date, it) {
     const mode = songMode(it);
     if (mode === "no" || typeof Roster === "undefined") return [];
     const all = Roster.songsOn(date);
-    if (mode === "all") return all;
+    if (mode === "all") return all.filter(Boolean);
     const [from, to] = mode.split("-").map(Number);
-    return all.slice(from - 1, to || from);
+    return all.slice(from - 1, to || from).filter(Boolean);
   }
-  const songLabel = (v) => (v === "no" ? tx("sNo") : v === "all" ? tx("sAll") : tx("sN") + " " + v.replace("-", "–"));
+  const songLabel = (v) => {
+    if (v === "no") return tx("sNo");
+    if (v === "all") return tx("sAll");
+    const names = typeof Roster !== "undefined" ? Roster.songNames() : [];
+    return v.split("-").map((n) => names[n - 1] || tx("sN") + " " + n).join(" + ");
+  };
 
   // что показывать в пункте на эту дату: люди (из графика + вручную) и текст
   function resolve(date, it) {

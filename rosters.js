@@ -19,7 +19,9 @@ const Roster = (function () {
       search: "Найти или написать имя", add: "Добавить", clear: "Убрать из графика", already: "уже", anyway: "Всё равно назначить?",
       conflict: "Этот человек в этот день занят ещё:", free: "Свободен", filled: "заполнено", fail: "Не сохранилось. Проверьте права и интернет.",
       hint: "Нажмите на имя или прочерк, чтобы назначить человека. Если он в этот день уже занят в другом графике, это будет показано.",
-      viewHint: "Здесь график служения этого отдела.", mine: "Ваше служение", school: "Субботняя школа", clash: "Совпадения в этом дне", today: "Сегодня" },
+      viewHint: "Здесь график служения этого отдела.", mine: "Ваше служение", school: "Субботняя школа", clash: "Совпадения в этом дне", today: "Сегодня",
+      songNames: ["Песня в начале 1", "Песня в начале 2", "После субботней школы", "Начало 2 части", "Перед проповедью", "Песня в конце"], moreSong: "Ещё песня",
+      library: "Список песен", libraryHint: "Вставьте все песни, по одной в строке. Потом их можно выбирать нажатием.", songSearch: "Найти или написать песню", songClear: "Убрать песню" },
     ua: { nav: "Графік служіння", title: "Графік служіння", empty: "На цей місяць днів ще немає.", addDay: "＋ Додати день",
       addTitle: "Додати дні", date: "Дата", addOne: "Додати цей день", orMonth: "Або одразу всі дні місяця:", createMonth: "Створити дні: {m}",
       wd: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"], pickDays: "Оберіть хоча б один день тижня", badDate: "Оберіть дату",
@@ -29,7 +31,9 @@ const Roster = (function () {
       search: "Знайти або написати імʼя", add: "Додати", clear: "Прибрати з графіка", already: "вже", anyway: "Все одно призначити?",
       conflict: "Ця людина в цей день зайнята ще:", free: "Вільний", filled: "заповнено", fail: "Не збереглося. Перевірте права та інтернет.",
       hint: "Натисніть на імʼя або риску, щоб призначити людину. Якщо вона в цей день уже зайнята в іншому графіку, це буде показано.",
-      viewHint: "Тут графік служіння цього відділу.", mine: "Ваше служіння", school: "Суботня школа", clash: "Збіги в цей день", today: "Сьогодні" },
+      viewHint: "Тут графік служіння цього відділу.", mine: "Ваше служіння", school: "Суботня школа", clash: "Збіги в цей день", today: "Сьогодні",
+      songNames: ["Пісня на початок 1", "Пісня на початок 2", "Після суботньої школи", "Початок 2 частини", "Спів перед проповіддю", "Пісня на кінець"], moreSong: "Ще пісня",
+      library: "Список пісень", libraryHint: "Вставте всі пісні, по одній в рядку. Потім їх можна обирати натисканням.", songSearch: "Знайти або написати пісню", songClear: "Прибрати пісню" },
   };
   const tx = (k) => L[lang()][k];
   const locale = () => (lang() === "ua" ? "uk-UA" : "ru-RU");
@@ -58,9 +62,21 @@ const Roster = (function () {
   const slot = (deptId, date, roleId) => ((((dayOf(deptId, date) || {}).slots) || {})[roleId]) || null;
   // названия песен на дату из графиков отделов (без тональности)
   const KEY_RE = /\s+[—–-]\s*[A-H](#|b|♯|♭)?(m|maj|min)?7?\s*$/;
-  const songsOn = (date) => (Data.get().departments || []).filter((d) => hasSongs(d.id))
-    .reduce((list, d) => list.concat((dayOf(d.id, date) || {}).songs || []), [])
-    .map((s) => String(s).replace(KEY_RE, "").trim()).filter(Boolean);
+  // песни стоят по местам (как строки с людьми): пустое место — пустая строка
+  const songsOfDay = (deptId, date) => (dayOf(deptId, date) || {}).songs || [];
+  const songNames = () => tx("songNames");
+  const songsOn = (date) => {
+    const out = songNames().map(() => "");
+    (Data.get().departments || []).filter((d) => hasSongs(d.id)).forEach((d) => {
+      songsOfDay(d.id, date).forEach((s, i) => { if (!out[i]) out[i] = String(s || "").replace(KEY_RE, "").trim(); });
+    });
+    return Array.from(out, (s) => s || "");
+  };
+  // список для выбора: вставленный список и всё, что уже пели
+  const library = (deptId) => {
+    const used = Object.values(allDays()).filter((d) => d.dept === deptId).reduce((l, d) => l.concat(d.songs || []), []);
+    return [...new Set((metaOf(deptId).library || []).concat(used).filter(Boolean))];
+  };
   const col = (name) => firebase.firestore().collection(`communities/${Cloud.S.community.id}/${name}`);
 
   const visible = () => (cloudOn() ? !!Cloud.S.member : currentUser().role !== "guest");
@@ -201,11 +217,15 @@ const Roster = (function () {
       <span class="du-sum"><b>${esc(fmt(date, { weekday: "long" }))}</b><span>${filled}/${ro.length} ${tx("filled")}${d.note ? " · " + esc(d.note) : ""}</span></span>
       ${clashes ? `<span class="rs-badge" title="${esc(tx("clash"))}">⚠ ${clashes}</span>` : ""}${mine ? `<span class="du-dot"></span>` : ""}<span class="du-chev">${open ? "▴" : "▾"}</span></button>`;
     if (!open) return `<div class="du-day card${date < today() ? " du-old" : ""}">${head}</div>`;
-    const songs = Array.isArray(d.songs) ? d.songs.filter(Boolean) : [];
+    const songs = Array.isArray(d.songs) ? d.songs : [];
+    const places = Array.from({ length: Math.max(songNames().length, songs.length) }, (_, i) => i);
+    const songButton = (i) => `<button class="du-slot du-class" ${canEdit(deptId) ? `data-action="rs-song" data-dept="${esc(deptId)}" data-date="${date}" data-i="${i}"` : "disabled"}>
+      <span>${esc(songNames()[i] || tx("moreSong"))}</span><b class="${songs[i] ? "" : "du-none"}">${songs[i] ? esc(songs[i]) : tx("noSlot")}</b></button>`;
     return `<div class="du-day du-open card">${head}
       <div class="du-grid">${ro.map((r) => slotButton(deptId, date, r, asg)).join("")}</div>
-      ${hasSongs(deptId) && songs.length ? `<h3 class="section-subtitle rs-songs-title">🎼 ${tx("songs")}</h3><ol class="rs-songs">${songs.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
-      ${canEdit(deptId) ? `<div class="du-actions"><button class="btn btn-sm btn-ghost" data-action="rs-edit" data-dept="${esc(deptId)}" data-date="${date}">✏️ ${tx(hasSongs(deptId) ? "edit" : "editNote")}</button>
+      ${hasSongs(deptId) ? `<h3 class="section-subtitle rs-songs-title">🎼 ${tx("songs")}</h3>
+        <div class="du-grid">${places.filter((i) => canEdit(deptId) || songs[i]).map(songButton).join("")}</div>` : ""}
+      ${canEdit(deptId) ? `<div class="du-actions"><button class="btn btn-sm btn-ghost" data-action="rs-edit" data-dept="${esc(deptId)}" data-date="${date}">✏️ ${tx("editNote")}</button>
         <button class="btn btn-sm btn-ghost" data-action="rs-del" data-dept="${esc(deptId)}" data-date="${date}">🗑 ${tx("delDay")}</button>
         <button class="btn btn-ghost" data-action="rs-settings" data-dept="${esc(deptId)}">⚙️ ${lang() === "ua" ? "Налаштувати" : "Настроить"}</button></div>` : ""}
     </div>`;
@@ -222,6 +242,7 @@ const Roster = (function () {
       </div>
       ${ed ? `<div class="rs-toolbar">
         <button class="btn btn-primary" data-action="rs-add" data-dept="${esc(deptId)}">${tx("addDay")}</button>
+        ${hasSongs(deptId) ? `<button class="btn btn-ghost" data-action="rs-library" data-dept="${esc(deptId)}">🎼 ${tx("library")}</button>` : ""}
       </div>` : ""}
       <p class="hint-text tip">${tx(ed ? "hint" : "viewHint")}</p>
       ${list.length ? `<div class="stack">${list.map((k) => dayCard(deptId, k, S.open[deptId] === k)).join("")}</div>`
@@ -282,9 +303,38 @@ const Roster = (function () {
       <h2 class="modal-title">${esc(fmt(date))}</h2>
       <div class="form-stack">
         <label>${tx("note")}<input class="input" id="rs-note" maxlength="200" value="${esc(d.note || "")}"></label>
-        ${hasSongs(deptId) ? `<label>${tx("songs")}<textarea class="input" id="rs-songs" rows="7" maxlength="3000">${esc((d.songs || []).join("\n"))}</textarea></label><p class="hint-text">${tx("songsHint")}</p>` : ""}
         <button class="btn btn-primary btn-full" data-action="rs-edit-save" data-dept="${esc(deptId)}" data-date="${date}">${tx("save")}</button>
       </div>`);
+  }
+
+  function songModal(deptId, date, i) {
+    if (!canEdit(deptId)) return;
+    const cur = songsOfDay(deptId, date)[i] || "";
+    const attr = `data-action="rs-song-set" data-dept="${esc(deptId)}" data-date="${date}" data-i="${i}"`;
+    openModal(`
+      <h2 class="modal-title">${esc(songNames()[i] || tx("moreSong"))}</h2>
+      <p class="modal-sub">${esc(fmt(date, { weekday: "long", day: "numeric", month: "long" }))}</p>
+      <input class="input" id="rs-song-search" placeholder="${tx("songSearch")}" autocomplete="off" maxlength="120">
+      <button class="btn btn-primary btn-full" id="rs-song-add" ${attr} hidden></button>
+      <div class="du-people">${library(deptId).sort((a, b) => a.localeCompare(b, "uk", { numeric: true })).map((s) =>
+        `<button class="du-person rs-song${s === cur ? " on" : ""}" ${attr} data-name="${esc(s)}">${esc(s)}</button>`).join("")}</div>
+      ${cur ? `<button class="btn btn-ghost btn-full" ${attr} data-name="">${tx("songClear")}</button>` : ""}`);
+  }
+
+  function setSong(deptId, date, i, value) {
+    const old = songsOfDay(deptId, date);
+    const next = Array.from({ length: Math.max(old.length, i + 1) }, (_, k) => old[k] || "");
+    next[i] = value;
+    save(deptId, date, { songs: next });
+  }
+
+  function libraryModal(deptId) {
+    if (!canEdit(deptId)) return;
+    openModal(`
+      <h2 class="modal-title">${tx("library")}</h2>
+      <p class="modal-sub">${tx("libraryHint")}</p>
+      <textarea class="input" id="rs-lib" rows="12">${esc(library(deptId).join("\n"))}</textarea>
+      <button class="btn btn-primary btn-full" data-action="rs-library-save" data-dept="${esc(deptId)}">${tx("save")}</button>`);
   }
 
   function settingsModal(deptId) {
@@ -365,10 +415,21 @@ const Roster = (function () {
       save(dept, date, { slots: { [role]: person } });
     }
     else if (action === "rs-edit") editModal(dept, date);
+    else if (action === "rs-song") songModal(dept, date, Number(el.dataset.i));
+    else if (action === "rs-song-set") {
+      const value = clean(el.id === "rs-song-add" ? document.getElementById("rs-song-search").value : name);
+      closeModal();
+      setSong(dept, date, Number(el.dataset.i), value);
+    }
+    else if (action === "rs-library") libraryModal(dept);
+    else if (action === "rs-library-save") {
+      const list = [...new Set(document.getElementById("rs-lib").value.split("\n").map(clean).filter(Boolean))].slice(0, 1000);
+      closeModal();
+      saveMeta(dept, { library: list });
+      toast(t("savedOk"));
+    }
     else if (action === "rs-edit-save") {
       const patch = { note: clean(document.getElementById("rs-note").value) };
-      const sg = document.getElementById("rs-songs");
-      if (sg) patch.songs = sg.value.split("\n").map(clean).filter(Boolean).slice(0, 40);
       closeModal();
       save(dept, date, patch);
     }
@@ -382,6 +443,18 @@ const Roster = (function () {
   });
 
   document.addEventListener("input", (ev) => {
+    if (ev.target.id === "rs-song-search") {
+      const v = clean(ev.target.value), q = v.toLowerCase();
+      let exact = false;
+      document.querySelectorAll(".rs-song").forEach((b) => {
+        b.hidden = !!q && !b.dataset.name.toLowerCase().includes(q);
+        if (b.dataset.name.toLowerCase() === q) exact = true;
+      });
+      const add = document.getElementById("rs-song-add");
+      add.hidden = !v || exact;
+      add.textContent = `${tx("add")}: ${v}`;
+      return;
+    }
     if (ev.target.id !== "rs-search") return;
     const v = clean(ev.target.value), q = v.toLowerCase();
     let exact = false;
@@ -397,5 +470,5 @@ const Roster = (function () {
   const datesOf = (deptId) => Object.values(allDays()).filter((d) => d.dept === deptId).map((d) => d.date);
   // правка из общего графика субботней школы пишется в график отдела
   const setSlot = (deptId, date, roleId, value) => { if (!canEdit(deptId)) return false; save(deptId, date, { slots: { [roleId]: value } }); return true; };
-  return { datesOf, setSlot, songsOn, page, homeCard, watch, clear, visible, label: () => tx("nav"), assignmentsOn, busyFor, slotOf: slot, roleList: (deptId) => roles(deptId).map((r) => ({ id: r.id, name: rName(r) })), deptShort };
+  return { datesOf, setSlot, songsOn, songNames, page, homeCard, watch, clear, visible, label: () => tx("nav"), assignmentsOn, busyFor, slotOf: slot, roleList: (deptId) => roles(deptId).map((r) => ({ id: r.id, name: rName(r) })), deptShort };
 })();
