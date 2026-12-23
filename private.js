@@ -200,9 +200,11 @@ const PrivateChat = (function () {
       const msg = await E2E.seal(c.key, text.slice(0, 1000), c.id, uid, ts);
       const chat = base().collection("privateChats").doc(c.id);
       const batch = db().batch();
-      batch.set(chat.collection("messages").doc(), msg);
+      const mref = chat.collection("messages").doc();
+      batch.set(mref, msg);
       batch.set(chat, { p: c.id.split("_"), from: uid, ts, dept }); // для уведомлений, без текста
       await batch.commit();
+      Push.chat("private", c.id, mref.id);
     } catch (e) { console.warn(e); draft = text; paint(); toast(t("err")); }
   }
 

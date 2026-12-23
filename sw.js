@@ -4,7 +4,7 @@
    без интернета и могло быть установлено на домашний экран.
    ========================================================================= */
 
-const CACHE_NAME = "church-app-cache-v191";
+const CACHE_NAME = "church-app-cache-v192";
 
 const APP_SHELL = [
   "./",
@@ -100,7 +100,7 @@ self.addEventListener("push", (event) => {
   let d = {};
   try { d = event.data.json().data || {}; } catch (e) { /* пустое сообщение */ }
   event.waitUntil(self.registration.showNotification(d.title || "Церковь", {
-    body: d.body || "", icon: "./icon-192.png", tag: d.tag || undefined,
+    body: d.body || "", icon: "./icon-192.png", tag: d.tag || undefined, renotify: !!d.tag, vibrate: [200, 100, 200],
   }));
 });
 self.addEventListener("notificationclick", (event) => {

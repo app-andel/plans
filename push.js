@@ -46,6 +46,10 @@ const Push = (function () {
     } catch (e) { console.warn(e); toast(tx("fail") + e.message); }
     render();
   }
+  // после отправки сообщения в чат; ошибка не мешает переписке
+  function chat(kind, chatId, messageId) {
+    if (Sheet.on()) Sheet.call("pushChat", { kind, chat: chatId, messageId }).catch((e) => console.warn("push:", e));
+  }
   const block = () => (Sheet.on() ? Profile.row("bell", tx("row"), tx(enabled() ? "on" : "off"), 'data-action="push-toggle"') : "");
 
   document.addEventListener("click", (ev) => {
@@ -62,5 +66,5 @@ const Push = (function () {
     });
   });
 
-  return { block };
+  return { block, chat };
 })();

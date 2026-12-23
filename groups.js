@@ -558,9 +558,11 @@ const Groups = (function () {
         const box = document.querySelector('[data-draft="msg"]');
         if (box) box.value = "";
         const batch = db().batch();
-        batch.set(ref.collection("messages").doc(), { uid: uid(), name: myName(), text, ts: Date.now() });
+        const mref = ref.collection("messages").doc();
+        batch.set(mref, { uid: uid(), name: myName(), text, ts: Date.now() });
         batch.set(ref.collection("private").doc("last"), { from: uid(), ts: Date.now() });
         try { await batch.commit(); } catch (e) { drafts.msg = text; refresh(); throw e; }
+        Push.chat("group", ref.id, mref.id);
         return;
       }
       case "msg-del": if (confirm(t("sure"))) await ref.collection("messages").doc(id).delete(); return;

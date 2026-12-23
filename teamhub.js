@@ -194,7 +194,8 @@ const TeamHub = (function () {
       text: text.slice(0, 1000), ts: Date.now(),
     };
     if (st.thread) msg.thread = st.thread;
-    try { await chatRef(st.dept).collection("messages").add(msg); }
+    const dept = st.dept;
+    try { Push.chat("dept", dept, (await chatRef(dept).collection("messages").add(msg)).id); }
     catch (e) { console.warn(e); inp.value = text; toast(t("err")); }
   }
 
