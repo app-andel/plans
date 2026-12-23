@@ -1333,7 +1333,7 @@ function renderDepartmentDetail(deptId) {
       <div class="dept-hero-body"><span class="dept-icon dept-icon-lg">${UiIcons.face(dep)}</span>
         <div><h2 class="dept-header-title">${escapeHtml(dep.name)}</h2><p class="dept-header-sub">${escapeHtml(dep.description)}</p></div></div>
     </div>
-    <div class="gr-tiles dp-tiles">${sections.map((x) => `<button class="gr-tile gr-tile-${x.cls} ${sub === x.id ? "active" : ""}" aria-pressed="${sub === x.id}" data-action="set-dept-subtab" data-sub="${sub === x.id && !isHG ? "home" : x.id}"><span class="gr-tile-ic">${x.icon}</span><b>${escapeHtml(x.label)}</b></button>`).join("")}</div>
+    <div class="gr-tiles dp-tiles${sections.length === 4 ? " gr-tiles-4" : ""}">${sections.map((x) => `<button class="gr-tile gr-tile-${x.cls} ${sub === x.id ? "active" : ""}" aria-pressed="${sub === x.id}" data-action="set-dept-subtab" data-sub="${sub === x.id && !isHG ? "home" : x.id}"><span class="gr-tile-ic">${x.icon}</span><b>${escapeHtml(x.label)}</b></button>`).join("")}</div>
     ${nextDuty}`;
 
   return `

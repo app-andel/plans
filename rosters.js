@@ -271,9 +271,19 @@ const Roster = (function () {
     if (member.calendarSync) return `<p class="hint-text">${tx("autoOn")}</p>`;
     return `<button class="btn btn-primary btn-full" data-action="gc-toggle">${tx("autoEnable")}</button><p class="hint-text">${tx("autoHint")}</p>`;
   }
+  // в отделе — только участие в нём; всё вместе — на главной и в «Графике»
+  const inDept = (a, deptId) => a.dept === deptId || (a.dept === "_duty" && typeof Duty !== "undefined" && !!Duty.isSchool && Duty.isSchool(deptId));
+  const dutyList = (list) => list.map(({ k, mine }) => `<div class="rs-mine-day"><p class="rs-mine-date">${esc(fmt(k, { weekday: "short", day: "numeric", month: "long" }))}</p>
+    ${mine.map((a) => `<p class="du-tag du-class">${esc(a.where)}</p>`).join("")}</div>`).join("");
+  // вкладка «Графік → Моє»: служения в отделах (субботнюю школу и проповедь там показывает сам график)
+  function otherDuties() {
+    const list = myDuties().map((x) => ({ k: x.k, mine: x.mine.filter((a) => a.dept !== "_duty") })).filter((x) => x.mine.length);
+    return list.length ? `<section class="card rs-mine"><h2 class="section-title">${tx("nav") === "График" ? "Служение в отделах" : "Служіння у відділах"}</h2>${dutyList(list)}</section>` : "";
+  }
+  const autoCalendar = () => !!(window.FIREBASE_CONFIG || {}).rosterCalendar && cloudOn() && !!Cloud.S.member;
   function calendarView(deptId) {
-    const { y, m } = month(), events = monthEvents(deptId), duties = myDuties();
-    const mineOn = (k) => assignmentsOn(k).filter(isMe);
+    const { y, m } = month(), events = monthEvents(deptId), duties = myDuties().map((x) => ({ k: x.k, mine: x.mine.filter((a) => inDept(a, deptId)) })).filter((x) => x.mine.length);
+    const mineOn = (k) => assignmentsOn(k).filter((a) => isMe(a) && inDept(a, deptId));
     let cells = "";
     for (let i = 0; i < (new Date(y, m, 1).getDay() + 6) % 7; i++) cells += `<span class="cal-cell cal-empty"></span>`;
     for (let n = 1; n <= new Date(y, m + 1, 0).getDate(); n++) {
@@ -292,12 +302,7 @@ const Roster = (function () {
     return `<div class="card rs-cal"><div class="cal-grid">${tx("wd").map((w) => `<span class="rs-cal-wd">${w}</span>`).join("")}${cells}</div></div>
       ${day}
       ${tools}
-      <section class="card rs-mine"><h2 class="section-title">${tx("myDuty")}</h2>
-        ${duties.length ? duties.map(({ k, mine }) => `<div class="rs-mine-day"><p class="rs-mine-date">${esc(fmt(k, { weekday: "short", day: "numeric", month: "long" }))}</p>
-          ${mine.map((a) => `<p class="du-tag du-class">${esc(a.where)}</p>`).join("")}</div>`).join("")
-          + calendarAction()
-          : `<p class="empty-note">${tx("noMine")}</p>`}
-      </section>`;
+      ${duties.length ? `<section class="card rs-mine"><h2 class="section-title">${tx("myDuty")}</h2>${dutyList(duties)}</section>` : ""}`;
   }
   // весь день без времени: точное время служения в графиках не записано
   function icsText() {
@@ -575,5 +580,5 @@ const Roster = (function () {
   const datesOf = (deptId) => Object.values(allDays()).filter((d) => d.dept === deptId).map((d) => d.date);
   // правка из общего графика субботней школы пишется в график отдела
   const setSlot = (deptId, date, roleId, value) => { if (!canEdit(deptId)) return false; save(deptId, date, { slots: { [roleId]: value } }); return true; };
-  return { icsText, datesOf, setSlot, songsOn, songNames, songKindOn, bandOn, kindLabel: (v) => tx(v), noBand: () => tx("noBand"), page, homeCard, watch, clear, visible, label: () => tx("nav"), assignmentsOn, busyFor, slotOf: slot, roleList: (deptId) => roles(deptId).map((r) => ({ id: r.id, name: rName(r) })), deptShort };
+  return { icsText, datesOf, setSlot, songsOn, songNames, songKindOn, bandOn, kindLabel: (v) => tx(v), noBand: () => tx("noBand"), page, homeCard, otherDuties, autoCalendar, calendarAction, watch, clear, visible, label: () => tx("nav"), assignmentsOn, busyFor, slotOf: slot, roleList: (deptId) => roles(deptId).map((r) => ({ id: r.id, name: rName(r) })), deptShort };
 })();

@@ -1893,3 +1893,8 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 .rs-cal .cal-cell.rs-cal-mine { background: var(--primary-glass); box-shadow: inset 0 0 0 2px var(--primary-deep); }
 .rs-cal .cal-cell.cal-selected { background: var(--primary-deep); color: #fff; }
 .rs-cal-info { padding: 12px 14px; }
+
+/* четыре раздела отдела — в один ряд, подписи в две строки без разрыва слов */
+.dp-tiles.gr-tiles-4 { gap: 6px; }
+.dp-tiles.gr-tiles-4 .gr-tile { padding: 12px 1px 8px; justify-content: flex-start; }
+.dp-tiles.gr-tiles-4 .gr-tile b { font-size: clamp(10px, 3vw, 13px); letter-spacing: -0.01em; }
