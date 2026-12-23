@@ -11,7 +11,7 @@ const Plan = (function () {
     ru: { plan: "План", title: "План служения", copy: "Скопировать текст", copied: "План скопирован", tpl: "Шаблон", back: "‹ К плану", tplTitle: "Шаблон плана",
       tplHint: "Здесь собирается порядок служения. Каждому пункту можно привязать строку из графика — тогда имя подтянется само.",
       addPart: "＋ Часть", addItem: "＋ Пункт", reset: "Вернуть стандартный шаблон", sureReset: "Вернуть стандартный шаблон? Ваш шаблон будет заменён.", sureDel: "Удалить?",
-      partTitle: "Название части (можно со временем)", itemTitle: "Название пункта", textLabel: "Подпись к тексту (например, Название или Объявления)", link: "Брать человека из графика", songs: "Песни музыкального отдела", sNo: "— не показывать —", sAll: "Все песни", sN: "Песня",
+      partTitle: "Название части (можно со временем)", itemTitle: "Название пункта", textLabel: "Подпись к тексту (например, Название или Объявления)", link: "Брать человека из графика", songs: "Песни музыкального отдела", sNo: "— не показывать —", sAll: "Все песни", sBoth: "Обе песни в начале", sN: "Песня",
       manual: "— вручную —", topicFrom: "Подтягивать название урока из графика", school: "Субботняя школа", save: "Сохранить", more: "Дополнительно люди (по одному в строке, «?» — пока не известно)",
       text: "Текст", from: "Подтягивается", empty: "пока никого", unknown: "?", fail: "Не сохранилось. Проверьте права и интернет.", today: "Сегодня",
       sat: "Суббота", name: "ПЛАН СЛУЖЕНИЯ", img: "🖼 Поделиться картинкой", making: "Готовлю картинку…", imgFail: "Не удалось создать картинку", imgSaved: "Картинка сохранена",
@@ -20,7 +20,7 @@ const Plan = (function () {
     ua: { plan: "План", title: "План служіння", copy: "Скопіювати текст", copied: "План скопійовано", tpl: "Шаблон", back: "‹ До плану", tplTitle: "Шаблон плану",
       tplHint: "Тут збирається порядок служіння. Кожному пункту можна привʼязати рядок із графіка — тоді імʼя підтягнеться саме.",
       addPart: "＋ Частина", addItem: "＋ Пункт", reset: "Повернути стандартний шаблон", sureReset: "Повернути стандартний шаблон? Ваш шаблон буде замінено.", sureDel: "Видалити?",
-      partTitle: "Назва частини (можна з часом)", itemTitle: "Назва пункту", textLabel: "Підпис до тексту (наприклад, Назва або Оголошення)", link: "Брати людину з графіка", songs: "Пісні музичного відділу", sNo: "— не показувати —", sAll: "Усі пісні", sN: "Пісня",
+      partTitle: "Назва частини (можна з часом)", itemTitle: "Назва пункту", textLabel: "Підпис до тексту (наприклад, Назва або Оголошення)", link: "Брати людину з графіка", songs: "Пісні музичного відділу", sNo: "— не показувати —", sAll: "Усі пісні", sBoth: "Обидві пісні на початок", sN: "Пісня",
       manual: "— вручну —", topicFrom: "Підтягувати назву уроку з графіка", school: "Суботня школа", save: "Зберегти", more: "Додатково люди (по одному в рядку, «?» — поки невідомо)",
       text: "Текст", from: "Підтягується", empty: "поки нікого", unknown: "?", fail: "Не збереглося. Перевірте права та інтернет.", today: "Сьогодні",
       sat: "Субота", name: "ПЛАН СЛУЖІННЯ", img: "🖼 Поділитися картинкою", making: "Готую картинку…", imgFail: "Не вдалося створити картинку", imgSaved: "Картинку збережено",
@@ -126,15 +126,37 @@ const Plan = (function () {
     if (l.src === "duty") return typeof Duty !== "undefined" ? Duty.slotOf(date, l.role) : null;
     return typeof Roster !== "undefined" ? Roster.slotOf(l.src, date, l.role) : null;
   }
-  function linkOptions() {
-    const out = [{ v: "", l: tx("manual") }];
-    if (typeof Duty !== "undefined") Duty.roleList().forEach((r) => out.push({ v: "duty:" + r.id, l: tx("school") + " · " + r.name }));
+  // строки графиков по группам; классы субботней школы есть и в общем графике, и в отделе — показываем один раз
+  function linkGroups(current) {
+    const groups = [], aliases = {};
+    if (typeof Duty !== "undefined") groups.push({ title: tx("school"), items: Duty.roleList().map((r) => {
+      const l = Duty.linkOf(r.id), alias = l ? l.dept + ":" + l.role : "";
+      if (alias) aliases[alias] = true;
+      // если пункт уже привязан к строке отдела, она и остаётся выбранной
+      return { v: alias && alias === current ? alias : "duty:" + r.id, l: r.name };
+    }) });
     if (typeof Roster !== "undefined") (Data.get().departments || []).filter((d) => d.id !== "homegroups").forEach((d) => {
-      Roster.roleList(d.id).forEach((r) => out.push({ v: d.id + ":" + r.id, l: Roster.deptShort(d.id) + " · " + r.name }));
+      const title = Roster.deptShort(d.id);
+      const items = Roster.roleList(d.id).map((r) => ({ v: d.id + ":" + r.id, l: r.name })).filter((o) => !aliases[o.v]);
+      if (!items.length) return;
+      // отдел субботней школы объединяем с общим графиком
+      if (Duty.isSchool(d.id) && groups[0]) groups[0].items.push(...items); else groups.push({ title, items });
     });
-    return out;
+    return groups;
   }
-  const linkLabel = (link) => { const o = linkOptions().find((x) => x.v === link); return o ? o.l : ""; };
+
+  // свой выпадающий список вместо системного; значение лежит в скрытом поле
+  function picker(id, value, first, groups) {
+    const all = [first].concat(...groups.map((g) => g.items));
+    const cur = all.find((o) => o.v === value) || first;
+    const option = (o, label) => `<button type="button" class="pk-option${o.v === cur.v ? " on" : ""}" data-action="pl-choose" data-value="${esc(o.v)}" data-label="${esc(label)}">${esc(o.l)}</button>`;
+    return `<div class="pk"><input type="hidden" id="${id}" value="${esc(cur.v)}">
+      <details class="pk-box"><summary class="input pk-current">${esc((groups.find((g) => g.title && g.items.includes(cur)) || {}).title ? groups.find((g) => g.items.includes(cur)).title + " · " + cur.l : cur.l)}</summary>
+        <div class="pk-list">${option(first, first.l)}${groups.map((g) => g.title
+          ? `<details class="pk-group"${g.items.includes(cur) ? " open" : ""}><summary>${esc(g.title)}</summary>${g.items.map((o) => option(o, g.title + " · " + o.l)).join("")}</details>`
+          : g.items.map((o) => option(o, o.l)).join("")).join("")}</div>
+      </details></div>`;
+  }
 
   // какие песни показывать в пункте; пока не выбрано — по местам стандартного шаблона
   const SONG_CHOICES = ["no", "all", "1-2", "1", "2", "3", "4", "5", "6"];
@@ -152,6 +174,7 @@ const Plan = (function () {
     if (v === "no") return tx("sNo");
     if (v === "all") return tx("sAll");
     const names = typeof Roster !== "undefined" ? Roster.songNames() : [];
+    if (v === "1-2") return tx("sBoth");
     return v.split("-").map((n) => names[n - 1] || tx("sN") + " " + n).join(" + ");
   };
 
@@ -235,8 +258,8 @@ const Plan = (function () {
         ${it.link ? `<p class="hint-text">${tx("inGraph")}: <b>${p ? esc(p.n) : tx("empty")}</b></p>` : ""}
         <label>${esc(it.tl || tx("note"))}<textarea class="input" id="pl-text" rows="3" maxlength="3000" placeholder="${esc(topic)}">${esc(ov.x || "")}</textarea></label>
         <details><summary>${tx("more2")}</summary><div class="form-stack">
-          <label>${tx("link")}<select class="input" id="pl-ilink">${linkOptions().map((o) => `<option value="${esc(o.v)}" ${o.v === (it.link || "") ? "selected" : ""}>${esc(o.l)}</option>`).join("")}</select></label>
-          <label>${tx("songs")}<select class="input" id="pl-isongs">${SONG_CHOICES.map((c) => `<option value="${c}" ${c === songMode(it) ? "selected" : ""}>${songLabel(c)}</option>`).join("")}</select></label>
+          <div>${tx("link")}${picker("pl-ilink", it.link || "", { v: "", l: tx("manual") }, linkGroups(it.link || ""))}</div>
+          <div>${tx("songs")}${picker("pl-isongs", songMode(it), { v: "no", l: tx("sNo") }, [{ title: "", items: SONG_CHOICES.filter((c) => c !== "no").map((c) => ({ v: c, l: songLabel(c) })) }])}</div>
           <label>${tx("textLabel")}<input class="input" id="pl-itl" maxlength="40" value="${esc(it.tl || "")}"></label>
           <label class="checkbox-row"><input type="checkbox" id="pl-itf" ${it.tf === "topic" ? "checked" : ""}> ${tx("topicFrom")}</label>
         </div></details>
@@ -423,6 +446,13 @@ const Plan = (function () {
     else if (action === "pl-copy") copy();
     else if (action === "pl-image") shareModel(model(cur()), `plan-${cur()}.png`);
     else if (action === "pl-edit") { if (editing.has(scope)) editing.delete(scope); else editing.add(scope); render(); }
+    else if (action === "pl-choose") {
+      const box = el.closest(".pk");
+      box.querySelector("input").value = el.dataset.value;
+      box.querySelector(".pk-current").textContent = el.dataset.label;
+      box.querySelectorAll(".pk-option").forEach((b) => b.classList.toggle("on", b === el));
+      box.querySelector(".pk-box").open = false;
+    }
     else if (action === "pl-item") itemModal(date, id);
     else if (action === "pl-item-add") itemModal(date, "", partId);
     else if (action === "pl-item-save") saveFromModal(date, id, partId);

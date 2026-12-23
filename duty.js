@@ -696,5 +696,5 @@ const Duty = (function () {
       .map((x) => ({ n: x.p.n, u: x.p.u || "", me: isMe(x.p), role: x.r.id, where: tx("school") + " · " + rShort(x.r) }));
   }
 
-  return { render: page, after, homeCard, watch, clear, visible, label: () => tx("nav"), assignmentsOn, people, norm, canEdit, canEditPlan, slotOf: slot, roleList: () => roles().map((r) => ({ id: r.id, name: rName(r) })), topicOf: (date) => (days()[date] || {}).topic || "" };
+  return { linkOf, isSchool: (id) => id === schoolDept(), render: page, after, homeCard, watch, clear, visible, label: () => tx("nav"), assignmentsOn, people, norm, canEdit, canEditPlan, slotOf: slot, roleList: () => roles().map((r) => ({ id: r.id, name: rName(r) })), topicOf: (date) => (days()[date] || {}).topic || "" };
 })();
