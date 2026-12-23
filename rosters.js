@@ -21,7 +21,7 @@ const Roster = (function () {
       hint: "Нажмите на имя или прочерк, чтобы назначить человека. Если он в этот день уже занят в другом графике, это будет показано.",
       viewHint: "Здесь график служения этого отдела.", mine: "Ваше служение", school: "Субботняя школа", clash: "Совпадения в этом дне", today: "Сегодня",
       live: "🎸 вживую", kara: "🎤 караоке", noBand: "Состав на этот день ещё не назначен", songNames: ["Песня в начале 1", "Песня в начале 2", "После субботней школы", "Начало 2 части", "Перед проповедью", "Песня в конце"], moreSong: "Ещё песня",
-      tabDays: "Дни", tabCal: "Календарь", myDuty: "Моё участие", noMine: "В ближайшие три месяца вас нет в графиках.", toCal: "⏰ Добавить в календарь телефона", toCalHint: "Добавит все ваши служения с напоминанием накануне. После изменений в графике нажмите ещё раз.", noEvents: "В этот день мероприятий нет.", library: "Список песен", libraryHint: "Вставьте все песни, по одной в строке. Потом их можно выбирать нажатием.", songSearch: "Найти или написать песню", songClear: "Убрать песню" },
+      tabDays: "Дни", tabCal: "Календарь", myDuty: "Моё участие", noMine: "В ближайшие три месяца вас нет в графиках.", toCal: "⏰ Добавить в календарь телефона", toCalHint: "Добавит все ваши служения с напоминанием накануне. После изменений в графике нажмите ещё раз.", noEvents: "В этот день мероприятий нет.", autoOn: "✅ Служения добавляются в Google Календарь и обновляются сами. Ничего скачивать не нужно.", autoEnable: "🔄 Добавлять в календарь автоматически", autoHint: "Включите один раз: служения придут приглашениями на email и будут обновляться сами (проверка раз в час).", library: "Список песен", libraryHint: "Вставьте все песни, по одной в строке. Потом их можно выбирать нажатием.", songSearch: "Найти или написать песню", songClear: "Убрать песню" },
     ua: { nav: "Графік служіння", title: "Графік служіння", empty: "На цей місяць днів ще немає.", addDay: "＋ Додати день",
       addTitle: "Додати дні", date: "Дата", addOne: "Додати цей день", orMonth: "Або одразу всі дні місяця:", createMonth: "Створити дні: {m}",
       wd: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"], pickDays: "Оберіть хоча б один день тижня", badDate: "Оберіть дату",
@@ -33,7 +33,7 @@ const Roster = (function () {
       hint: "Натисніть на імʼя або риску, щоб призначити людину. Якщо вона в цей день уже зайнята в іншому графіку, це буде показано.",
       viewHint: "Тут графік служіння цього відділу.", mine: "Ваше служіння", school: "Суботня школа", clash: "Збіги в цей день", today: "Сьогодні",
       live: "🎸 наживо", kara: "🎤 караоке", noBand: "Склад на цей день ще не призначений", songNames: ["Пісня на початок 1", "Пісня на початок 2", "Після суботньої школи", "Початок 2 частини", "Спів перед проповіддю", "Пісня на кінець"], moreSong: "Ще пісня",
-      tabDays: "Дні", tabCal: "Календар", myDuty: "Моя участь", noMine: "У найближчі три місяці вас немає в графіках.", toCal: "⏰ Додати в календар телефона", toCalHint: "Додасть усі ваші служіння з нагадуванням напередодні. Після змін у графіку натисніть ще раз.", noEvents: "У цей день заходів немає.", library: "Список пісень", libraryHint: "Вставте всі пісні, по одній в рядку. Потім їх можна обирати натисканням.", songSearch: "Знайти або написати пісню", songClear: "Прибрати пісню" },
+      tabDays: "Дні", tabCal: "Календар", myDuty: "Моя участь", noMine: "У найближчі три місяці вас немає в графіках.", toCal: "⏰ Додати в календар телефона", toCalHint: "Додасть усі ваші служіння з нагадуванням напередодні. Після змін у графіку натисніть ще раз.", noEvents: "У цей день заходів немає.", autoOn: "✅ Служіння додаються в Google Календар і оновлюються самі. Нічого завантажувати не потрібно.", autoEnable: "🔄 Додавати в календар автоматично", autoHint: "Увімкніть один раз: служіння прийдуть запрошеннями на пошту й оновлюватимуться самі (перевірка раз на годину).", library: "Список пісень", libraryHint: "Вставте всі пісні, по одній в рядку. Потім їх можна обирати натисканням.", songSearch: "Знайти або написати пісню", songClear: "Прибрати пісню" },
   };
   const tx = (k) => L[lang()][k];
   const locale = () => (lang() === "ua" ? "uk-UA" : "ru-RU");
@@ -264,6 +264,13 @@ const Roster = (function () {
     }
     return out;
   }
+  // при автосинхронизации (google-sync/RosterSync.gs) файл скачивать не нужно
+  function calendarAction() {
+    const member = cloudOn() ? Cloud.S.member : null;
+    if (!(window.FIREBASE_CONFIG || {}).rosterCalendar || !member) return `<button class="btn btn-primary btn-full" data-action="rs-ics">${tx("toCal")}</button><p class="hint-text">${tx("toCalHint")}</p>`;
+    if (member.calendarSync) return `<p class="hint-text">${tx("autoOn")}</p>`;
+    return `<button class="btn btn-primary btn-full" data-action="gc-toggle">${tx("autoEnable")}</button><p class="hint-text">${tx("autoHint")}</p>`;
+  }
   function calendarView(deptId) {
     const { y, m } = month(), events = monthEvents(deptId), duties = myDuties();
     const mineOn = (k) => assignmentsOn(k).filter(isMe);
@@ -282,7 +289,7 @@ const Roster = (function () {
       <section class="card rs-mine"><h2 class="section-title">${tx("myDuty")}</h2>
         ${duties.length ? duties.map(({ k, mine }) => `<div class="rs-mine-day"><p class="rs-mine-date">${esc(fmt(k, { weekday: "short", day: "numeric", month: "long" }))}</p>
           ${mine.map((a) => `<p class="du-tag du-class">${esc(a.where)}</p>`).join("")}</div>`).join("")
-          + `<button class="btn btn-primary btn-full" data-action="rs-ics">${tx("toCal")}</button><p class="hint-text">${tx("toCalHint")}</p>`
+          + calendarAction()
           : `<p class="empty-note">${tx("noMine")}</p>`}
       </section>`;
   }
