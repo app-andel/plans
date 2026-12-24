@@ -5,13 +5,13 @@
    ========================================================================= */
 const Chats = (function () {
   const L = {
-    ru: { chats: "Чаты", people: "Отделы", team: "Команда", empty: "Пока нет доступных чатов.", none: "Сообщений пока нет", priv: "Личное сообщение", everyone: "Все люди", all: "Отделы", persons: "чел.", nodep: "Отделов пока нет." },
-    ua: { chats: "Чати", people: "Відділи", team: "Команда", empty: "Поки немає доступних чатів.", none: "Повідомлень поки немає", priv: "Особисте повідомлення", everyone: "Усі люди", all: "Відділи", persons: "осіб", nodep: "Відділів поки немає." },
+    ru: { chats: "Чаты", people: "Отделы", team: "Команда", empty: "Пока нет доступных чатов.", none: "Сообщений пока нет", priv: "Личное сообщение", fAll: "Все", fEvents: "Мероприятия", ministers: "Служители церкви", others: "Остальные участники", edit: "Изменить", done: "Готово", nobody: "пока никого", you: "это вы", r_leader: "Руководитель", r_owner: "Основатель", r_pastor: "Пастор", r_presbyter: "Пресвитер", r_admin: "Администратор", everyone: "Все люди", all: "Отделы", persons: "чел.", nodep: "Отделов пока нет." },
+    ua: { chats: "Чати", people: "Відділи", team: "Команда", empty: "Поки немає доступних чатів.", none: "Повідомлень поки немає", priv: "Особисте повідомлення", fAll: "Усі", fEvents: "Заходи", ministers: "Служителі церкви", others: "Інші учасники", edit: "Змінити", done: "Готово", nobody: "поки нікого", you: "це ви", r_leader: "Керівник", r_owner: "Засновник", r_pastor: "Пастор", r_presbyter: "Пресвітер", r_admin: "Адміністратор", everyone: "Усі люди", all: "Відділи", persons: "осіб", nodep: "Відділів поки немає." },
   };
   const tx = (k) => L[lang()][k];
   const KEY = "church_app_chats_v1:";
   const esc = (s) => escapeHtml(String(s == null ? "" : s));
-  let dm = "", picked = "", view = "chats", back = false, subKey = "", unsubs = [], groupUnsubs = {}, dept = {}, group = {}, personal = [];
+  let evId = "", only = "all", dm = "", picked = "", view = "chats", back = false, subKey = "", unsubs = [], groupUnsubs = {}, dept = {}, group = {}, personal = [];
 
   const active = () => typeof Cloud !== "undefined" && cloudOn() && !!Cloud.S.member && !!Cloud.S.community;
   const uid = () => Cloud.S.user.uid;
@@ -96,6 +96,7 @@ const Chats = (function () {
         ts, text: tx("priv"), n: ts && from !== me && ts > (read[key] || read.start) ? 1 : 0 });
     };
     // только те, с кем переписка сейчас разрешена
+    EventChat.chats().forEach((c) => add("e:" + c.id, "event", c.id, "📅", c.name, c.list));
     personal.filter((c) => PrivateChat.allowed(me2(c))).forEach((c) => priv(me2(c), c.ts, c.from));
     // основателю можно написать всегда — так участник включает личные чаты и отвечает
     const founder = (Cloud.S.community || {}).ownerId;
@@ -112,9 +113,11 @@ const Chats = (function () {
   };
 
   function listHtml() {
-    const list = rows();
+    const every = rows(), events = every.filter((r) => r.kind === "event");
+    const filter = events.length ? `<div class="th-seg">${[["all", "fAll"], ["event", "fEvents"]].map(([v, k]) => `<button class="${only === v ? "active" : ""}" data-cl="only" data-v="${v}">${tx(k)}</button>`).join("")}</div>` : "";
+    const list = only === "event" && events.length ? events : every;
     if (!list.length) return `<p class="empty-note">${tx("empty")}</p>`;
-    return `<div class="card cl-list">${list.map((r) => `
+    return `${filter}<div class="card cl-list">${list.map((r) => `
       <button type="button" class="cl-row${r.n ? " fresh" : ""}" data-cl="open" data-key="${esc(r.key)}">
         <span class="cl-icon">${r.icon}</span>
         <span class="cl-body"><span class="cl-name">${esc(r.name)}</span><span class="cl-text">${esc(r.text)}</span></span>
@@ -122,40 +125,45 @@ const Chats = (function () {
       </button>`).join("")}</div>`;
   }
 
-  // «Отделы»: список, участники раскрываются внутри своего отдела с отступом
-  const inDep = (m, id) => id === "all" || (m.teams || []).includes(id) || (m.role === "leader" && (m.departments || []).includes(id));
-  // отдел, где я только участник: состав без кнопок управления
-  function simple(id) {
-    const list = (Cloud.S.members || []).filter((m) => inDep(m, id));
-    return `<div class="card pf"><div>${list.map((m) => `<div class="pf-item has-msg">
-      ${PrivateChat.allowed(m.id) ? `<button type="button" class="cl-msg" data-cl="dm" data-uid="${esc(m.id)}" aria-label="${tx("priv")}">✉</button>` : ""}
-      <div class="pf-row"><span class="tm-avatar">${esc(String(m.name || "?").charAt(0))}</span><span class="pf-label">${esc(m.name)}</span></div>
-    </div>`).join("")}</div></div>`;
+  // «Отделы»: всё раскрыто сразу — отделы и люди с подписями; нажатие на имя открывает чат
+  const inDep = (m, id) => (m.teams || []).includes(id) || (m.role === "leader" && (m.departments || []).includes(id));
+  const TOP = ["owner", "pastor", "presbyter", "admin"];
+  const roleName = (m, id) => (id && m.role === "leader" && (m.departments || []).includes(id) ? tx("r_leader") : TOP.includes(m.role) ? tx("r_" + m.role) : "");
+  function line(m, id) {
+    const me = m.id === uid(), write = !me && PrivateChat.allowed(m.id);
+    const tag = write ? "button" : "div", role = roleName(m, id);
+    return `<${tag}${write ? ` type="button" data-cl="dm" data-uid="${esc(m.id)}"` : ""} class="cl-man">
+      <span class="cl-dot">${esc(String(m.name || "?").charAt(0))}</span>
+      <span class="cl-who">${esc(m.name || m.email)}${me ? ` <small>(${tx("you")})</small>` : ""}</span>
+      ${role ? `<span class="cl-role">${role}</span>` : ""}</${tag}>`;
   }
   function peopleHtml() {
+    const all = (Cloud.S.members || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name)));
     const can = Dept.manageable().map((d) => d.id);
     const ids = Array.from(new Set(can.concat(myDepts().filter((id) => id !== "homegroups"))));
-    const list = ids.map((id) => { const x = deptOf(id); return { id, name: x.name, icon: x.photo ? UiIcons.face(x) : esc(x.icon || "👥") }; });
-    if ((Data.get().homeGroups || []).length && (isAdminUser() || (Cloud.S.member.groupLeads || []).length)) list.push({ id: "homegroups", name: TeamHub.homeName(), icon: "🏠" });
-    // основателю — все участники, в том числе те, кто пока ни в одном отделе
-    if (Cloud.S.member.role === "owner") list.push({ id: "all", name: tx("everyone"), icon: "👥" });
-    if (!list.length) return `<p class="empty-note">${tx("nodep")}</p>`;
-    return `<div class="cl-deps">${list.map((x) => {
-      const open = x.id === picked, home = x.id === "homegroups";
-      const count = home ? "" : `${(Cloud.S.members || []).filter((m) => inDep(m, x.id)).length} ${tx("persons")}`;
-      return `<div class="card cl-dep">
-        <button type="button" class="cl-row" data-cl="pick" data-id="${esc(x.id)}" aria-expanded="${open}">
-          <span class="cl-icon">${x.icon}</span><span class="cl-body"><span class="cl-name">${esc(x.name)}</span><span class="cl-text">${count}</span></span><span class="cl-side">${open ? "▲" : "▼"}</span>
-        </button>
-        ${open ? `<div class="cl-in">${home ? Team.groupsView() : can.includes(x.id) ? Team.view(x.id) : simple(x.id)}</div>` : ""}
-      </div>`;
-    }).join("")}</div>`;
+    const block = (title, list, id, edit) => `<div class="cl-block">
+      <div class="cl-head"><b>${title}</b>${edit ? `<button type="button" class="cl-edit" data-cl="edit" data-id="${esc(id)}">${picked === id ? tx("done") : tx("edit")}</button>` : ""}</div>
+      <div class="cl-in">${edit && picked === id ? Team.view(id) : list.length ? list.map((m) => line(m, id)).join("") : `<p class="cl-none">${tx("nobody")}</p>`}</div></div>`;
+    let out = "";
+    const top = all.filter((m) => TOP.includes(m.role));
+    if (top.length) out += block(tx("ministers"), top, "", false);
+    ids.forEach((id) => {
+      const list = all.filter((m) => inDep(m, id)).sort((a, b) => !!roleName(b, id) - !!roleName(a, id));
+      out += block(esc(deptOf(id).name), list, id, can.includes(id));
+    });
+    const rest = all.filter((m) => !TOP.includes(m.role) && !ids.some((id) => inDep(m, id)));
+    if (rest.length) out += block(tx("others"), rest, "", false);
+    const homes = (Data.get().homeGroups || []).length && (isAdminUser() || (Cloud.S.member.groupLeads || []).length);
+    return `<div class="card cl-all">${out || `<p class="empty-note">${tx("nodep")}</p>`}</div>`
+      + (homes ? `<h3 class="section-subtitle">${TeamHub.homeName()}</h3>${Team.groupsView()}` : "");
   }
 
   // содержимое вкладки; withPeople — у руководителей и администраторов есть ещё «Люди»
   function page(withPeople) {
     back = false;
     subscribe();
+    if (evId) return `<button type="button" class="btn btn-ghost btn-sm cl-back" data-cl="list">‹ ${tx("chats")}</button>
+      <h2 class="section-title">${esc((EventChat.chats().find((c) => c.id === evId) || {}).name || "")}</h2>${EventChat.view(evId)}`;
     if (dm) return `<button type="button" class="btn btn-ghost btn-sm cl-back" data-cl="list">‹ ${tx("chats")}</button>
       <h2 class="section-title">${esc(PrivateChat.person(dm).name)}</h2>${PrivateChat.direct(dm)}`;
     const seg = withPeople ? `<div class="th-seg">${["people", "chats"].map((v) => `<button class="${view === v ? "active" : ""}" data-cl="view" data-view="${v}">${tx(v)}</button>`).join("")}</div>` : "";
@@ -195,6 +203,7 @@ const Chats = (function () {
     const r = rows().find((x) => x.key === key);
     if (!r) return;
     mark(key);
+    if (r.kind === "event") return openEvent(r.id);
     if (r.kind === "private") return openDm(r.id);
     back = true;
     if (r.kind === "group") {
@@ -212,7 +221,14 @@ const Chats = (function () {
   }
 
   function openDm(uid) {
-    dm = uid; view = "chats"; back = false;
+    dm = uid; evId = ""; view = "chats"; back = false;
+    AppState.tab = "team"; AppState.activeDepartment = null;
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function openEvent(id) {
+    evId = id; dm = ""; view = "chats"; back = false;
     AppState.tab = "team"; AppState.activeDepartment = null;
     render();
     window.scrollTo(0, 0);
@@ -223,6 +239,7 @@ const Chats = (function () {
     const main = document.getElementById("main-content");
     if (!main || !active()) return;
     if (main.querySelector("#th-msgs") && TeamHub.current()) mark("d:" + TeamHub.current());
+    if (main.querySelector("#ec-msgs")) mark("e:" + main.querySelector("#ec-root").dataset.id);
     if (main.querySelector("#pv-msgs") && PrivateChat.current()) mark("p:" + PrivateChat.current());
     if (main.querySelector("#gr-msgs") && Groups.current()) mark("g:" + Groups.current());
     if (back && AppState.tab === "departments" && !main.querySelector(".cl-back")) {
@@ -233,18 +250,19 @@ const Chats = (function () {
   if (main) new MutationObserver(watchScreen).observe(main, { childList: true, subtree: true });
 
   document.addEventListener("click", (ev) => {
-    if (ev.target.closest(".nav-btn")) { back = false; picked = ""; dm = ""; }
+    if (ev.target.closest(".nav-btn")) { back = false; picked = ""; dm = ""; evId = ""; }
     const b = ev.target.closest("[data-cl]");
     if (!b) return;
     if (b.dataset.cl === "view") { view = b.dataset.view; render(); }
     else if (b.dataset.cl === "open") open(b.dataset.key);
-    else if (b.dataset.cl === "pick") { picked = picked === b.dataset.id ? "" : b.dataset.id; render(); }
+    else if (b.dataset.cl === "edit") { picked = picked === b.dataset.id ? "" : b.dataset.id; render(); }
     else if (b.dataset.cl === "dm") openDm(b.dataset.uid);
-    else if (b.dataset.cl === "list") { dm = ""; render(); }
+    else if (b.dataset.cl === "list") { dm = ""; evId = ""; render(); }
+    else if (b.dataset.cl === "only") { only = b.dataset.v; render(); }
     else if (b.dataset.cl === "back") { back = false; view = "chats"; AppState.tab = "team"; AppState.activeDepartment = null; render(); }
   }, true);
 
   function refresh() { subscribe(); paint(); nav(); }
 
-  return { page, refresh, nav, has, rows, openDm };
+  return { page, refresh, nav, has, rows, openDm, openEvent };
 })();

@@ -93,9 +93,7 @@ const Team = (function () {
     const isOpen = open === m.id;
     const today = new Date().toLocaleDateString("sv");
     const away = (m.unavailable || []).filter((d) => d >= today).sort().slice(0, 4).map(formatDateHuman).join(", ");
-    const write = PrivateChat.allowed(m.id);
-    return `<div class="pf-item${write ? " has-msg" : ""}">
-      ${write ? `<button type="button" class="cl-msg" data-cl="dm" data-uid="${escapeHtml(m.id)}" aria-label="✉">✉</button>` : ""}
+    return `<div class="pf-item">
       <button type="button" class="pf-row" data-action="tm-open" data-uid="${escapeHtml(m.id)}" aria-expanded="${isOpen}">
         <span class="tm-avatar">${escapeHtml(String(m.name || "?").charAt(0))}</span>
         <span class="pf-label">${escapeHtml(m.name)}</span>

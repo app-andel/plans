@@ -290,7 +290,37 @@ service cloud.firestore {
         allow delete: if leadsDept(deptId);
       }
 
-      // Личные чаты (сквозное шифрование): пастор / администратор <-> руководитель.
+      // Обсуждения мероприятий: видят только участники
+      match /eventChats/{id} {
+        function mine() { return isMember(cid) && request.auth.uid in resource.data.members; }
+        function ok() {
+          return request.resource.data.keys().hasOnly(['title', 'date', 'members', 'by', 'ts'])
+            && request.resource.data.title is string && request.resource.data.title.size() <= 200
+            && request.resource.data.date is string && request.resource.data.ts is number
+            && request.resource.data.members is list && request.resource.data.members.size() <= 200
+            && request.resource.data.by in request.resource.data.members;
+        }
+        allow read: if mine();
+        allow create: if isMember(cid) && (isAdminLevel(cid) || myRole(cid) == 'leader')
+          && ok() && request.resource.data.by == request.auth.uid;
+        allow update: if isMember(cid) && (resource.data.by == request.auth.uid || isOwner(cid))
+          && ok() && request.resource.data.by == resource.data.by;
+        allow delete: if isMember(cid) && (resource.data.by == request.auth.uid || isOwner(cid));
+        match /messages/{msg} {
+          function inChat() {
+            return isMember(cid) && request.auth.uid in get(/databases/$(database)/documents/communities/$(cid)/eventChats/$(id)).data.members;
+          }
+          allow read: if inChat();
+          allow create: if inChat() && request.resource.data.keys().hasOnly(['uid', 'name', 'ts', 'text'])
+            && request.resource.data.uid == request.auth.uid && request.resource.data.ts is number
+            && request.resource.data.name is string && request.resource.data.name.size() <= 80
+            && request.resource.data.text is string
+            && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000;
+          allow delete: if inChat() && (resource.data.uid == request.auth.uid || isOwner(cid));
+        }
+      }
+
+      // Личные чаты (без шифрования): основатель <-> все; пастор / администратор <-> руководитель.
       // Читает только эта пара; id чата = два uid через "_".
       function inPair(pair) {
         return isMember(cid) && pair.split('_').size() == 2 && request.auth.uid in pair.split('_');
@@ -314,11 +344,11 @@ service cloud.firestore {
         match /messages/{id} {
           allow read: if inPair(pair);
           allow create: if inPair(pair) && allowedPair(pair)
-            && request.resource.data.keys().hasOnly(['uid', 'ts', 'iv', 'data'])
+            && request.resource.data.keys().hasOnly(['uid', 'ts', 'text'])
             && request.resource.data.uid == request.auth.uid
             && request.resource.data.ts is number
-            && request.resource.data.iv is string && request.resource.data.iv.size() == 16
-            && request.resource.data.data is string && request.resource.data.data.size() <= 6000;
+            && request.resource.data.text is string
+            && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000;
           allow delete: if inPair(pair) && resource.data.uid == request.auth.uid;
         }
       }

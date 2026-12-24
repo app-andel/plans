@@ -1928,15 +1928,20 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 .cl-n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff; font-weight: 700; line-height: 18px; text-align: center; }
 .cl-back { margin: 8px 0; }
 
-/* «Отделы»: участники внутри отдела, с отступом и чуть мельче */
-.cl-deps { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
-.card.cl-dep { margin: 0; padding: 0 12px; }
-.cl-in { margin: 0 0 12px 18px; padding-left: 10px; border-left: 2px solid rgba(90, 100, 150, .22); font-size: 13.5px; }
-.cl-in .card { margin: 0 0 6px; padding: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-.cl-in .pf-group-title { display: none; }
-.cl-in .pf-row { padding-top: 7px; padding-bottom: 7px; min-height: 0; }
-.cl-in .pf-label { font-size: 13.5px; }
-.cl-in .tm-avatar { width: 30px; height: 30px; font-size: 12px; }
-.pf-item.has-msg { position: relative; }
-.pf-item.has-msg > .pf-row { padding-right: 48px; }
-.cl-msg { position: absolute; right: 2px; top: 7px; z-index: 1; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: var(--primary-glass); color: var(--primary-deep); display: flex; align-items: center; justify-content: center; font-size: 15px; cursor: pointer; }
+/* «Отделы»: один раскрытый список, участники с отступом */
+.card.cl-all { margin-top: 10px; padding: 4px 12px 10px; }
+.cl-block + .cl-block { border-top: 1px solid rgba(90, 100, 150, .18); }
+.cl-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 0 4px; font-size: 15px; }
+.cl-edit { border: 0; background: none; padding: 4px 0; color: var(--primary-deep); font: 600 12.5px Inter, sans-serif; cursor: pointer; }
+.cl-in { margin: 0 0 8px 6px; padding-left: 12px; border-left: 2px solid rgba(90, 100, 150, .22); }
+.cl-man { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 0; border: 0; background: none; font: inherit; font-size: 13.5px; color: inherit; text-align: left; }
+button.cl-man { cursor: pointer; }
+.cl-dot { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+.cl-who { flex: 1; min-width: 0; }
+.cl-who small { color: var(--ink-muted); }
+.cl-role { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--primary-glass); font-size: 11px; font-weight: 600; }
+.cl-none { margin: 4px 0; font-size: 12.5px; color: var(--ink-muted); }
+.cl-in .card.pf { margin: 0 0 6px; }
+
+/* кнопка обсуждения на карточке события */
+.ec-btn { justify-content: center; }

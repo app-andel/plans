@@ -99,6 +99,9 @@ const EventPlan = (function () {
 
   // кнопка «План» и раскрывающийся блок внутри карточки
   function block(x) {
+    return planBlock(x) + (typeof EventChat !== "undefined" ? EventChat.button(x) : "");
+  }
+  function planBlock(x) {
     const p = plans()[x.key], ed = canEdit(x), attr = `data-key="${esc(x.key)}"`;
     if (!p) return ed ? `<button type="button" class="ep-toggle ep-add" data-ep="edit" ${attr}><span class="ep-label">${tx("add")}</span></button>` : "";
     const open = opened.has(x.key);

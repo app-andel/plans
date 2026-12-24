@@ -382,6 +382,7 @@ const HomeCards = (function () {
       <select class="input" id="hc-vis">${vis("public", tx("vPublic"))}${vis("members", tx("vMembers"))}${vis("leaders", tx("vLeaders"))}</select>
       <label class="hc-label">${tx("color")}</label>
       <div class="hc-swatches" id="hc-swatches">${swatches}</div>
+      ${found ? "" : EventChat.checkbox()}
       <button class="btn btn-primary btn-full" data-hc="save">${tx("save")}</button>
       ${found ? `<button class="btn btn-ghost btn-full hc-del" data-hc="delete" data-id="${escapeHtml(found.id)}">${tx("del")}</button>` : ""}
     `);
@@ -408,7 +409,12 @@ const HomeCards = (function () {
     try {
       if (useCloud()) {
         const col = firebase.firestore().collection("communities/" + Cloud.CID + "/homeCards");
-        if (draft.id) await col.doc(draft.id).set(obj); else await col.add(obj);
+        const wantChat = !!(document.getElementById("ec-make") || {}).checked;
+        if (draft.id) await col.doc(draft.id).set(obj);
+        else {
+          const added = await col.add(obj);
+          if (wantChat) setTimeout(() => EventChat.picker({ eventId: "card_" + added.id, title, date: obj.date, dept: "" }), 80);
+        }
       } else {
         const list = all();
         if (draft.id) { const i = list.findIndex((c) => c.id === draft.id); if (i >= 0) list[i] = Object.assign({ id: draft.id }, obj); }

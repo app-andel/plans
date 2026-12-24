@@ -172,6 +172,7 @@ const Dept = (function () {
         ${Repeat.fields(e)}
         ${joinFields(e)}
         ${mailFields(e, id)}
+        ${id ? "" : EventChat.checkbox()}
         <button class="btn btn-primary btn-full" data-action="dp-event-save" data-id="${escapeHtml(id || "")}">${t("save")}</button>
       </div>`);
   }
@@ -181,6 +182,7 @@ const Dept = (function () {
     const date = val("ce-date"), time = val("ce-time"), department = val("ce-dept");
     if (!title.title || !date || !time) { toast(t("fillRequired")); return false; }
     if (!canManage(department, "events")) return false;
+    const wantChat = checked("ec-make");
     const repeatSet = Repeat.read(date);
     const joinSet = repeatSet && readJoin();
     if (!joinSet) return false;
@@ -195,6 +197,8 @@ const Dept = (function () {
       let evId = id;
       if (id) await ref("deptEvents").doc(id).set(item);
       else evId = (await ref("deptEvents").add(item)).id;
+      // после закрытия формы — выбор участников обсуждения
+      if (wantChat) setTimeout(() => EventChat.picker({ eventId: evId, title: tr(item.title), date, dept: department }), 80);
       if (mailOn()) mailSync(evId, item, prev);
     } else {
       const d = Data.get();
