@@ -359,7 +359,8 @@ const Roster = (function () {
   function homeCard() {
     if (!visible()) return "";
     const out = [], d = new Date();
-    for (let i = 0; i < 15 && out.length < 4; i++) {
+    // на главной — только ближайшие 6 дней (сегодня и ещё 6)
+    for (let i = 0; i <= 6 && out.length < 4; i++) {
       const k = key(d); d.setDate(d.getDate() + 1);
       const mine = assignmentsOn(k).filter(isMe);
       if (mine.length) out.push({ k, mine });

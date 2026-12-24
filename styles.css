@@ -142,6 +142,9 @@ a { color: var(--primary-deep); }
   justify-content: center;
 }
 
+/* iPad/iPhone добавляют кнопкам свои отступы — без этого значок в кружке сжимается в точку */
+.icon-btn { padding: 0; }
+button svg { flex-shrink: 0; }
 .icon-btn svg { width: 19px; height: 19px; }
 
 /* ---------- demo bar ---------- */
