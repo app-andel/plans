@@ -2007,3 +2007,9 @@ button.cl-man:focus-visible { outline: 2px solid var(--primary-deep); outline-of
 .ev-menu-btn:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
 .cal-row.has-menu { padding-right: 52px; }
 .sch-card.has-menu .sch-head { padding-right: 52px; }
+
+/* все окна: небольшие, по центру, а не панелью снизу (полноэкранные остаются как есть) */
+.modal-overlay { align-items: center; justify-content: center; padding: 16px; }
+.modal-sheet { max-width: 420px; max-height: 100%; border-bottom: 1px solid var(--glass-border); border-radius: var(--r-lg); padding-bottom: 24px; }
+.modal-overlay:has(.mt-full) { padding: 0; }
+.modal-sheet.mt-full { max-width: none; max-height: none; border: 0; border-radius: 0; padding-bottom: calc(10px + var(--safe-bottom, 0px)); }

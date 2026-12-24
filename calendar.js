@@ -100,19 +100,30 @@ const Cal = (function () {
     ? `<button class="ev-menu-btn" data-action="cal-menu" data-id="${escapeHtml(e.id)}" aria-label="${lang() === "ua" ? "Меню заходу" : "Меню мероприятия"}">⋮</button>`
     : "");
 
-  function openMenu(id) {
-    const e = Dept.events().find((x) => x.id === id);
+  // маленькое меню возле кнопки «⋮», в том же виде, что меню сообщений в чате
+  function openMenu(btn) {
+    const e = Dept.events().find((x) => x.id === btn.dataset.id);
     if (!e || !canMenu(e)) return;
     const ua = lang() === "ua";
     const data = `data-id="${escapeHtml(e.id)}"`;
-    const edit = e.deptEvent || !cloudOn() ? `data-action="dp-event" ${data}` : `data-action="adm-edit" data-type="events" data-inline="1" ${data}`;
-    const del = e.deptEvent || !cloudOn() ? `data-action="dp-event-del" ${data}` : `data-action="adm-del" data-type="events" data-inline="1" ${data}`;
-    openModal(`
-      <h2 class="modal-title">${escapeHtml(loc(e, "title"))}</h2>
-      <div class="form-stack">
-        <button class="btn btn-primary btn-full" ${edit}>✏️ ${ua ? "Змінити" : "Изменить"}</button>
-        <button class="btn btn-ghost btn-full" ${del}>🗑 ${ua ? "Видалити" : "Удалить"}${Repeat.isRepeating(e) ? (ua ? " всю серію" : " всю серию") : ""}</button>
-      </div>`);
+    const own = e.deptEvent || !cloudOn();
+    const edit = own ? `data-action="dp-event" ${data}` : `data-action="adm-edit" data-type="events" data-inline="1" ${data}`;
+    const del = own ? `data-action="dp-event-del" ${data}` : `data-action="adm-del" data-type="events" data-inline="1" ${data}`;
+    const back = document.createElement("div");
+    back.className = "msg-menu-back";
+    back.innerHTML = `
+      <div class="msg-menu">
+        <button ${edit}>✏️ ${ua ? "Змінити" : "Изменить"}</button>
+        <button class="del" ${del}>🗑 ${ua ? "Видалити" : "Удалить"}${Repeat.isRepeating(e) ? (ua ? " всю серію" : " всю серию") : ""}</button>
+      </div>`;
+    document.body.appendChild(back);
+    // любое нажатие закрывает меню; само действие выполняют общие обработчики
+    back.addEventListener("click", () => back.remove());
+    const menu = back.firstElementChild;
+    const r = btn.getBoundingClientRect();
+    const below = r.bottom + menu.offsetHeight + 8 < window.innerHeight;
+    menu.style.top = (below ? r.bottom : r.top - menu.offsetHeight) + "px";
+    menu.style.left = Math.max(8, r.right - menu.offsetWidth) + "px";
   }
 
   function card(e, date) {
@@ -240,7 +251,7 @@ const Cal = (function () {
     else if (a === "cal-next") shift(1);
     else if (a === "cal-today") { const n = new Date(); S.year = n.getFullYear(); S.month = n.getMonth(); S.day = todayKey(); }
     else if (a === "cal-day") S.day = S.day === el.dataset.date ? null : el.dataset.date;
-    else if (a === "cal-menu") { openMenu(el.dataset.id); return; }
+    else if (a === "cal-menu") { openMenu(el); return; }
     else if (a === "cal-card") S.open = S.open === el.dataset.id ? "" : el.dataset.id;
     else if (a === "cal-more") S.horizon += 60;
     else return;
