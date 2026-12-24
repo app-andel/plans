@@ -80,8 +80,8 @@ const Notify = (function () {
       out.push({ icon: "💬", head: `${tx("chat")}: ${deptName(dep)}${count > 1 ? " (" + count + ")" : ""}`, text: `${last.name}: ${last.text}`, ts: last.ts, attr: `data-nt="chat" data-dept="${esc(dep)}"` });
     });
     personal.filter((c) => c.from !== uid).forEach((c) => {
-      const who = (Cloud.S.members || []).find((m) => m.id === c.from);
-      out.push({ icon: "🔒", head: `${tx("chat")}: ${(who && who.name) || deptName(c.dept)}`, text: "", ts: c.ts, attr: `data-nt="chat" data-dept="${esc(c.dept)}"` });
+      const who = PrivateChat.person(c.from);
+      out.push({ icon: "🔒", head: `${tx("chat")}: ${who.name}`, text: "", ts: c.ts, attr: `data-nt="dm" data-uid="${esc(c.from)}"` });
     });
     Object.values(groups).flat().forEach((x) => out.push({ icon: x.icon, head: x.head, text: x.text, ts: x.ts, attr: `data-gr="home-open" data-g="${esc(x.g)}"` }));
     Materials.all().filter((m) => m.by !== uid).slice(0, 10).forEach((m) => out.push({ icon: "📚", head: `${tx("material")}: ${deptName(m.dept)}`, text: m.title, ts: m.ts, attr: `data-nt="material" data-dept="${esc(m.dept)}"` }));
@@ -154,6 +154,7 @@ const Notify = (function () {
     const row = ev.target.closest("[data-nt]");
     if (!row) return;
     closeModal();
+    if (row.dataset.nt === "dm") return Chats.openDm(row.dataset.uid);
     if (row.dataset.nt === "chat" || row.dataset.nt === "material") {
       AppState.tab = "departments";
       AppState.activeDepartment = row.dataset.dept;

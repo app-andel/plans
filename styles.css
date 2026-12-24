@@ -1913,3 +1913,30 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 }
 [hidden].gr-back, [hidden].gr-edit-toggle, [hidden].th-send, [hidden].icon-btn, [hidden].pf-arrow, [hidden].dept-menu-btn,
 [hidden].ann-menu-btn, [hidden].ph-edit-del { display: none; }
+
+/* все чаты одним списком */
+.card.cl-list { padding: 4px 12px; }
+.cl-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.cl-row + .cl-row { border-top: 1px solid rgba(90, 100, 150, .18); }
+.cl-icon { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--primary-glass); display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 20px; }
+.cl-icon img { width: 100%; height: 100%; object-fit: cover; }
+.cl-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cl-name { font-weight: 600; font-size: 15px; }
+.cl-text { font-size: 13px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-row.fresh .cl-text { color: inherit; font-weight: 600; }
+.cl-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 11.5px; color: var(--ink-muted); }
+.cl-n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff; font-weight: 700; line-height: 18px; text-align: center; }
+.cl-back { margin: 8px 0; }
+
+/* «Отделы»: участники внутри отдела, с отступом и чуть мельче */
+.cl-deps { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.card.cl-dep { margin: 0; padding: 0 12px; }
+.cl-in { margin: 0 0 12px 18px; padding-left: 10px; border-left: 2px solid rgba(90, 100, 150, .22); font-size: 13.5px; }
+.cl-in .card { margin: 0 0 6px; padding: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.cl-in .pf-group-title { display: none; }
+.cl-in .pf-row { padding-top: 7px; padding-bottom: 7px; min-height: 0; }
+.cl-in .pf-label { font-size: 13.5px; }
+.cl-in .tm-avatar { width: 30px; height: 30px; font-size: 12px; }
+.pf-item.has-msg { position: relative; }
+.pf-item.has-msg > .pf-row { padding-right: 48px; }
+.cl-msg { position: absolute; right: 2px; top: 7px; z-index: 1; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: var(--primary-glass); color: var(--primary-deep); display: flex; align-items: center; justify-content: center; font-size: 15px; cursor: pointer; }

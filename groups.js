@@ -619,5 +619,6 @@ const Groups = (function () {
     }, []);
   }
 
-  return { events, catalog, home, screen, isOpen, reset, watch, leave };
+  const openChat = (g) => open(g, "chat");
+  return { events, catalog, home, screen, isOpen, reset, watch, leave, openChat, current: () => opened };
 })();

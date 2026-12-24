@@ -47,6 +47,20 @@ const PrivateChat = (function () {
     return list.filter((m) => m.id !== myUid());
   }
 
+  // основатель пишет любому участнику (и отвечают ему); остальные — как раньше
+  const founderId = () => (Cloud.S.community || {}).ownerId;
+  const person = (uid) => members().find((m) => m.id === uid)
+    || { id: uid, name: uid === founderId() ? (lang() === "ua" ? "Засновник" : "Основатель") : "—" };
+  function allowed(uid) {
+    if (!uid || uid === myUid()) return false;
+    if (myRole() === "owner" || uid === founderId()) return true;
+    const m = members().find((x) => x.id === uid);
+    if (!m) return false;
+    if (m.role === "owner") return true;
+    return (BOSS.includes(myRole()) && m.role === "leader") || (myRole() === "leader" && BOSS.includes(m.role));
+  }
+  let solo = null;                  // разговор открыт из списка «Чаты», без отдела
+
   let owner = null;                 // чей ключ и состояние в памяти
   let me = null;                    // { priv, pub }
   let status = "idle";              // idle | loading | setup | locked | ready | error
@@ -83,7 +97,16 @@ const PrivateChat = (function () {
 
   function view(deptId) {
     if (owner !== myUid()) { reset(); owner = myUid(); }
+    solo = null;
     if (dept !== deptId) { stop(); dept = deptId; peer = null; draft = ""; }
+    if (status === "idle") init();
+    setTimeout(paint, 0);
+    return `<div class="th-chat" id="pv-root">${body()}</div>`;
+  }
+
+  function direct(uid) {
+    if (owner !== myUid()) { reset(); owner = myUid(); }
+    if (solo !== uid) { stop(); solo = uid; dept = ""; peer = uid; draft = ""; }
     if (status === "idle") init();
     setTimeout(paint, 0);
     return `<div class="th-chat" id="pv-root">${body()}</div>`;
@@ -105,7 +128,7 @@ const PrivateChat = (function () {
           ${setup ? "" : `<button class="btn btn-ghost btn-full" data-pv="reset">${t("reset")}</button>`}
         </div>`;
     }
-    const list = peers(dept);
+    const list = solo ? (allowed(solo) ? [person(solo)] : []) : peers(dept);
     if (!list.length) return `<p class="empty-note">${t("nobody")}</p>`;
     if (!list.some((m) => m.id === peer)) peer = list.length === 1 ? list[0].id : null;
     const picker = list.length > 1 ? `<div class="pv-peers">${list.map((m) => `<button class="th-chip ${m.id === peer ? "active" : ""}" data-pv="peer" data-uid="${esc(m.id)}">${esc(nameOf(m))}</button>`).join("")}</div>` : "";
@@ -233,5 +256,6 @@ const PrivateChat = (function () {
     }
   });
 
-  return { view, peers, stop, reset };
+  const pick = (uid) => { peer = uid; draft = ""; };
+  return { view, direct, allowed, person, peers, stop, reset, pick, current: () => conv.id };
 })();

@@ -301,7 +301,8 @@ service cloud.firestore {
       function bossRole(r) { return r in ['owner', 'admin', 'pastor', 'presbyter']; }
       function allowedPair(pair) {
         let other = get(mdoc(cid, otherUid(pair))).data.role;
-        return (bossRole(myRole(cid)) && other == 'leader') || (myRole(cid) == 'leader' && bossRole(other));
+        return myRole(cid) == 'owner' || other == 'owner'
+          || (bossRole(myRole(cid)) && other == 'leader') || (myRole(cid) == 'leader' && bossRole(other));
       }
       match /privateChats/{pair} {
         allow read: if isMember(cid) && request.auth.uid in resource.data.p;

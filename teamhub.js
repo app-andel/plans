@@ -331,5 +331,6 @@ const TeamHub = (function () {
     return html;
   }
 
-  return { tab, deptChat, canChat, chatLabel, when };
+  const openThread = (id, thread) => { st.dept = id; st.thread = thread; };
+  return { tab, deptChat, canChat, chatLabel, when, homeName: () => t("homegroups"), openThread, current: () => chat.dept };
 })();

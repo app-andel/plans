@@ -1600,7 +1600,8 @@ function render() {
   const showTeam = cloudOn() && isSignedIn() && Perms.can("team_v", currentUser().role === "leader" || isAdminUser() || leadsGroup);
   document.querySelector('.nav-btn[data-tab="team"]').hidden = !showTeam;
   document.querySelector('.nav-btn[data-tab="profile"]').hidden = showTeam;
-  if (AppState.tab === "team" && !showTeam) AppState.tab = "home";
+  Chats.nav(showTeam);
+  if (AppState.tab === "team" && !showTeam && !Chats.has()) AppState.tab = "home";
 
   // график субботней школы — только участникам общины
   const dutyOn = Duty.visible() && Perms.can("duty_v", true);
@@ -1619,7 +1620,7 @@ function render() {
   document.getElementById("nav-calendar-label").textContent = t("tabCalendar");
   document.getElementById("nav-departments-label").textContent = t("tabDepartments");
   document.getElementById("nav-profile-label").textContent = t("tabProfile");
-  document.getElementById("nav-team-label").textContent = t("tabTeam");
+  Chats.nav(showTeam);
 
   const main = document.getElementById("main-content");
   if (AppState.tab === "home") main.innerHTML = renderHome();
@@ -1628,7 +1629,7 @@ function render() {
   else if (AppState.tab === "departments") {
     if (AppState.activeDepartment) main.innerHTML = renderDepartmentDetail(AppState.activeDepartment);
     else main.innerHTML = renderDepartmentsList();
-  } else if (AppState.tab === "team") main.innerHTML = (typeof TeamHub !== "undefined" ? TeamHub.tab() : Team.tab());
+  } else if (AppState.tab === "team") main.innerHTML = cloudOn() ? Chats.page(showTeam) : Team.tab();
   else if (AppState.tab === "profile") main.innerHTML = renderProfile();
 
   main.scrollTop = 0;
@@ -1636,6 +1637,7 @@ function render() {
   Access.refresh();
   Materials.refresh();
   Notify.refresh();
+  Chats.refresh();
   renderViewPill();
 }
 
