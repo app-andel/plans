@@ -1905,3 +1905,11 @@ a.switch-btn { text-decoration: none; display: inline-flex; align-items: center;
 
 /* v193 · пустой блок молитв не занимает места */
 .panel-prayers:empty { display: none; }
+
+/* круглые кнопки: без отступов, которые добавляет iPad, значок строго по центру */
+.gr-back, .gr-edit-toggle, .th-send, .icon-btn, .modal-close, .du-gear, .hc-btn, .ann-btn, .th-x,
+.pf-arrow, .dept-menu-btn, .ann-menu-btn, .ph-edit-del, .ml-actions button {
+  padding: 0; display: inline-flex; align-items: center; justify-content: center;
+}
+[hidden].gr-back, [hidden].gr-edit-toggle, [hidden].th-send, [hidden].icon-btn, [hidden].pf-arrow, [hidden].dept-menu-btn,
+[hidden].ann-menu-btn, [hidden].ph-edit-del { display: none; }
