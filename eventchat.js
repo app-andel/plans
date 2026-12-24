@@ -75,11 +75,8 @@ const EventChat = (function () {
     if (!c) return `<p class="empty-note">${tx("gone")}</p>`;
     const m = msgs[id] || [];
     return `${owns(c) || isAdminUser() && c.by === uid() ? `<button type="button" class="btn btn-ghost btn-sm" data-ec="people" data-id="${esc(id)}">${tx("people")}: ${c.members.length}</button>` : ""}
-      <div class="th-msgs" id="ec-msgs">${m.length ? m.map((x) => {
-        const mine = x.uid === uid();
-        return `<div class="th-msg ${mine ? "mine" : ""}">${mine ? "" : `<div class="th-msg-name">${esc(x.name)}</div>`}<div class="th-msg-text">${esc(x.text)}</div>
-          <div class="th-msg-meta">${TeamHub.when(x.ts)}${mine || owns(c) ? ` <button data-ec="delmsg" data-id="${esc(x.id)}" aria-label="×">✕</button>` : ""}</div></div>`;
-      }).join("") : `<p class="empty-note">${tx("empty")}</p>`}</div>
+      <div class="th-msgs" id="ec-msgs">${m.length ? m.map((x) => MsgUI.bubble(x, { mine: x.uid === uid(), name: x.uid !== uid() })).join("") : `<p class="empty-note">${tx("empty")}</p>`}</div>
+      ${MsgUI.replyBar("event")}
       <div class="th-compose"><textarea id="ec-input" class="input" rows="1" maxlength="1000" placeholder="${tx("write")}"></textarea><button class="th-send" data-ec="send" data-id="${esc(id)}" aria-label="send">➤</button></div>`;
   }
   let shown = "";
@@ -129,12 +126,13 @@ const EventChat = (function () {
   async function send(id) {
     const text = draft.trim();
     if (!text) return;
+    const reply = MsgUI.takeReply("event");
     draft = ""; paint();
     try {
       const ref = col().doc(id).collection("messages").doc();
-      await ref.set({ uid: uid(), name: String(Cloud.S.member.name || "—").slice(0, 80), ts: Date.now(), text: text.slice(0, 1000) });
+      await ref.set(Object.assign({ uid: uid(), name: String(Cloud.S.member.name || "—").slice(0, 80), ts: Date.now(), text: text.slice(0, 1000) }, reply ? { reply } : {}));
       Push.chat("event", id, ref.id);
-    } catch (e) { console.warn(e); draft = text; paint(); toast(L[lang()].gone); }
+    } catch (e) { console.warn(e); draft = text; paint(); MsgUI.setReply("event", reply); toast(L[lang()].gone); }
   }
 
   document.addEventListener("input", (e) => { if (e.target.id === "ec-input") draft = e.target.value; });
@@ -160,8 +158,19 @@ const EventChat = (function () {
     else if (a === "save") save(id);
     else if (a === "send") send(id);
     else if (a === "delete" && confirm(tx("delAsk"))) { try { await col().doc(id).delete(); closeModal(); render(); } catch (err) { console.warn(err); } }
-    else if (a === "delmsg" && confirm(tx("delMsg"))) { try { await col().doc(shown).collection("messages").doc(id).delete(); } catch (err) { console.warn(err); } }
   }, true);
+
+  const openId = () => { const el = document.getElementById("ec-root"); return el ? el.dataset.id : ""; };
+  MsgUI.register("event", {
+    ref: () => (openId() && find(openId()) ? col().doc(openId()) : null),
+    get: (id) => (msgs[openId()] || []).find((m) => m.id === id),
+    author: () => "—",
+    canDelete: (m) => m.uid === uid() || Cloud.S.member.role === "owner",
+    remove: async (id) => {
+      if (!confirm(tx("delMsg"))) return;
+      try { await col().doc(openId()).collection("messages").doc(id).delete(); } catch (err) { console.warn(err); }
+    },
+  });
 
   return { button, checkbox, picker, chats, view };
 })();

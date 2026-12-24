@@ -1972,3 +1972,28 @@ button.cl-man:focus-visible { outline: 2px solid var(--primary-deep); outline-of
 
 /* кнопка обсуждения на карточке события */
 .ec-btn { justify-content: center; }
+
+/* ---------- активный раздел в нижней панели ---------- */
+.nav-icon { width: 56px; height: 30px; border-radius: 15px; transition: background-color .18s ease, color .18s ease; }
+.nav-btn.active .nav-icon { background: var(--primary); color: #fff; }
+.nav-btn.active .nav-label { font-weight: 700; }
+.nav-btn[hidden] { display: none; }
+
+/* ---------- сообщения: долгое нажатие, ответ, прочтение ---------- */
+.th-msg { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.th-msg.flash { outline: 3px solid var(--accent); }
+.th-quote, .th-replybar > div { display: flex; flex-direction: column; min-width: 0; border-left: 3px solid currentColor; padding-left: 8px; font-size: 13px; line-height: 1.3; }
+.th-quote { margin-bottom: 5px; opacity: .8; cursor: pointer; }
+.th-quote span, .th-replybar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 240px; }
+.th-replybar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line); color: var(--ink-muted); }
+.th-replybar button { width: 36px; height: 36px; border: 0; background: none; color: inherit; cursor: pointer; }
+.msg-ticks { display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; }
+.msg-ticks svg { display: block; width: 18px; height: 15px; }
+.msg-ticks .two, .msg-ticks.read .one { display: none; }
+.msg-ticks.read .two { display: inline; }
+.msg-menu-back { position: fixed; inset: 0; z-index: 90; background: rgba(20, 24, 40, .22); }
+.msg-menu { position: fixed; min-width: 200px; padding: 6px; border-radius: 16px; background: #fff; box-shadow: 0 12px 32px rgba(20, 24, 40, .25); }
+.msg-menu button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border: 0; border-radius: 10px; background: none; color: #1f2333; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.msg-menu button:active, .msg-menu button:focus-visible { background: rgba(60, 64, 88, .1); }
+.msg-menu button.del { color: #b42323; }
+.msg-menu svg { width: 20px; height: 20px; }

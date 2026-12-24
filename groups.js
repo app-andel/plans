@@ -380,15 +380,10 @@ const Groups = (function () {
   /* ---- чат ---- */
   function msgsHtml() {
     if (!room.msgs.length) return `<p class="empty-note">${t("noMsgs")}</p>`;
-    return room.msgs.map((x) => {
-      const mine = x.uid === uid();
-      return `<div class="th-msg ${mine ? "mine" : ""}">${mine ? "" : `<div class="th-msg-name">${esc(x.name)}</div>`}
-        <div class="th-msg-text">${esc(x.text)}</div>
-        <div class="th-msg-meta">${TeamHub.when(x.ts)}${mine ? ` <button data-gr="msg-del" data-id="${esc(x.id)}" aria-label="${t("del")}">✕</button>` : ""}</div></div>`;
-    }).join("");
+    return room.msgs.map((x) => MsgUI.bubble(x, { mine: x.uid === uid(), name: x.uid !== uid() })).join("");
   }
   const chatHtml = () => `<div class="th-chat"><div class="th-msgs" id="gr-msgs">${msgsHtml()}</div>
-    <div class="th-compose"><textarea class="input" rows="1" maxlength="1000" data-draft="msg" placeholder="${t("write")}"></textarea><button class="th-send" data-gr="send" aria-label="send">➤</button></div></div>${lock("🔒", t("lockChat"))}`;
+    ${MsgUI.replyBar("group")}<div class="th-compose"><textarea class="input" rows="1" maxlength="1000" data-draft="msg" placeholder="${t("write")}"></textarea><button class="th-send" data-gr="send" aria-label="send">➤</button></div></div>${lock("🔒", t("lockChat"))}`;
 
   /* ---- люди (руководитель группы, руководитель домашних церквей, пастор) ---- */
   // руководитель добавляет человека сам, без заявки (как в команде отдела)
@@ -557,15 +552,15 @@ const Groups = (function () {
         if (!text) return;
         const box = document.querySelector('[data-draft="msg"]');
         if (box) box.value = "";
+        const reply = MsgUI.takeReply("group");
         const batch = db().batch();
         const mref = ref.collection("messages").doc();
-        batch.set(mref, { uid: uid(), name: myName(), text, ts: Date.now() });
+        batch.set(mref, Object.assign({ uid: uid(), name: myName(), text, ts: Date.now() }, reply ? { reply } : {}));
         batch.set(ref.collection("private").doc("last"), { from: uid(), ts: Date.now() });
-        try { await batch.commit(); } catch (e) { drafts.msg = text; refresh(); throw e; }
+        try { await batch.commit(); } catch (e) { drafts.msg = text; refresh(); MsgUI.setReply("group", reply); throw e; }
         Push.chat("group", ref.id, mref.id);
         return;
       }
-      case "msg-del": if (confirm(t("sure"))) await ref.collection("messages").doc(id).delete(); return;
     }
   }
   document.addEventListener("click", (e) => {
@@ -618,6 +613,18 @@ const Groups = (function () {
       })));
     }, []);
   }
+
+  MsgUI.register("group", {
+    ref: () => (room && opened && room.inside ? gref(opened) : null),
+    get: (id) => room && room.msgs.find((m) => m.id === id),
+    author: () => "—",
+    canDelete: (m) => m.uid === uid(),
+    remove: async (id) => {
+      if (!confirm(t("sure"))) return;
+      try { await gref(opened).collection("messages").doc(id).delete(); }
+      catch (err) { console.warn(err); toast(t("err")); }
+    },
+  });
 
   const openChat = (g) => open(g, "chat");
   return { events, catalog, home, screen, isOpen, reset, watch, leave, openChat, current: () => opened };

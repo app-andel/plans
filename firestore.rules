@@ -13,6 +13,16 @@ service cloud.firestore {
     function isOwner(cid) { return isMember(cid) && myRole(cid) == 'owner'; }
     // Пастор и пресвитеры имеют права администратора (назначаются только основателем)
     function isAdminLevel(cid) { return isMember(cid) && myRole(cid) in ['owner', 'admin', 'pastor', 'presbyter']; }
+    // цитата в ответе на сообщение
+    function replyOk(d) {
+      return !('reply' in d) || (d.reply is map && d.reply.keys().hasOnly(['id', 'name', 'text'])
+        && d.reply.id is string && d.reply.id.size() <= 60
+        && d.reply.name is string && d.reply.name.size() <= 130
+        && d.reply.text is string && d.reply.text.size() <= 130);
+    }
+    // отметка «прочитано»
+    function readOk(d) { return d.keys().hasOnly(['at']) && d.at is map && d.at.size() <= 100; }
+
     function isManager(cid) { return isMember(cid) && myRole(cid) in ['owner', 'admin', 'secretary', 'pastor', 'presbyter']; }
 
     // Руководитель можно назначить ТОЛЬКО если заявку подтвердили и секретарь, и администратор
@@ -270,7 +280,8 @@ service cloud.firestore {
       match /deptChats/{deptId}/messages/{id} {
         allow read: if isMember(cid) && inDeptTeam(deptId);
         allow create: if isMember(cid) && inDeptTeam(deptId)
-          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'ts', 'thread'])
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'ts', 'thread', 'reply'])
+          && replyOk(request.resource.data)
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.name is string && request.resource.data.name.size() < 130
           && request.resource.data.text is string
@@ -278,6 +289,10 @@ service cloud.firestore {
           && request.resource.data.ts is number
           && (!('thread' in request.resource.data) || (request.resource.data.thread is string && request.resource.data.thread.size() <= 40));
         allow delete: if isMember(cid) && inDeptTeam(deptId) && resource.data.uid == request.auth.uid;
+      }
+      match /deptChats/{deptId}/reads/{uid} {
+        allow read: if isMember(cid) && inDeptTeam(deptId);
+        allow create, update: if isMember(cid) && inDeptTeam(deptId) && uid == request.auth.uid && readOk(request.resource.data);
       }
       // Ветки чата отдела: список видит команда, создаёт и убирает руководитель
       match /deptChats/{deptId}/threads/{id} {
@@ -306,12 +321,17 @@ service cloud.firestore {
         allow update: if isMember(cid) && (resource.data.by == request.auth.uid || isOwner(cid))
           && ok() && request.resource.data.by == resource.data.by;
         allow delete: if isMember(cid) && (resource.data.by == request.auth.uid || isOwner(cid));
+        match /reads/{uid} {
+          allow read: if inChat();
+          allow create, update: if inChat() && uid == request.auth.uid && readOk(request.resource.data);
+        }
         match /messages/{msg} {
           function inChat() {
             return isMember(cid) && request.auth.uid in get(/databases/$(database)/documents/communities/$(cid)/eventChats/$(id)).data.members;
           }
           allow read: if inChat();
-          allow create: if inChat() && request.resource.data.keys().hasOnly(['uid', 'name', 'ts', 'text'])
+          allow create: if inChat() && request.resource.data.keys().hasOnly(['uid', 'name', 'ts', 'text', 'reply'])
+            && replyOk(request.resource.data)
             && request.resource.data.uid == request.auth.uid && request.resource.data.ts is number
             && request.resource.data.name is string && request.resource.data.name.size() <= 80
             && request.resource.data.text is string
@@ -341,10 +361,15 @@ service cloud.firestore {
           && request.resource.data.p == pair.split('_')
           && request.resource.data.from == request.auth.uid
           && request.resource.data.ts is number && request.resource.data.dept is string;
+        match /reads/{uid} {
+          allow read: if inPair(pair);
+          allow create, update: if inPair(pair) && uid == request.auth.uid && readOk(request.resource.data);
+        }
         match /messages/{id} {
           allow read: if inPair(pair);
           allow create: if inPair(pair) && allowedPair(pair)
-            && request.resource.data.keys().hasOnly(['uid', 'ts', 'text'])
+            && request.resource.data.keys().hasOnly(['uid', 'ts', 'text', 'reply'])
+            && replyOk(request.resource.data)
             && request.resource.data.uid == request.auth.uid
             && request.resource.data.ts is number
             && request.resource.data.text is string
@@ -462,11 +487,16 @@ service cloud.firestore {
           // новичок видит только то, что написано после вступления
           allow read: if leadsGroup() || (inGroup() && resource.data.ts >= get(person()).data.joinedAt);
           allow create: if inGroup()
-            && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'ts'])
+            && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'ts', 'reply'])
+            && replyOk(request.resource.data)
             && request.resource.data.uid == request.auth.uid
             && str(request.resource.data.name, 120) && str(request.resource.data.text, 1000)
             && request.resource.data.text.size() > 0 && now(request.resource.data.ts);
           allow delete: if inGroup() && resource.data.uid == request.auth.uid;
+        }
+        match /reads/{uid} {
+          allow read: if inGroup();
+          allow create, update: if inGroup() && uid == request.auth.uid && readOk(request.resource.data);
         }
         match /meetings/{mid} {
           allow read: if inGroup();

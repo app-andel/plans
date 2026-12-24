@@ -89,15 +89,9 @@ const PrivateChat = (function () {
     const name = nameOf(list.find((m) => m.id === peer));
     const head = `${picker}<div class="pv-head">${t("only")} ${esc(name)}</div>`;
     if (!conv.loaded) return `${head}<p class="empty-note">${t("wait")}</p>`;
-    const msgs = conv.msgs.length ? conv.msgs.map((m) => {
-      const mine = m.uid === myUid();
-      return `<div class="th-msg ${mine ? "mine" : ""}">
-        <div class="th-msg-text">${m.text === null ? `<i>${t("bad")}</i>` : esc(m.text)}</div>
-        <div class="th-msg-meta">${TeamHub.when(m.ts)}${mine ? ` <button data-pv="del" data-id="${esc(m.id)}" aria-label="×">✕</button>` : ""}</div>
-      </div>`;
-    }).join("") : `<p class="empty-note">${t("empty")}</p>`;
+    const msgs = conv.msgs.length ? conv.msgs.map((m) => MsgUI.bubble(m, { mine: m.uid === myUid(), html: m.text === null ? `<i>${t("bad")}</i>` : "" })).join("") : `<p class="empty-note">${t("empty")}</p>`;
     const compose = `<div class="th-compose"><textarea id="pv-input" class="input" rows="1" maxlength="1000" placeholder="${t("write")}"></textarea><button class="th-send" data-pv="send" aria-label="send">➤</button></div>`;
-    return `${head}<div class="th-msgs" id="pv-msgs">${msgs}</div>${compose}`;
+    return `${head}<div class="th-msgs" id="pv-msgs">${msgs}</div>${MsgUI.replyBar("private")}${compose}`;
   }
 
   // прежние зашифрованные сообщения открываем без пароля, только если ключ уже есть на этом устройстве
@@ -131,10 +125,12 @@ const PrivateChat = (function () {
   async function send() {
     const text = draft.trim(), c = conv, uid = myUid();
     if (!text || !c.id) return;
+    const reply = MsgUI.takeReply("private");
     draft = ""; paint();
     try {
       const ts = Date.now();
       const msg = { uid, ts, text: text.slice(0, 1000) };
+      if (reply) msg.reply = reply;
       const chat = base().collection("privateChats").doc(c.id);
       const batch = db().batch();
       const mref = chat.collection("messages").doc();
@@ -142,7 +138,7 @@ const PrivateChat = (function () {
       batch.set(chat, { p: c.id.split("_"), from: uid, ts, dept }); // для уведомлений, без текста
       await batch.commit();
       Push.chat("private", c.id, mref.id);
-    } catch (e) { console.warn(e); draft = text; paint(); toast(t("err")); }
+    } catch (e) { console.warn(e); draft = text; paint(); MsgUI.setReply("private", reply); toast(t("err")); }
   }
 
   document.addEventListener("input", (e) => { if (e.target.id === "pv-input") draft = e.target.value; });
@@ -156,13 +152,19 @@ const PrivateChat = (function () {
     switch (b.dataset.pv) {
       case "peer": peer = b.dataset.uid; draft = ""; paint(); break;
       case "send": send(); break;
-      case "del":
-        if (confirm(t("delAsk"))) {
-          try { await base().collection("privateChats").doc(conv.id).collection("messages").doc(b.dataset.id).delete(); }
-          catch (err) { console.warn(err); toast(t("err")); }
-        }
-        break;
     }
+  });
+
+  MsgUI.register("private", {
+    ref: () => (conv.id ? base().collection("privateChats").doc(conv.id) : null),
+    get: (id) => conv.msgs.find((m) => m.id === id),
+    author: (m) => (m.uid === myUid() ? nameOf(Cloud.S.member) : nameOf(person(m.uid))),
+    canDelete: (m) => m.uid === myUid(),
+    remove: async (id) => {
+      if (!confirm(t("delAsk"))) return;
+      try { await base().collection("privateChats").doc(conv.id).collection("messages").doc(id).delete(); }
+      catch (err) { console.warn(err); toast(t("err")); }
+    },
   });
 
   const pick = (uid) => { peer = uid; draft = ""; };

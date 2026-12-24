@@ -52,7 +52,7 @@ const Chats = (function () {
     unsubs.push(base.collection("privateChats").where("p", "array-contains", uid())
       .onSnapshot((s) => { personal = docs(s); changed(); }, warn));
     groupsList.forEach((g) => {
-      const ref = base.collection("homeGroups").doc(g.id);
+      const ref = base.collection("groups").doc(g.id);
       const list = groupUnsubs[g.id] = [];
       const leads = (Cloud.S.member.groupLeads || []).includes(g.id);
       const messages = (since) => ref.collection("messages").where("ts", ">=", since).orderBy("ts").limitToLast(30)
@@ -215,7 +215,7 @@ const Chats = (function () {
     el.textContent = n > 99 ? "99+" : n;
     el.hidden = !n;
   }
-  // кнопка внизу: «Команда» у руководителей, «Чаты» у остальных участников
+  // кнопка внизу у всех называется «Чаты»
   let isTeam = false;
   function nav(showTeam) {
     if (showTeam !== undefined) isTeam = showTeam;
@@ -224,7 +224,7 @@ const Chats = (function () {
     const show = isTeam || has();
     btn.hidden = !show;
     document.querySelector('.nav-btn[data-tab="profile"]').hidden = show;
-    document.getElementById("nav-team-label").textContent = isTeam ? tx("team") : tx("chats");
+    document.getElementById("nav-team-label").textContent = tx("chats");
     badge();
   }
 
@@ -267,6 +267,10 @@ const Chats = (function () {
   function watchScreen() {
     const main = document.getElementById("main-content");
     if (!main || !active()) return;
+    // чат открыт из списка, но лежит на экране отдела — подсвечиваем «Чаты»
+    if (back && AppState.tab === "departments") {
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === "team"));
+    }
     if (main.querySelector("#th-msgs") && TeamHub.current()) mark("d:" + TeamHub.current());
     if (main.querySelector("#ec-msgs")) mark("e:" + main.querySelector("#ec-root").dataset.id);
     if (main.querySelector("#pv-msgs") && PrivateChat.current()) mark("p:" + PrivateChat.current());

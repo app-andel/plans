@@ -127,15 +127,7 @@ const TeamHub = (function () {
   function msgsHtml() {
     const msgs = current();
     if (!msgs.length) return `<p class="empty-note">${t("noMsgs")}</p>`;
-    return msgs.map((m) => {
-      const mine = m.uid === myUid();
-      return `
-        <div class="th-msg ${mine ? "mine" : ""}">
-          ${mine ? "" : `<div class="th-msg-name">${esc(m.name)}</div>`}
-          <div class="th-msg-text">${esc(m.text)}</div>
-          <div class="th-msg-meta">${when(m.ts)}${mine ? ` <button data-th="del-msg" data-id="${esc(m.id)}" aria-label="×">✕</button>` : ""}</div>
-        </div>`;
-    }).join("");
+    return msgs.map((m) => { const mine = m.uid === myUid(); return MsgUI.bubble(m, { mine, name: !mine }); }).join("");
   }
 
   function paint() {
@@ -176,6 +168,7 @@ const TeamHub = (function () {
     return `${bar}
       <div class="th-chat">
         <div class="th-msgs" id="th-msgs">${msgsHtml()}</div>
+        ${MsgUI.replyBar("dept")}
         <div class="th-compose">
           <textarea id="th-input" class="input" rows="1" maxlength="1000" placeholder="${t("write")}"></textarea>
           <button class="th-send" data-th="send" aria-label="send">➤</button>
@@ -194,9 +187,11 @@ const TeamHub = (function () {
       text: text.slice(0, 1000), ts: Date.now(),
     };
     if (st.thread) msg.thread = st.thread;
+    const reply = MsgUI.takeReply("dept");
+    if (reply) msg.reply = reply;
     const dept = st.dept;
     try { Push.chat("dept", dept, (await chatRef(dept).collection("messages").add(msg)).id); }
-    catch (e) { console.warn(e); inp.value = text; toast(t("err")); }
+    catch (e) { console.warn(e); inp.value = text; MsgUI.setReply("dept", reply); toast(t("err")); }
   }
 
   async function addThread() {
@@ -287,12 +282,6 @@ const TeamHub = (function () {
       case "add-pick": await setTeam(b.dataset.uid, true); closeModal(); break;
       case "close": closeModal(); break;
       case "remove": if (confirm(t("removeAsk"))) await setTeam(b.dataset.uid, false); break;
-      case "del-msg":
-        if (confirm(t("delAsk"))) {
-          try { await chatRef(st.dept).collection("messages").doc(b.dataset.id).delete(); }
-          catch (err) { console.warn(err); toast(t("err")); }
-        }
-        break;
     }
   });
 
@@ -321,6 +310,19 @@ const TeamHub = (function () {
     }
     chipsLeft = strip.scrollLeft;
   }).observe(main, { childList: true });
+
+  MsgUI.register("dept", {
+    ref: () => (chat.dept ? chatRef(chat.dept) : null),
+    thread: () => st.thread,
+    get: (id) => chat.msgs.find((m) => m.id === id),
+    author: () => "—",
+    canDelete: (m) => m.uid === myUid(),
+    remove: async (id) => {
+      if (!confirm(t("delAsk"))) return;
+      try { await chatRef(chat.dept).collection("messages").doc(id).delete(); }
+      catch (err) { console.warn(err); toast(t("err")); }
+    },
+  });
 
   // тот же чат на экране отдела (доступен всей команде, не только руководителям)
   function deptChat(id) {
