@@ -16,8 +16,8 @@ const Duty = (function () {
       stale: "Ваш график изменился после добавления напоминаний.", removed: "Удалите вручную из календаря телефона", update: "Обновить напоминания",
       google: "В Google Календарь", settings: "Настройки графика", editors: "Кто может менять график", editorsHint: "Администраторы и секретарь могут всегда.",
       time: "Начало собрания", rows: "Названия строк", newRow: "Новая строка (например, детский класс)", save: "Сохранить",
-      pasteHint: "Выделите строки в Google Таблице, скопируйте и вставьте сюда. Порядок столбцов: дата, ведущий 1, представление, № урока, классы, ведущий 2, проповедующий. Год берётся из открытого квартала.",
-      load: "Загрузить", loaded: "Загружено суббот: {n}", noRows: "Не нашёл строк с датами вида 3.10", fail: "Не сохранилось. Проверьте права и интернет.",
+      pasteHint: "Выделите строки в Google Таблице, скопируйте и вставьте сюда. Порядок столбцов: дата, ведущий 1, представление, № урока, классы, ведущий 2, проповедующий. Год берётся из открытого квартала. Можно вставить и список: сначала дата, дальше строки «Роль: Имя».",
+      load: "Загрузить", loaded: "Загружено суббот: {n}", noRows: "Не нашёл дату. Добавьте её первой строкой, например 2.01.2027", fail: "Не сохранилось. Проверьте права и интернет.",
       yours: "Ваше служение", tableHint: "Листайте вбок. Нажмите на дату, чтобы открыть субботу.", tapName: "Нажмите на имя, чтобы подсветить все его даты." },
     ua: { nav: "Графік", title: "Суботня школа та проповідь", week: "Суботи", table: "Таблиця", mine: "Моє", q: "квартал",
       plan: "План", lesson: "Урок", topic: "Назва уроку", part1: "Перша частина", part2: "Друга частина", school: "Суботня школа", sermon: "Проповідь", leader: "Ведучий", also: "Також", note: "Примітка", empty: "На цей квартал графіка ще немає.", create: "Створити всі суботи кварталу", paste: "Вставити з таблиці",
@@ -28,8 +28,8 @@ const Duty = (function () {
       stale: "Ваш графік змінився після додавання нагадувань.", removed: "Видаліть вручну з календаря телефона", update: "Оновити нагадування",
       google: "У Google Календар", settings: "Налаштування графіка", editors: "Хто може змінювати графік", editorsHint: "Адміністратори та секретар можуть завжди.",
       time: "Початок зібрання", rows: "Назви рядків", newRow: "Новий рядок (наприклад, дитячий клас)", save: "Зберегти",
-      pasteHint: "Виділіть рядки в Google Таблиці, скопіюйте і вставте сюди. Порядок стовпців: дата, ведучий 1, представлення, № уроку, класи, ведучий 2, проповідуючий. Рік береться з відкритого кварталу.",
-      load: "Завантажити", loaded: "Завантажено субот: {n}", noRows: "Не знайшов рядків з датами виду 3.10", fail: "Не збереглося. Перевірте права та інтернет.",
+      pasteHint: "Виділіть рядки в Google Таблиці, скопіюйте і вставте сюди. Порядок стовпців: дата, ведучий 1, представлення, № уроку, класи, ведучий 2, проповідуючий. Рік береться з відкритого кварталу. Можна вставити й список: спочатку дата, далі рядки «Роль: Ім'я».",
+      load: "Завантажити", loaded: "Завантажено субот: {n}", noRows: "Не знайшов дату. Додайте її першим рядком, наприклад 2.01.2027", fail: "Не збереглося. Перевірте права та інтернет.",
       yours: "Ваше служіння", tableHint: "Гортайте вбік. Натисніть на дату, щоб відкрити суботу.", tapName: "Натисніть на імʼя, щоб підсвітити всі його дати." },
   };
   const tx = (k) => L[lang()][k];
@@ -571,14 +571,59 @@ const Duty = (function () {
     return out;
   }
 
+  // список из сообщения: строка с датой, дальше «Роль: Имя»
+  const MONTHS = ["янв|січ", "фев|лют", "мар|берез", "апр|квіт", "ма[йя]|трав", "июн|черв", "июл|лип", "авг|серп", "сен|верес", "окт|жовт", "ноя|листоп", "дек|груд"];
+  const ROLE_RE = [["intro", /представл/i], ["c1", /роял/i], ["c2", /центр/i], ["c3", /кухн/i], ["youth", /мол/i], ["lead2", /вед.*(2|друг|втор)/i], ["lead1", /вед/i], ["preacher", /пропов/i]];
+  function lineDate(line, year) {
+    let m = /(?:^|\D)(\d{1,2})\.(\d{1,2})(?:\.(\d{4}|\d{2}))?(?!\d)/.exec(line), d, mo, y;
+    if (m) { d = +m[1]; mo = +m[2]; y = m[3] ? (m[3].length === 2 ? 2000 + +m[3] : +m[3]) : year; }
+    else {
+      m = /(?:^|\D)(\d{1,2})\s+([а-яіїє]{3,})\s*(\d{4})?/i.exec(line);
+      if (!m) return "";
+      mo = MONTHS.findIndex((re) => new RegExp("^(" + re + ")", "i").test(m[2])) + 1; d = +m[1]; y = m[3] ? +m[3] : year;
+    }
+    if (mo < 1 || mo > 12) return "";
+    const date = `${y}-${pad(mo)}-${pad(d)}`;
+    return key(toDate(date)) === date ? date : "";
+  }
+  function parseList(text, q) {
+    const out = {}, known = new Map(people("").map((p) => [norm(p.n), p]));
+    let day = null;
+    String(text).split(/\r?\n/).forEach((line) => {
+      const at = line.indexOf(":"), label = at > 0 ? line.slice(0, at).trim() : "", value = clean(line.slice(at + 1).replace(/\s+/g, " "));
+      const helper = /помі|помощ/i.test(label);
+      const own = label && roles().find((r) => [r.ru, r.ua].some((n) => n && norm(n) === norm(label)));
+      const hit = label && !helper && !own && ROLE_RE.find(([id, re]) => re.test(label) && roles().some((r) => r.id === id));
+      const id = own ? own.id : hit ? hit[0] : "";
+      if (!id && !helper) {
+        const date = lineDate(line, q.y);
+        if (date) day = out[date] = out[date] || { lesson: "", note: "", slots: {} };
+        const lesson = /урок\D{0,4}(\d{1,2})/i.exec(line);
+        if (day && lesson) day.lesson = lesson[1];
+        return;
+      }
+      if (!day || !value || value === "-" || value === "—") return;
+      if (helper && !id) { day.note = clean(`${label}: ${value}`); return; }
+      const p = known.get(norm(value));
+      day.slots[id] = { n: value.slice(0, 80), u: (p && p.u) || "" };
+    });
+    Object.keys(out).forEach((k) => { if (!Object.keys(out[k].slots).length) delete out[k]; });
+    return out;
+  }
+
   function load() {
-    const found = parse(document.getElementById("du-text").value, quarter());
+    const text = document.getElementById("du-text").value;
+    let found = parse(text, quarter());
+    const asList = !Object.keys(found).length;
+    if (asList) found = parseList(text, quarter());
     const dates = Object.keys(found).sort();
     if (!dates.length) { toast(tx("noRows")); return; }
     dates.forEach((date) => {
       const slots = {};
-      roles().forEach((r) => { slots[r.id] = found[date].slots[r.id] || null; });
-      save(date, { lesson: found[date].lesson, note: found[date].note, slots });
+      // из списка меняем только названные роли, остальное в этой субботе не трогаем
+      const old = asList ? days()[date] || {} : {};
+      roles().forEach((r) => { slots[r.id] = found[date].slots[r.id] || (old.slots || {})[r.id] || null; });
+      save(date, { lesson: found[date].lesson || old.lesson || "", note: found[date].note || old.note || "", slots });
     });
     const first = toDate(dates[0]);
     S.q = { y: first.getFullYear(), n: Math.floor(first.getMonth() / 3) };
