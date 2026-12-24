@@ -2013,3 +2013,5 @@ button.cl-man:focus-visible { outline: 2px solid var(--primary-deep); outline-of
 .modal-sheet { max-width: 420px; max-height: 100%; border-bottom: 1px solid var(--glass-border); border-radius: var(--r-lg); padding-bottom: 24px; }
 .modal-overlay:has(.mt-full) { padding: 0; }
 .modal-sheet.mt-full { max-width: none; max-height: none; border: 0; border-radius: 0; padding-bottom: calc(10px + var(--safe-bottom, 0px)); }
+
+.rs-sync-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; }

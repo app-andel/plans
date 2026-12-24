@@ -275,19 +275,20 @@ const Duty = (function () {
     const roster = typeof Roster !== "undefined";
     const other = roster ? Roster.otherDuties() : "", auto2 = roster && Roster.autoCalendar();
     return `${who}
+      ${auto2 ? Roster.calendarAction() : ""}
       ${st && !auto2 ? `<div class="card du-stale">${tx("stale")}${st.removed.length ? ` ${tx("removed")}: ${st.removed.map(short).join(", ")}.` : ""}</div>` : ""}
       ${list.length ? `<div class="stack">${list.map((k) => `
         <div class="card du-mine">
           <p class="du-mine-date">${esc(fmt(k))}${(days()[k] || {}).lesson ? ` <small>${tx("lesson")} ${esc((days()[k] || {}).lesson)}</small>` : ""}</p>
           ${(days()[k] || {}).topic ? `<p class="du-topic">«${esc((days()[k] || {}).topic)}»</p>` : ""}
           ${myRoles(k).map((r) => `<p class="du-tag du-${r.g}">${esc(rName(r))}</p>`).join("")}
-          <a class="map-link" href="${esc(googleUrl(k))}" target="_blank" rel="noopener">${tx("google")}</a>
+          ${auto2 && Cloud.S.member.calendarSync ? "" : `<a class="map-link" href="${esc(googleUrl(k))}" target="_blank" rel="noopener">${tx("google")}</a>`}
         </div>`).join("")}</div>
         ${auto2 ? "" : `<button class="btn btn-primary btn-full du-remind" data-action="du-ics">⏰ ${tx(st ? "update" : "remind")}</button>
         <p class="hint-text">${tx("remindHint")}</p>`}`
       : other ? "" : `<div class="card"><p class="empty-note">${tx("noMine")}</p></div>`}
       ${other}
-      ${list.length || other ? (auto2 ? Roster.calendarAction() : "") : ""}`;
+      `;
   }
 
   function page() {
