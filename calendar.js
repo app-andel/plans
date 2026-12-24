@@ -93,6 +93,28 @@ const Cal = (function () {
     return Object.keys(map).sort().map((d) => [d, map[d].sort((a, b) => (a.time || "").localeCompare(b.time || ""))]);
   }
 
+  /* ---- меню «⋮» на карточке ---- */
+  // мероприятия отделов меняют по правам отдела, общие — только основатель
+  const canMenu = (e) => !e.groupMeet && (Dept.eventButtons(e) !== "" || (!e.deptEvent && cloudOn() && Admin.canEdit()));
+  const menuButton = (e) => (canMenu(e)
+    ? `<button class="ev-menu-btn" data-action="cal-menu" data-id="${escapeHtml(e.id)}" aria-label="${lang() === "ua" ? "Меню заходу" : "Меню мероприятия"}">⋮</button>`
+    : "");
+
+  function openMenu(id) {
+    const e = Dept.events().find((x) => x.id === id);
+    if (!e || !canMenu(e)) return;
+    const ua = lang() === "ua";
+    const data = `data-id="${escapeHtml(e.id)}"`;
+    const edit = e.deptEvent || !cloudOn() ? `data-action="dp-event" ${data}` : `data-action="adm-edit" data-type="events" data-inline="1" ${data}`;
+    const del = e.deptEvent || !cloudOn() ? `data-action="dp-event-del" ${data}` : `data-action="adm-del" data-type="events" data-inline="1" ${data}`;
+    openModal(`
+      <h2 class="modal-title">${escapeHtml(loc(e, "title"))}</h2>
+      <div class="form-stack">
+        <button class="btn btn-primary btn-full" ${edit}>✏️ ${ua ? "Змінити" : "Изменить"}</button>
+        <button class="btn btn-ghost btn-full" ${del}>🗑 ${ua ? "Видалити" : "Удалить"}${Repeat.isRepeating(e) ? (ua ? " всю серію" : " всю серию") : ""}</button>
+      </div>`);
+  }
+
   function card(e, date) {
     const id = e.id + "|" + date;
     const open = S.open === id;
@@ -100,7 +122,8 @@ const Cal = (function () {
     const dep = shown(deptById(e.department));
     const hasDesc = e.description || e.description_ru || e.description_ua;
     return `
-      <div class="sch-card ${open ? "open" : ""}" style="--cc:${colorOf(e)}">
+      <div class="sch-card ${open ? "open" : ""} ${canMenu(e) ? "has-menu" : ""}" style="--cc:${colorOf(e)}">
+        ${menuButton(e)}
         <button class="sch-head" data-action="cal-card" data-id="${escapeHtml(id)}">
           <span class="sch-time">${escapeHtml(e.time || "")}</span>
           <span class="sch-title">${escapeHtml(loc(e, "title"))}</span>
@@ -110,7 +133,6 @@ const Cal = (function () {
           ${hasDesc ? `<p class="event-desc">${escapeHtml(loc(e, "description"))}</p>` : ""}
           ${Dept.meetLine(e)}
           ${e.groupMeet ? "" : EventPlan.block(EventPlan.fromEvent(e, date))}
-          ${Dept.eventButtons(e)}
         </div>` : ""}
       </div>`;
   }
@@ -142,7 +164,8 @@ const Cal = (function () {
     const dep = shown(deptById(e.department));
     const badge = e.visibility === "team" || e.groupMeet ? " · 🔒 " + (lang() === "ua" ? "Тільки свої" : "Только свои") : e.visibility === "members" ? " · 👥 " + t("calendarMembers") : e.visibility === "leaders" ? " · 🔑 " + t("calendarLeaders") : "";
     return `
-      <div class="card cal-row" data-ep-wrap style="--cc:${colorOf(e)}">
+      <div class="card cal-row ${canMenu(e) ? "has-menu" : ""}" data-ep-wrap style="--cc:${colorOf(e)}">
+        ${menuButton(e)}
         <span class="event-time">${escapeHtml(e.time || "")}${badge}</span>
         <h3 class="event-title">${escapeHtml(loc(e, "title"))}</h3>
         <p class="event-meta">${loc(e, "location") ? "📍 " + escapeHtml(loc(e, "location")) : ""}${dep ? " · " + dep.icon + " " + escapeHtml(dep.name.split(" (")[0]) : ""}</p>
@@ -150,7 +173,6 @@ const Cal = (function () {
         ${Repeat.isRepeating(e) ? `<p class="event-meta">${tx("repeat")}</p>` : ""}
         ${e.description || e.description_ru || e.description_ua ? `<p class="event-desc">${escapeHtml(loc(e, "description"))}</p>` : ""}
         ${e.groupMeet ? "" : EventPlan.block(EventPlan.fromEvent(e, date))}
-        ${Dept.eventButtons(e)}
       </div>`;
   }
 
@@ -218,6 +240,7 @@ const Cal = (function () {
     else if (a === "cal-next") shift(1);
     else if (a === "cal-today") { const n = new Date(); S.year = n.getFullYear(); S.month = n.getMonth(); S.day = todayKey(); }
     else if (a === "cal-day") S.day = S.day === el.dataset.date ? null : el.dataset.date;
+    else if (a === "cal-menu") { openMenu(el.dataset.id); return; }
     else if (a === "cal-card") S.open = S.open === el.dataset.id ? "" : el.dataset.id;
     else if (a === "cal-more") S.horizon += 60;
     else return;

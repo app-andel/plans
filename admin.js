@@ -164,7 +164,7 @@ const Admin = (function () {
     let input;
     if (f === "visibility" || f === "department") {
       const opts = f === "visibility"
-        ? [["public", tx("public")], ["members", tx("members")]]
+        ? [["public", tx("public")], ["members", tx("members")]].concat(value === "leaders" ? [["leaders", t("calendarLeaders")]] : [])
         : [["", "—"]].concat(list("departments").map((d) => [d.id, Cloud.dept(d).name]));
 
       input = `<select class="input" id="${id}">${opts.map(([v, n]) => `<option value="${esc(v)}" ${v === value ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>`;
@@ -223,7 +223,7 @@ const Admin = (function () {
     else if (action === "adm-open") show("departments");
     else if (action === "adm-open-design") show("design");
     else if (action === "adm-tab") show(type);
-    else if (action === "adm-edit") form(type, id);
+    else if (action === "adm-edit") form(type, id, inline);
     else if (action === "adm-del") {
       if (confirm(tx("sure"))) run(type, () => write(type, (items) => items.filter((x) => x.id !== id)), inline);
     } else if (action === "adm-save") {

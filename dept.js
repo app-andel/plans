@@ -524,7 +524,7 @@ const Dept = (function () {
       else if (action === "dp-photo-cancel") cropClose();
       else if (action === "dp-photo-done") cropDone();
       else if (action === "dp-status") { await setStatus(dept, id, status); render(); }
-      else if (action === "dp-event-del" && confirm(tx("sure"))) { await removeEvent(id); render(); }
+      else if (action === "dp-event-del" && confirm(tx("sure"))) { await removeEvent(id); closeModal(); render(); }
       else if (action === "dp-task-del" && confirm(tx("sure"))) { await removeTask(dept, id); render(); }
     } catch (e) {
       console.warn(e);
