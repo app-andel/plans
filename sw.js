@@ -4,7 +4,7 @@
    без интернета и могло быть установлено на домашний экран.
    ========================================================================= */
 
-const CACHE_NAME = "church-app-cache-v208";
+const CACHE_NAME = "church-app-cache-v209";
 
 const APP_SHELL = [
   "./",
@@ -102,8 +102,14 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("push", (event) => {
   let d = {};
   try { d = event.data.json().data || {}; } catch (e) { /* пустое сообщение */ }
-  event.waitUntil(self.registration.showNotification(d.title || "Церковь", {
-    body: d.body || "", icon: "./icon-192.png", tag: d.tag || undefined, renotify: !!d.tag, vibrate: [200, 100, 200],
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+    // приложение открыто на экране — всплывающее не показываем (всё видно в чате и в колокольчике).
+    // На устройствах Apple показываем всегда: за «тихие» push Safari отключает подписку
+    const apple = /iPhone|iPad|iPod|Macintosh/.test(self.navigator.userAgent);
+    if (!apple && list.some((c) => c.visibilityState === "visible")) return;
+    return self.registration.showNotification(d.title || "Церковь", {
+      body: d.body || "", icon: "./icon-192.png", tag: d.tag || undefined, renotify: !!d.tag, vibrate: [200, 100, 200],
+    });
   }));
 });
 self.addEventListener("notificationclick", (event) => {

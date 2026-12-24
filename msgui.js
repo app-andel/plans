@@ -73,6 +73,8 @@ const MsgUI = (function () {
     if (!state) return;
     const th = (a.thread && a.thread()) || "main", me = Cloud.S.user.uid;
     const others = Object.keys(state.list).filter((u) => u !== me).map((u) => state.list[u][th] || 0);
+    // в личном чате ответ собеседника тоже означает, что всё написанное до него прочитано
+    if (kind === "private") others.push(Math.max(0, ...Array.from(box.querySelectorAll(".th-msg:not(.mine)")).map((el) => Number(el.dataset.ts))));
     box.querySelectorAll(".th-msg.mine").forEach((el) => {
       const n = others.filter((ts) => ts >= Number(el.dataset.ts)).length;
       const tick = el.querySelector(".msg-ticks");
