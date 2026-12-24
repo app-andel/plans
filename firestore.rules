@@ -559,8 +559,8 @@ service cloud.firestore {
       }
 
       match /members/{uid} {
-        // имена и email других видят все, кроме простых членов общины
-        allow read: if isMember(cid) && myRole(cid) != 'member';
+        // список людей общины видят все её участники (телефоны в contacts закрыты отдельно)
+        allow read: if isMember(cid);
         // свою запись можно запросить всегда: так приложение узнаёт, открыт ли доступ
         allow get: if signedIn() && uid == request.auth.uid;
 

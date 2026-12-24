@@ -275,13 +275,12 @@ const Cloud = (function () {
       S.member = s.exists ? Object.assign({ id: s.id }, s.data()) : null;
       cu = null;
       if (myRole() !== prev) { Prayers.watch(cid, myRole()); Dept.watchEvents(cid, myRole()); EventPlan.watch(cid, myRole()); Access.watch(cid, myRole()); watchPeople(cid); }
-      else if (S.member && S.member.role === "member") S.members = [S.member];
       ping();
     }, warn));
   }
 
-  // Списки людей: простому члену общины они не нужны и по правилам недоступны —
-  // у него в списке только он сам. При смене роли подписка открывается или закрывается.
+  // Список людей видят все участники общины. Заявки на руководителя — всем, кроме простого члена.
+  // При смене роли подписки открываются заново.
   let peopleUnsubs = [];
   function stopPeople() { peopleUnsubs.forEach((off) => off()); peopleUnsubs = []; }
   function watchPeople(cid) {
@@ -289,13 +288,14 @@ const Cloud = (function () {
     S.leaderRequests = [];
     S.members = S.member ? [S.member] : [];
     cu = null;
-    if (!S.member || S.member.role === "member") return;
+    if (!S.member) return;
     const warn = (e) => console.warn(e);
     peopleUnsubs.push(db.collection(`communities/${cid}/members`).onSnapshot((s) => {
       S.members = s.docs.map((d) => Object.assign({ id: d.id }, d.data()));
       cu = null;
       ping();
     }, warn));
+    if (S.member.role === "member") return;
     peopleUnsubs.push(db.collection(`communities/${cid}/leaderRequests`).onSnapshot((s) => {
       S.leaderRequests = s.docs.map((d) => Object.assign({ id: d.id }, d.data()));
       ping();

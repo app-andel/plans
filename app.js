@@ -1629,7 +1629,7 @@ function render() {
   else if (AppState.tab === "departments") {
     if (AppState.activeDepartment) main.innerHTML = renderDepartmentDetail(AppState.activeDepartment);
     else main.innerHTML = renderDepartmentsList();
-  } else if (AppState.tab === "team") main.innerHTML = cloudOn() ? Chats.page(showTeam) : Team.tab();
+  } else if (AppState.tab === "team") main.innerHTML = cloudOn() ? Chats.page() : Team.tab();
   else if (AppState.tab === "profile") main.innerHTML = renderProfile();
 
   main.scrollTop = 0;

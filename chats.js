@@ -5,13 +5,13 @@
    ========================================================================= */
 const Chats = (function () {
   const L = {
-    ru: { chats: "Чаты", people: "Отделы", team: "Команда", empty: "Пока нет доступных чатов.", none: "Сообщений пока нет", priv: "Личное сообщение", fAll: "Все", fEvents: "Мероприятия", ministers: "Служители церкви", others: "Остальные участники", edit: "Изменить", done: "Готово", nobody: "пока никого", you: "это вы", r_leader: "Руководитель", r_owner: "Основатель", r_pastor: "Пастор", r_presbyter: "Пресвитер", r_admin: "Администратор", everyone: "Все люди", all: "Отделы", persons: "чел.", nodep: "Отделов пока нет." },
-    ua: { chats: "Чати", people: "Відділи", team: "Команда", empty: "Поки немає доступних чатів.", none: "Повідомлень поки немає", priv: "Особисте повідомлення", fAll: "Усі", fEvents: "Заходи", ministers: "Служителі церкви", others: "Інші учасники", edit: "Змінити", done: "Готово", nobody: "поки нікого", you: "це ви", r_leader: "Керівник", r_owner: "Засновник", r_pastor: "Пастор", r_presbyter: "Пресвітер", r_admin: "Адміністратор", everyone: "Усі люди", all: "Відділи", persons: "осіб", nodep: "Відділів поки немає." },
+    ru: { chats: "Чаты", people: "Участники", team: "Команда", empty: "Пока нет доступных чатов.", none: "Сообщений пока нет", priv: "Личное сообщение", fAll: "Все", fEvents: "Мероприятия", ministers: "Служители церкви", others: "Остальные участники", edit: "Изменить", done: "Готово", nobody: "пока никого", you: "это вы", r_leader: "Руководитель", r_owner: "Основатель", r_pastor: "Пастор", r_presbyter: "Пресвитер", r_admin: "Администратор", everyone: "Все люди", all: "Отделы", persons: "чел.", nodep: "Отделов пока нет.", find: "Найти по имени", total: "Всего в общине", write: "Написать", notFound: "Никого не найдено" },
+    ua: { chats: "Чати", people: "Учасники", team: "Команда", empty: "Поки немає доступних чатів.", none: "Повідомлень поки немає", priv: "Особисте повідомлення", fAll: "Усі", fEvents: "Заходи", ministers: "Служителі церкви", others: "Інші учасники", edit: "Змінити", done: "Готово", nobody: "поки нікого", you: "це ви", r_leader: "Керівник", r_owner: "Засновник", r_pastor: "Пастор", r_presbyter: "Пресвітер", r_admin: "Адміністратор", everyone: "Усі люди", all: "Відділи", persons: "осіб", nodep: "Відділів поки немає.", find: "Знайти за ім'ям", total: "Усього в громаді", write: "Написати", notFound: "Нікого не знайдено" },
   };
   const tx = (k) => L[lang()][k];
   const KEY = "church_app_chats_v1:";
   const esc = (s) => escapeHtml(String(s == null ? "" : s));
-  let evId = "", only = "all", dm = "", picked = "", view = "chats", back = false, subKey = "", unsubs = [], groupUnsubs = {}, dept = {}, group = {}, personal = [];
+  let evId = "", only = "all", dm = "", picked = "", view = "chats", back = false, query = "", subKey = "", unsubs = [], groupUnsubs = {}, dept = {}, group = {}, personal = [];
 
   const active = () => typeof Cloud !== "undefined" && cloudOn() && !!Cloud.S.member && !!Cloud.S.community;
   const uid = () => Cloud.S.user.uid;
@@ -125,49 +125,78 @@ const Chats = (function () {
       </button>`).join("")}</div>`;
   }
 
-  // «Отделы»: всё раскрыто сразу — отделы и люди с подписями; нажатие на имя открывает чат
+  // «Участники»: видят все; всё раскрыто сразу — служители, отделы, остальные; нажатие открывает чат
   const inDep = (m, id) => (m.teams || []).includes(id) || (m.role === "leader" && (m.departments || []).includes(id));
   const TOP = ["owner", "pastor", "presbyter", "admin"];
-  const roleName = (m, id) => (id && m.role === "leader" && (m.departments || []).includes(id) ? tx("r_leader") : TOP.includes(m.role) ? tx("r_" + m.role) : "");
+  const leadsIn = (m, id) => !!id && m.role === "leader" && (m.departments || []).includes(id);
+  const roleName = (m, id) => (leadsIn(m, id) ? tx("r_leader") : TOP.includes(m.role) ? tx("r_" + m.role) : "");
+  // email вместо имени простому участнику не показываем
+  const nameOf = (m) => m.name || (Cloud.S.member.role !== "member" && m.email) || "—";
+  const byName = (a, b) => String(a.name || "").localeCompare(String(b.name || ""), "uk");
+  const initials = (name) => String(name).trim().split(/\s+/).slice(0, 2).map((w) => Array.from(w)[0] || "").join("").toUpperCase();
+  // постоянный оттенок для каждого человека
+  const tone = (id) => Array.from(String(id)).reduce((n, c) => n + c.charCodeAt(0), 0) % 5;
+  const CHAT_ICON = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>`;
+
   function line(m, id) {
     const me = m.id === uid(), write = !me && PrivateChat.allowed(m.id);
-    const tag = write ? "button" : "div", role = roleName(m, id);
-    return `<${tag}${write ? ` type="button" data-cl="dm" data-uid="${esc(m.id)}"` : ""} class="cl-man">
-      <span class="cl-dot">${esc(String(m.name || "?").charAt(0))}</span>
-      <span class="cl-who">${esc(m.name || m.email)}${me ? ` <small>(${tx("you")})</small>` : ""}</span>
-      ${role ? `<span class="cl-role">${role}</span>` : ""}</${tag}>`;
+    const tag = write ? "button" : "div", role = roleName(m, id), name = nameOf(m);
+    return `<${tag}${write ? ` type="button" data-cl="dm" data-uid="${esc(m.id)}" title="${tx("write")}"` : ""} class="cl-man${role ? " lead" : ""}" data-name="${esc(name.toLowerCase())}">
+      <span class="cl-dot t${tone(m.id)}">${esc(initials(name))}</span>
+      <span class="cl-who"><span class="cl-full">${esc(name)}${me ? ` <small>(${tx("you")})</small>` : ""}</span>${role ? `<span class="cl-role">${role}</span>` : ""}</span>
+      ${write ? `<span class="cl-write">${CHAT_ICON}</span>` : ""}</${tag}>`;
   }
+
+  function filterPeople() {
+    const root = document.querySelector(".cl-people");
+    if (!root) return;
+    const q = query.trim().toLowerCase();
+    let any = false;
+    root.querySelectorAll(".cl-block").forEach((block) => {
+      let shown = 0;
+      block.querySelectorAll(".cl-man").forEach((el) => { el.hidden = !!q && !el.dataset.name.includes(q); if (!el.hidden) shown++; });
+      block.hidden = !!q && !shown;
+      if (shown) any = true;
+    });
+    root.querySelector(".cl-nothing").hidden = !q || any;
+  }
+
   function peopleHtml() {
-    const all = (Cloud.S.members || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    const all = (Cloud.S.members || []).slice().sort(byName);
     const can = Dept.manageable().map((d) => d.id);
-    const ids = Array.from(new Set(can.concat(myDepts().filter((id) => id !== "homegroups"))));
-    const block = (title, list, id, edit) => `<div class="cl-block">
-      <div class="cl-head"><b>${title}</b>${edit ? `<button type="button" class="cl-edit" data-cl="edit" data-id="${esc(id)}">${picked === id ? tx("done") : tx("edit")}</button>` : ""}</div>
-      <div class="cl-in">${edit && picked === id ? Team.view(id) : list.length ? list.map((m) => line(m, id)).join("") : `<p class="cl-none">${tx("nobody")}</p>`}</div></div>`;
+    const ids = (Data.get().departments || []).map((d) => d.id)
+      .filter((id) => id !== "homegroups" && (can.includes(id) || all.some((m) => inDep(m, id))));
+    const block = (title, list, id, edit, cls) => `<section class="cl-block${cls ? " " + cls : ""}">
+      <header class="cl-head"><h3>${title}</h3><span class="cl-count">${list.length}</span>${edit ? `<button type="button" class="cl-edit" data-cl="edit" data-id="${esc(id)}">${picked === id ? tx("done") : tx("edit")}</button>` : ""}</header>
+      <div class="cl-in">${edit && picked === id ? Team.view(id) : list.length ? list.map((m) => line(m, id)).join("") : `<p class="cl-none">${tx("nobody")}</p>`}</div></section>`;
     let out = "";
-    const top = all.filter((m) => TOP.includes(m.role));
-    if (top.length) out += block(tx("ministers"), top, "", false);
+    const top = all.filter((m) => TOP.includes(m.role)).sort((a, b) => TOP.indexOf(a.role) - TOP.indexOf(b.role));
+    if (top.length) out += block(tx("ministers"), top, "", false, "cl-top");
     ids.forEach((id) => {
-      const list = all.filter((m) => inDep(m, id)).sort((a, b) => !!roleName(b, id) - !!roleName(a, id));
+      const list = all.filter((m) => inDep(m, id)).sort((a, b) => leadsIn(b, id) - leadsIn(a, id));
       out += block(esc(deptOf(id).name), list, id, can.includes(id));
     });
     const rest = all.filter((m) => !TOP.includes(m.role) && !ids.some((id) => inDep(m, id)));
     if (rest.length) out += block(tx("others"), rest, "", false);
     const homes = (Data.get().homeGroups || []).length && (isAdminUser() || (Cloud.S.member.groupLeads || []).length);
-    return `<div class="card cl-all">${out || `<p class="empty-note">${tx("nodep")}</p>`}</div>`
+    setTimeout(filterPeople, 0);
+    return `<div class="cl-people">
+      <div class="cl-total"><span>${tx("total")}</span><b>${all.length}</b></div>
+      <input type="search" class="cl-find" value="${esc(query)}" placeholder="${tx("find")}" aria-label="${tx("find")}">
+      ${out}<p class="empty-note cl-nothing" hidden>${tx("notFound")}</p></div>`
       + (homes ? `<h3 class="section-subtitle">${TeamHub.homeName()}</h3>${Team.groupsView()}` : "");
   }
 
-  // содержимое вкладки; withPeople — у руководителей и администраторов есть ещё «Люди»
-  function page(withPeople) {
+  // содержимое вкладки: «Участники | Чаты» — у всех участников общины
+  function page() {
     back = false;
     subscribe();
     if (evId) return `<button type="button" class="btn btn-ghost btn-sm cl-back" data-cl="list">‹ ${tx("chats")}</button>
       <h2 class="section-title">${esc((EventChat.chats().find((c) => c.id === evId) || {}).name || "")}</h2>${EventChat.view(evId)}`;
     if (dm) return `<button type="button" class="btn btn-ghost btn-sm cl-back" data-cl="list">‹ ${tx("chats")}</button>
       <h2 class="section-title">${esc(PrivateChat.person(dm).name)}</h2>${PrivateChat.direct(dm)}`;
-    const seg = withPeople ? `<div class="th-seg">${["people", "chats"].map((v) => `<button class="${view === v ? "active" : ""}" data-cl="view" data-view="${v}">${tx(v)}</button>`).join("")}</div>` : "";
-    if (withPeople && view === "people") return seg + peopleHtml();
+    const seg = `<div class="th-seg">${["people", "chats"].map((v) => `<button class="${view === v ? "active" : ""}" data-cl="view" data-view="${v}">${tx(v)}</button>`).join("")}</div>`;
+    if (view === "people") return seg + peopleHtml();
     return `${seg}<div id="cl-root">${listHtml()}</div>`;
   }
   function paint() {
@@ -176,7 +205,7 @@ const Chats = (function () {
   }
 
   const total = () => rows().reduce((n, r) => n + r.n, 0);
-  const has = () => active() && rows().length > 0;
+  const has = () => active();
   function badge() {
     const btn = document.querySelector('.nav-btn[data-tab="team"]');
     if (!btn) return;
@@ -249,8 +278,12 @@ const Chats = (function () {
   const main = document.getElementById("main-content");
   if (main) new MutationObserver(watchScreen).observe(main, { childList: true, subtree: true });
 
+  document.addEventListener("input", (ev) => {
+    if (ev.target.classList.contains("cl-find")) { query = ev.target.value; filterPeople(); }
+  });
+
   document.addEventListener("click", (ev) => {
-    if (ev.target.closest(".nav-btn")) { back = false; picked = ""; dm = ""; evId = ""; }
+    if (ev.target.closest(".nav-btn")) { back = false; picked = ""; query = ""; dm = ""; evId = ""; }
     const b = ev.target.closest("[data-cl]");
     if (!b) return;
     if (b.dataset.cl === "view") { view = b.dataset.view; render(); }
