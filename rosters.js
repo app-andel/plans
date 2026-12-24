@@ -571,5 +571,5 @@ const Roster = (function () {
   const datesOf = (deptId) => Object.values(allDays()).filter((d) => d.dept === deptId).map((d) => d.date);
   // правка из общего графика субботней школы пишется в график отдела
   const setSlot = (deptId, date, roleId, value) => { if (!canEdit(deptId)) return false; save(deptId, date, { slots: { [roleId]: value } }); return true; };
-  return { icsText, datesOf, setSlot, songsOn, songNames, songKindOn, bandOn, kindLabel: (v) => tx(v), noBand: () => tx("noBand"), page, homeCard, otherDuties, autoCalendar, calendarAction, watch, clear, visible, label: () => tx("nav"), assignmentsOn, busyFor, slotOf: slot, roleList: (deptId) => roles(deptId).map((r) => ({ id: r.id, name: rName(r) })), deptShort };
+  return { myOn: (date) => assignmentsOn(date).filter(isMe), icsText, datesOf, setSlot, songsOn, songNames, songKindOn, bandOn, kindLabel: (v) => tx(v), noBand: () => tx("noBand"), page, homeCard, otherDuties, autoCalendar, calendarAction, watch, clear, visible, label: () => tx("nav"), assignmentsOn, busyFor, slotOf: slot, roleList: (deptId) => roles(deptId).map((r) => ({ id: r.id, name: rName(r) })), deptShort };
 })();

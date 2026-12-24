@@ -50,6 +50,24 @@ const Cal = (function () {
     return Dept.events().concat(cloudOn() ? Groups.events() : []).filter((e) => canSeeVisibility(e.visibility) && (!S.dept || e.department === S.dept));
   }
 
+  /* ---- мои служения из графиков: видит только сам человек ---- */
+  const MY_COLOR = "#2f3f7f";
+  const myLabel = () => (lang() === "ua" ? "Моє служіння" : "Моё служение");
+  function myService(date) {
+    if (typeof Roster === "undefined") return null;
+    const mine = Roster.myOn(date).filter((a) => !S.dept || a.dept === S.dept
+      || (a.dept === "_duty" && typeof Duty !== "undefined" && Duty.isSchool(S.dept)));
+    return mine.length ? { duty: true, date, time: "", roles: mine.map((a) => a.where) } : null;
+  }
+  function addMine(map, date) {
+    const mine = myService(date);
+    if (mine) (map[date] = map[date] || []).push(mine);
+  }
+  const myCard = (e) => `<div class="card cal-row" style="--cc:${MY_COLOR}">
+      <h3 class="event-title">⭐ ${myLabel()}</h3>
+      ${e.roles.map((r) => `<p class="event-meta">${escapeHtml(r)}</p>`).join("")}
+    </div>`;
+
   // даты события внутри месяца
   function datesInMonth(e, y, m) {
     const first = key(y, m, 1), last = key(y, m, new Date(y, m + 1, 0).getDate());
@@ -61,6 +79,7 @@ const Cal = (function () {
   function byDay(y, m) {
     const map = {};
     visible().forEach((e) => datesInMonth(e, y, m).forEach((d) => { (map[d] = map[d] || []).push(e); }));
+    for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) addMine(map, key(y, m, d));
     Object.values(map).forEach((list) => list.sort((a, b) => (a.time || "").localeCompare(b.time || "")));
     return map;
   }
@@ -90,6 +109,11 @@ const Cal = (function () {
         : (e.date >= from && e.date <= to ? [e.date] : []);
       ds.forEach((d) => { (map[d] = map[d] || []).push(e); });
     });
+    for (const d = new Date(); ; d.setDate(d.getDate() + 1)) {
+      const k = key(d.getFullYear(), d.getMonth(), d.getDate());
+      if (k > to) break;
+      addMine(map, k);
+    }
     return Object.keys(map).sort().map((d) => [d, map[d].sort((a, b) => (a.time || "").localeCompare(b.time || ""))]);
   }
 
@@ -127,6 +151,7 @@ const Cal = (function () {
   }
 
   function card(e, date) {
+    if (e.duty) return myCard(e);
     const id = e.id + "|" + date;
     const open = S.open === id;
     const place = loc(e, "location");
@@ -172,6 +197,7 @@ const Cal = (function () {
 
   /* ---- месяц ---- */
   function row(e, date) {
+    if (e.duty) return myCard(e);
     const dep = shown(deptById(e.department));
     const badge = e.visibility === "team" || e.groupMeet ? " · 🔒 " + (lang() === "ua" ? "Тільки свої" : "Только свои") : e.visibility === "members" ? " · 👥 " + t("calendarMembers") : e.visibility === "leaders" ? " · 🔑 " + t("calendarLeaders") : "";
     return `
@@ -200,7 +226,7 @@ const Cal = (function () {
     for (let i = 0; i < offset; i++) cells += `<span class="cal-cell cal-empty"></span>`;
     for (let d = 1; d <= days; d++) {
       const k = key(y, m, d), evs = map[k] || [];
-      const chips = evs.slice(0, MAX_CHIPS).map((e) => `<span class="cal-chip" style="--cc:${colorOf(e)}">${escapeHtml(loc(e, "title"))}</span>`).join("");
+      const chips = evs.slice(0, MAX_CHIPS).map((e) => `<span class="cal-chip" style="--cc:${e.duty ? MY_COLOR : colorOf(e)}">${e.duty ? "⭐ " + (lang() === "ua" ? "Моє" : "Моё") : escapeHtml(loc(e, "title"))}</span>`).join("");
       const more = evs.length > MAX_CHIPS ? `<span class="cal-more">+${evs.length - MAX_CHIPS}</span>` : "";
       cells += `<button class="cal-cell ${k === today ? "cal-today" : ""} ${k === S.day ? "cal-selected" : ""}" data-action="cal-day" data-date="${k}">
         <span class="cal-num">${d}</span>${evs.length ? `<span class="cal-chips">${chips}${more}</span>` : ""}</button>`;
@@ -208,9 +234,10 @@ const Cal = (function () {
 
     const list = S.day ? map[S.day] || [] : [];
     const used = {};
-    Object.values(map).forEach((arr) => arr.forEach((e) => { used[e.department || ""] = e; }));
-    const legend = Object.keys(used).length
-      ? `<div class="cal-legend">${Object.values(used).map((e) => `<span class="cal-leg"><i style="background:${colorOf(e)}"></i>${escapeHtml(deptName(e))}</span>`).join("")}</div>` : "";
+    Object.values(map).forEach((arr) => arr.forEach((e) => { if (!e.duty) used[e.department || ""] = e; }));
+    const hasMine = Object.values(map).some((arr) => arr.some((e) => e.duty));
+    const legend = Object.keys(used).length || hasMine
+      ? `<div class="cal-legend">${Object.values(used).map((e) => `<span class="cal-leg"><i style="background:${colorOf(e)}"></i>${escapeHtml(deptName(e))}</span>`).join("")}${hasMine ? `<span class="cal-leg"><i style="background:${MY_COLOR}"></i>${myLabel()}</span>` : ""}</div>` : "";
     return `
       ${deptFilter()}
       <div class="card cal-month">
