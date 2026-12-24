@@ -1997,3 +1997,6 @@ button.cl-man:focus-visible { outline: 2px solid var(--primary-deep); outline-of
 .msg-menu button:active, .msg-menu button:focus-visible { background: rgba(60, 64, 88, .1); }
 .msg-menu button.del { color: #b42323; }
 .msg-menu svg { width: 20px; height: 20px; }
+
+/* долгое нажатие открывает меню сообщения, а не выделяет текст */
+.th-msg, .msg-menu-back, .msg-menu-back * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

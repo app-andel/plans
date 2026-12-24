@@ -138,6 +138,8 @@ const MsgUI = (function () {
     const a = kinds[kind], m = a.get(el.dataset.id);
     if (!m) return;
     close(); armed = false;
+    const sel = window.getSelection && window.getSelection();
+    if (sel) sel.removeAllRanges();
     const hasText = typeof m.text === "string";
     const items = [];
     if (hasText) items.push(["reply", () => setReply(kind, { id: m.id, name: String(m.name || a.author(m)).slice(0, 120), text: m.text.slice(0, 120) })]);
