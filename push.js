@@ -53,7 +53,7 @@ const Push = (function () {
   function chat(kind, chatId, messageId) {
     if (Sheet.on()) Sheet.call("pushChat", { kind, chat: chatId, messageId }).catch((e) => console.warn("push:", e));
   }
-  const block = () => (Sheet.on() ? Profile.row("bell", tx("row"), tx(enabled() ? "on" : "off"), 'data-action="push-toggle"') : "");
+  const block = () => (Sheet.on() ? Profile.row("bell", tx("row"), `<span class="pf-switch ${enabled() ? "is-on" : ""}"></span>`, `data-action="push-toggle" role="switch" aria-checked="${!!enabled()}"`) : "");
 
   // включаем по умолчанию: разрешение уже есть — молча; ещё нет — один раз предлагаем
   // (без нажатия человека телефон включить уведомления не даёт)
