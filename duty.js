@@ -268,14 +268,13 @@ const Duty = (function () {
     const auto = names.find((n) => Object.values(days()).some((d) => Object.values(d.slots || {}).some((p) => norm(p.n) === norm(n) && isMe(p))));
     const own = chosen() || auto || "";
     const who = own && !S.rename
-      ? `<p class="hint-text du-who">${tx("you")}: <b>${esc(own)}</b> <button class="du-change" data-action="du-rename">${tx("change")}</button></p>`
-      : `<label class="du-who">${tx("who")}
+      ? `<div class="me-row"><div class="me-text"><span class="me-label">${tx("you")}</span><b class="me-name">${esc(own)}</b></div><button class="me-change" data-action="du-rename">${tx("change")}</button></div>`
+      : `<label class="me-pick"><span class="me-label">${tx("who")}</span>
         <select class="input" id="du-me"><option value="">${tx("notMe")}</option>
         ${names.map((n) => `<option value="${esc(n)}" ${norm(n) === norm(own) ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>`;
     const roster = typeof Roster !== "undefined";
     const other = roster ? Roster.otherDuties() : "", auto2 = roster && Roster.autoCalendar();
-    return `${who}
-      ${auto2 ? Roster.calendarAction() : ""}
+    return `<div class="card me-card">${who}${auto2 ? Roster.calendarAction() : ""}</div>
       ${st && !auto2 ? `<div class="card du-stale">${tx("stale")}${st.removed.length ? ` ${tx("removed")}: ${st.removed.map(short).join(", ")}.` : ""}</div>` : ""}
       ${list.length ? `<div class="stack">${list.map((k) => `
         <div class="card du-mine">
