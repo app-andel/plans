@@ -274,7 +274,7 @@ const Duty = (function () {
         ${names.map((n) => `<option value="${esc(n)}" ${norm(n) === norm(own) ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>`;
     const roster = typeof Roster !== "undefined";
     const other = roster ? Roster.otherDuties() : "", auto2 = roster && Roster.autoCalendar();
-    return `<div class="card me-card">${who}${auto2 ? Roster.calendarAction() : ""}</div>
+    return `<div class="card me-card">${who}</div>
       ${st && !auto2 ? `<div class="card du-stale">${tx("stale")}${st.removed.length ? ` ${tx("removed")}: ${st.removed.map(short).join(", ")}.` : ""}</div>` : ""}
       ${list.length ? `<div class="stack">${list.map((k) => `
         <div class="card du-mine">

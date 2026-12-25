@@ -2015,14 +2015,10 @@ button.cl-man:focus-visible { outline: 2px solid var(--primary-deep); outline-of
 .modal-sheet.mt-full { max-width: none; max-height: none; border: 0; border-radius: 0; padding-bottom: calc(10px + var(--safe-bottom, 0px)); }
 
 .me-card { padding: 4px 16px; margin-bottom: 12px; }
-.me-row, .me-sync { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 8px 0; }
-.me-sync { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.me-card > * + .me-sync { border-top: 1px solid rgba(60, 64, 88, 0.12); }
+.me-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 8px 0; }
 .me-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .me-label { font-size: 12px; line-height: 1.35; color: var(--ink-muted); }
 .me-name { font-size: 17px; color: var(--ink); overflow-wrap: anywhere; }
-.me-title { font-size: 15px; font-weight: 600; color: var(--ink); }
 .me-change { flex-shrink: 0; min-height: 34px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: rgba(60, 64, 88, 0.08); color: var(--primary-deep); font: 600 13px var(--font-body); cursor: pointer; }
 .me-pick { display: block; padding: 12px 0; }
 .me-pick .input { display: block; width: 100%; margin: 6px 0 0; }
-.me-title.me-bold { font-size: 16px; font-weight: 700; }
