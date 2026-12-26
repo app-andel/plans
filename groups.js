@@ -203,7 +203,7 @@ const Groups = (function () {
     listen(ref.collection("messages").where("ts", ">=", since).orderBy("ts").limitToLast(100), (s) => { r.msgs = docs(s); });
     if (leads(g)) ref.collection("people").doc(uid()).get().then((s) => { if (!s.exists) return s.ref.set({ name: myName(), phone: "", joinedAt: Date.now() }); }).catch((e) => console.warn(e));
   }
-  function open(g, to) { sync(); adding = false; editMeet = ""; formOpen = false; shownBlocks.clear(); opened = g; tab = to || (inside(g) ? "home" : "about"); asking = ""; editing = false; preview = false; drafts = {}; openRoom(g); render(); }
+  function open(g, to) { sync(); adding = false; editMeet = ""; formOpen = false; shownBlocks.clear(); planShown = false; menuShown = false; menuPlan = ""; opened = g; tab = to || (inside(g) ? "home" : "about"); asking = ""; editing = false; preview = false; drafts = {}; openRoom(g); render(); }
 
   const input = (key, ph, type, max) => `<input class="input" type="${type || "text"}" data-draft="${key}" placeholder="${ph}" maxlength="${max || 100}">`;
   const lock = (icon, text) => `<p class="gr-lock"><span aria-hidden="true">${icon}</span> ${text}</p>`;
@@ -296,8 +296,13 @@ const Groups = (function () {
   function homeView() {
     const g = room.g, x = group(g) || {}, p = room.profile, nm = room.meetings[0];
     const lname = loc(x, "leader"), when = [loc(x, "day"), x.time].filter(Boolean).join(", ");
-    const meet = nm ? `<p class="gr-next-when">${esc(formatDateHuman(nm.date))} · ${esc(nm.time)}</p><p class="gr-text">${esc(nm.topic)}</p>
-        ${room.info.address ? `<p class="gr-next-place">📍 ${esc(room.info.address)}</p>` : ""}`
+    const planAnim = unfold; unfold = false; // выезжает только при открытии
+    const meet = nm ? `<button class="gr-next-toggle" data-gr="next-plan" aria-expanded="${planShown}"><span class="gr-next-when">${esc(formatDateHuman(nm.date))} · ${esc(nm.time)}</span>
+        <span class="gr-next-topic">${esc(nm.topic)}</span><span class="gr-next-hint">${t("planT")} ${planShown ? "▴" : "▾"}</span></button>
+        ${room.info.address ? `<p class="gr-next-place">${mapLink(room.info.address)}</p>` : ""}
+        ${planShown && !formOpen ? `<div class="gr-next-plan${planAnim ? " gr-unfold" : ""}"><div>${extrasHtml(nm, true)}</div></div>` : ""}
+        ${leads(g) ? `<button class="gr-next-menu" data-gr="next-menu" aria-expanded="${menuShown}" aria-label="${t("editMeet")}">⋯</button>` : ""}
+        ${leads(g) && menuShown ? `<div class="gr-pop"><button data-gr="meet-edit" data-m="${esc(nm.id)}">${PENCIL}<span>${t("editMeet")}</span></button><button data-gr="meet-del" data-m="${esc(nm.id)}">${TRASH}<span>${t("del")}</span></button></div>` : ""}`
       : `<p class="gr-next-place">${t("noMeet")}</p>`;
     const reqs = leads(g) && room.requests.length ? `<div class="gr-soft gr-soft-peach"><p class="gr-soft-title">🔔 ${t("requests")}: ${room.requests.length}</p>
         <button class="btn btn-primary btn-full" data-gr="tab" data-v="people">${t("viewAll")} ›</button></div>` : "";
@@ -315,11 +320,12 @@ const Groups = (function () {
     }
     return `${top}
       <div class="gr-next"><span class="gr-next-label">${t("nextMeet")}</span>${meet}</div>
-      ${nm && !formOpen ? `<div class="card">${extrasHtml(nm)}${leadButtons(nm)}</div>` : ""}
       ${createHtml()}`;
   }
 
   /* ---- встречи: план, песни и служение лежат прямо в карточке встречи ---- */
+  const mapLink = (a) => `📍 <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}" target="_blank" rel="noopener">${esc(a)}</a>`;
+  let planShown = false, unfold = false, menuShown = false, menuPlan = ""; // план ближайшей встречи на главной свёрнут
   const shownBlocks = new Set();
   document.addEventListener("toggle", (e) => {
     const k = e.target.dataset && e.target.dataset.block;
@@ -366,13 +372,27 @@ const Groups = (function () {
   }
   // песни из прежнего отдельного поля переносим в план
   const fullPlan = (x) => rows(x.plan).concat(rows(x.songs).length ? [t("songItem"), ...rows(x.songs).map((v) => SONG + v)] : []).join("\n");
-  function extrasHtml(x) {
+  function extrasHtml(x, plain) {
     const lead = leads(room.g), empty = `<p class="th-sub">${t(lead ? "emptyBlock" : "emptyRead")}</p>`;
     const tree = planTree(fullPlan(x));
-    const plan = tree.length ? `<ol class="gr-program">${tree.map((p) => `<li>${linked(p.text)}${p.who ? ` — <b>${esc(p.who)}</b>` : ""}${p.songs.length ? `<ul class="gr-songs">${p.songs.map((v) => `<li>♪ ${linked(v.text)}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ol>` : empty;
-    return `<div class="gr-plan-view"><strong>${t("planT")}</strong>${plan}</div>`;
+    if (plain) {
+      const old = tree.length ? `<ol class="gr-plain">${tree.map((p) => `<li>${linked(p.text)}${p.who ? ` — <b>${esc(p.who)}</b>` : ""}${p.songs.length ? `<ul class="gr-songs">${p.songs.map((v) => `<li>♪ ${linked(v.text)}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ol>` : empty;
+      return `<div class="gr-plan-view"><strong>${t("planT")}</strong>${old}</div>`;
+    }
+    const plan = tree.length ? `<ol class="gr-program">${tree.map((p, n) => `<li><span class="gr-num">${n + 1}</span><span>${linked(p.text)}</span><span class="gr-resp">${esc(p.who)}</span>
+      ${p.songs.length ? `<ul class="gr-songs">${p.songs.map((v) => `<li>♪ ${linked(v.text)}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ol>` : empty;
+    return `<div class="gr-plan-view"><p class="gr-plan-label">${t("planT")}</p>${plan}</div>`;
   }
-  const leadButtons = (x) => (leads(room.g) ? `<div class="gr-row"><button class="btn btn-sm btn-ghost" data-gr="meet-edit" data-m="${esc(x.id)}">${t("editMeet")}</button><button class="btn btn-sm btn-ghost" data-gr="meet-del" data-m="${esc(x.id)}">${t("del")}</button></div>` : "");
+  // дата плашкой: число и короткий месяц
+  function dateBadge(date) {
+    const d = new Date(date + "T12:00:00");
+    const month = isNaN(d) ? "" : d.toLocaleDateString(lang() === "ua" ? "uk-UA" : "ru-RU", { day: "numeric", month: "short" }).replace(/^\d+\s*/, "").replace(/\./g, "");
+    return `<span class="gr-date" aria-hidden="true"><b>${esc(String(date).slice(8, 10))}</b><small>${esc(month)}</small></span>`;
+  }
+  const PENCIL = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>`;
+  const TRASH = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>`;
+  const leadButtons = (x) => (leads(room.g) ? `<button class="gr-icon-btn" data-gr="meet-edit" data-m="${esc(x.id)}" aria-label="${t("editMeet")}">${PENCIL}</button>
+    <details class="gr-more"><summary class="gr-icon-btn" aria-label="${t("del")}">⋯</summary><button class="btn btn-sm btn-ghost" data-gr="meet-del" data-m="${esc(x.id)}">${t("del")}</button></details>` : "");
 
   // план собирается нажатиями: готовые пункты и свои; ✕ убирает
   // обычный выпадающий список: подсказки datalist на Android не открываются
@@ -434,7 +454,7 @@ const Groups = (function () {
     const list = planList().map((x) => {
       const at = `data-id="${esc(x.id)}"`;
       const state = x.status === "confirmed" ? "stOk" : x.status === "needReplace" ? "stReplace" : "stPending";
-      return `<div class="card task-card">
+      return `<div class="card task-card gr-plan-card">
         <div class="task-card-main"><div>
           <p class="task-title">${esc(x.role)}</p>
           <p class="task-sub">${esc(formatDateHuman(x.date))}${x.time ? ", " + esc(x.time) : ""}${x.name ? " · " + esc(x.name) : ""}</p>
@@ -444,9 +464,8 @@ const Groups = (function () {
         ${x.personId === uid() ? `<div class="row-buttons">
           <button class="btn btn-sm btn-primary" data-gr="plan-status" data-v="confirmed" ${at}>${t("okBtn")}</button>
           <button class="btn btn-sm btn-ghost" data-gr="plan-status" data-v="needReplace" ${at}>${t("replaceBtn")}</button></div>` : ""}
-        ${lead ? `<div class="row-buttons">
-          <button class="btn btn-sm btn-ghost" data-gr="plan-form" ${at}>✏️ ${t("change")}</button>
-          <button class="btn btn-sm btn-ghost" data-gr="plan-del" ${at}>🗑 ${t("del")}</button></div>` : ""}
+        ${lead ? `<button class="gr-next-menu gr-card-menu" data-gr="plan-menu" ${at} aria-expanded="${menuPlan === x.id}" aria-label="${t("change")}">⋯</button>` : ""}
+        ${lead && menuPlan === x.id ? `<div class="gr-pop"><button data-gr="plan-form" ${at}>${PENCIL}<span>${t("change")}</span></button><button data-gr="plan-del" ${at}>${TRASH}<span>${t("del")}</span></button></div>` : ""}
       </div>`;
     }).join("");
     const top = lead ? `<button class="btn btn-primary btn-full" data-gr="plan-form">${t("addPlan")}</button>
@@ -484,14 +503,13 @@ const Groups = (function () {
   function meetHtml() {
     const lead = leads(room.g);
     const address = lead
-      ? `<div class="card form-stack"><label>${t("address")}${input("address", esc(room.info.address || t("address")), "text", 200)}</label><button class="btn btn-ghost btn-full" data-gr="address">${t("save")}</button></div>`
-      : `<p class="event-meta">📍 ${esc(room.info.address || t("noAddress"))}</p>`;
+      ? `<div class="card form-stack"><label>${t("address")}${input("address", esc(room.info.address || t("address")), "text", 200)}</label><button class="btn btn-ghost btn-full" data-gr="address">${t("save")}</button>${room.info.address ? `<p class="event-meta">${mapLink(room.info.address)}</p>` : ""}</div>`
+      : `<p class="event-meta">${room.info.address ? mapLink(room.info.address) : "📍 " + t("noAddress")}</p>`;
     const list = room.meetings.map((x) => {
-      return `<div class="card">
-        <p class="event-title">${esc(formatDateHuman(x.date))}, ${esc(x.time)}</p>
-        <p class="event-desc">${esc(x.topic)}</p>
+      return `<div class="card gr-meeting">
+        <div class="gr-meeting-head">${dateBadge(x.date)}<p class="gr-meeting-title">${esc(formatDateHuman(x.date))}, ${esc(x.time)}</p>${leadButtons(x)}</div>
+        ${x.topic ? `<p class="event-desc">${esc(x.topic)}</p>` : ""}
         ${extrasHtml(x)}
-        ${leadButtons(x)}
       </div>`;
     }).join("");
     return `${createHtml()}${list || `<p class="empty-note">${t("noMeet")}</p>`}${address}`;
@@ -655,7 +673,10 @@ const Groups = (function () {
       }
       case "meet-new": formOpen = true; editMeet = ""; drafts.time = (group(room.g) || {}).time || ""; return refresh();
       case "meet-close": formOpen = false; editMeet = ""; ["date", "time", "topic", "plan", "songs"].forEach((k) => delete drafts[k]); return refresh();
+      case "next-plan": planShown = !planShown; unfold = planShown; return refresh();
+      case "next-menu": menuShown = !menuShown; return refresh();
       case "meet-edit": {
+        menuShown = false;
         const x = room.meetings.find((y) => y.id === mid);
         if (!x) return;
         editMeet = mid; formOpen = true; Object.assign(drafts, { date: x.date, time: x.time, topic: x.topic, plan: fullPlan(x) });
@@ -684,15 +705,16 @@ const Groups = (function () {
         dropSongDrafts();
         return refresh();
       }
-      case "meet-del": if (confirm(t("sure"))) await meeting().delete(); return;
+      case "meet-del": menuShown = false; refresh(); if (confirm(t("sure"))) await meeting().delete(); return;
       case "rsvp": return meeting().collection("rsvp").doc(uid()).set({ name: myName(), going: !!b.dataset.v });
-      case "plan-form": if (leads(g)) planForm(id); return;
+      case "plan-menu": menuPlan = menuPlan === id ? "" : id; return refresh();
+      case "plan-form": if (leads(g)) { menuPlan = ""; refresh(); planForm(id); } return;
       case "plan-save": {
         b.disabled = true;
         try { await planSave(id); } finally { b.disabled = false; }
         return;
       }
-      case "plan-del": if (confirm(t("sure"))) await ref.collection("plans").doc(id).delete(); return;
+      case "plan-del": menuPlan = ""; refresh(); if (confirm(t("sure"))) await ref.collection("plans").doc(id).delete(); return;
       case "plan-status": await ref.collection("plans").doc(id).update({ status: b.dataset.v }); return toast(t("saved"));
       case "plan-remind": return toast(`${t("remind")}: ${room.plans.filter((x) => x.status === "pending").length}`);
       case "send": {
@@ -714,6 +736,7 @@ const Groups = (function () {
   document.addEventListener("click", (e) => {
     if (e.target.closest && e.target.closest('[data-action="hg-edit"]')) return; // карандаш не открывает группу
     const b = e.target.closest && e.target.closest("[data-gr]");
+    if ((menuShown || menuPlan) && !(e.target.closest && e.target.closest(".gr-pop, .gr-next-menu"))) { menuShown = false; menuPlan = ""; if (!b) refresh(); }
     if (b) act(b).catch((err) => { console.warn(err); toast(t("err")); });
   });
   document.addEventListener("input", (e) => { const k = e.target.dataset && e.target.dataset.draft; if (k) drafts[k] = e.target.value; });
