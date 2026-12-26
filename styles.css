@@ -2060,3 +2060,13 @@ a.an-write { display: inline-flex; text-decoration: none; }
 .gr-fold summary small { margin-left: auto; color: var(--ink-muted); }
 .gr-fold[open] summary::after { transform: rotate(90deg); }
 .gr-fold-body { padding: 0 0 12px; }
+.gr-plan { display: flex; flex-direction: column; gap: 8px; }
+.gr-plan-list { margin: 0; padding: 0; list-style: none; }
+.gr-plan-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid rgba(90, 100, 150, .16); }
+.gr-plan-x { flex: none; width: 40px; height: 40px; border: 0; background: none; color: var(--ink-muted); cursor: pointer; }
+.gr-plan-list li { display: block; }
+.gr-plan-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gr-plan-song { padding-left: 22px; }
+.gr-row.gr-plan-song { padding-bottom: 8px; }
+.gr-songs { margin: 4px 0; padding-left: 6px; list-style: none; color: var(--ink-muted); }
+.gr-who { width: 100%; min-height: 40px; margin: 0 0 8px; }
