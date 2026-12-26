@@ -10,7 +10,7 @@ const MsgUI = (function () {
   };
   const t = (k) => L[lang()][k];
   const esc = (s) => escapeHtml(String(s == null ? "" : s));
-  const BOX = { "th-msgs": "dept", "pv-msgs": "private", "ec-msgs": "event", "gr-msgs": "group" };
+  const BOX = { "th-msgs": "dept", "pv-msgs": "private", "ec-msgs": "event", "gr-msgs": "group", "an-msgs": "annchat" };
   const svg = (d, w) => `<svg viewBox="0 0 ${w || 24} 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
   const ICON = {
     reply: svg("M10 8 5 12.5l5 4.5M5 12.5h8c4 0 6 2 6 6"),
@@ -74,7 +74,7 @@ const MsgUI = (function () {
     const th = (a.thread && a.thread()) || "main", me = Cloud.S.user.uid;
     const others = Object.keys(state.list).filter((u) => u !== me).map((u) => state.list[u][th] || 0);
     // в личном чате ответ собеседника тоже означает, что всё написанное до него прочитано
-    if (kind === "private") others.push(Math.max(0, ...Array.from(box.querySelectorAll(".th-msg:not(.mine)")).map((el) => Number(el.dataset.ts))));
+    if (kind === "private" || kind === "annchat") others.push(Math.max(0, ...Array.from(box.querySelectorAll(".th-msg:not(.mine)")).map((el) => Number(el.dataset.ts))));
     box.querySelectorAll(".th-msg.mine").forEach((el) => {
       const n = others.filter((ts) => ts >= Number(el.dataset.ts)).length;
       const tick = el.querySelector(".msg-ticks");
@@ -82,7 +82,7 @@ const MsgUI = (function () {
       tick.classList.toggle("read", n > 0);
       tick.title = t(n > 0 ? "read" : "sent");
       // в общих чатах показываем, сколько человек прочитали
-      const label = kind !== "private" && n > 0 ? String(n) : "";
+      const label = kind !== "private" && kind !== "annchat" && n > 0 ? String(n) : "";
       const num = tick.querySelector(".n");
       if (num.textContent !== label) num.textContent = label;
     });

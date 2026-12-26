@@ -184,6 +184,7 @@ const Admin = (function () {
       <div class="form-stack">
         ${TYPES[type].fields.map((f) => field(f, item)).join("")}
         ${type === "announcements" ? `<label>${tx("until")}<input class="input" id="adm-f-until" type="date" value="${esc(id && typeof HomeCards !== "undefined" ? (HomeCards.annUntilMap()["id:" + id] || "") : "")}"></label>` : ""}
+        ${type === "announcements" ? AnnChat.field(id || "") : ""}
         ${type === "events" ? Repeat.fields(item) + joinFields(item) : ""}
         <button class="btn btn-primary btn-full" data-action="adm-save" data-type="${type}" data-id="${esc(id)}"${inline ? ' data-inline="1"' : ""}>${tx("save")}</button>
         ${inline && id ? `<button class="btn btn-ghost btn-full" data-action="adm-del" data-type="${type}" data-id="${esc(id)}" data-inline="1">${tx("del")}</button>` : ""}
@@ -253,6 +254,7 @@ const Admin = (function () {
           if (type === "homeGroups" || type === "events") rememberAddress(values.location || values.address);
           const until = type === "announcements" && document.getElementById("adm-f-until") ? document.getElementById("adm-f-until").value : null;
           const itemId = id || Data.uid(type.slice(0, 4));
+          const contact = type === "announcements" ? AnnChat.picked() : null;
           await run(type, async () => {
             await write(type, (items) => {
               if (id) return items.map((x) => (x.id === id ? Object.assign({}, x, values) : x));
@@ -260,6 +262,7 @@ const Admin = (function () {
               if (type === "announcements") item.date = new Date().toISOString().slice(0, 10);
               return items.concat(item);
             });
+            if (type === "announcements") await AnnChat.save(itemId, contact, values.title, "");
             if (type === "homeGroups" && leaderUid !== null) await syncLeader(itemId, leaderUid);
             if (type === "departments" && id) { await dropLabel(id); await Dept.dropInfo(id); }
             // «Актуально до» хранится отдельно (HomeCards), ключ — "id:<id объявления>"

@@ -1,0 +1,202 @@
+/* =========================================================================
+   annchat.js — контактное лицо объявления и переписка по нему.
+   communities/{cid}/annContacts/{annId}: { uid, title, dept } — кому писать.
+   communities/{cid}/annChats/{annId~contact~user} + /messages — видят только двое.
+   ========================================================================= */
+const AnnChat = (function () {
+  const L = {
+    ru: { who: "Кому писать (необязательно)", none: "— никому —", write: "Написать", inbox: "Сообщения", empty: "Пока никто не написал", noMsg: "Сообщений пока нет", input: "Сообщение…", ann: "Объявление", err: "Не удалось. Проверьте, опубликованы ли новые правила.", delAsk: "Удалить сообщение?" },
+    ua: { who: "Кому писати (необов'язково)", none: "— нікому —", write: "Написати", inbox: "Повідомлення", empty: "Поки ніхто не написав", noMsg: "Повідомлень поки немає", input: "Повідомлення…", ann: "Оголошення", err: "Не вдалося. Перевірте, чи опубліковані нові правила.", delAsk: "Видалити повідомлення?" },
+  };
+  const tx = (k) => L[lang()][k];
+  const esc = (s) => escapeHtml(String(s == null ? "" : s));
+  const active = () => typeof Cloud !== "undefined" && cloudOn() && !!Cloud.S.member && !!Cloud.S.community;
+  const uid = () => Cloud.S.user.uid;
+  const base = () => firebase.firestore().doc(`communities/${Cloud.S.community.id}`);
+  const chatId = (ann, contact, user) => `${ann}~${contact}~${user}`;
+
+  let key = "", unsubs = [], contacts = {}, mine = {}, theirs = {};
+  let cur = { ann: "", contact: "", user: "" }, msgs = [], msgUnsub = null, msgId = "", draft = "";
+
+  const all = () => Object.values(Object.assign({}, mine, theirs));
+  const find = (id) => mine[id] || theirs[id];
+
+  function stopMsgs() { if (msgUnsub) msgUnsub(); msgUnsub = null; msgId = ""; msgs = []; }
+  function subscribe() {
+    const next = active() ? Cloud.S.community.id + "|" + uid() : "";
+    if (next === key) return;
+    unsubs.forEach((f) => f()); unsubs = []; stopMsgs(); contacts = {}; mine = {}; theirs = {}; key = next;
+    if (!next) return;
+    const warn = (e) => console.warn("annchat:", e);
+    const map = (s) => Object.fromEntries(s.docs.map((d) => [d.id, Object.assign({ id: d.id, pending: d.metadata.hasPendingWrites }, d.data())]));
+    unsubs.push(base().collection("annContacts").onSnapshot((s) => { contacts = map(s); redraw(); }, warn));
+    const listen = (field, set) => unsubs.push(base().collection("annChats").where(field, "==", uid())
+      .onSnapshot({ includeMetadataChanges: true }, (s) => { set(map(s)); ensure(); paint(); Chats.refresh(); }, warn));
+    listen("user", (v) => { mine = v; });
+    listen("contact", (v) => { theirs = v; });
+  }
+  // не перерисовываем страницу, пока человек что-то набирает
+  function redraw() {
+    const a = document.activeElement;
+    if (a && ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName)) return;
+    render();
+  }
+
+  // ---------- кому писать: поле в форме объявления ----------
+  function field(annId) {
+    if (!active()) return "";
+    subscribe();
+    const chosen = (contacts[annId] || {}).uid || "";
+    const people = (Cloud.S.members || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), "uk"));
+    return `<label>${tx("who")}<select class="input" id="an-contact"><option value="">${tx("none")}</option>${people.map((m) => `<option value="${esc(m.id)}"${m.id === chosen ? " selected" : ""}>${esc(m.name || m.email)}</option>`).join("")}</select></label>`;
+  }
+  const picked = () => { const el = document.getElementById("an-contact"); return el ? el.value : null; };
+  async function save(annId, contact, title, dept) {
+    if (contact === null || !active()) return;
+    const ref = base().collection("annContacts").doc(annId);
+    try {
+      if (contact) await ref.set({ uid: contact, title: String(title || "").slice(0, 200), dept: String(dept || "") });
+      else if (contacts[annId]) await ref.delete();
+    } catch (e) { console.warn(e); toast(tx("err")); }
+  }
+
+  // ---------- кнопка на карточке объявления ----------
+  function button(a) {
+    if (!active()) return "";
+    subscribe();
+    const c = contacts[a.id];
+    if (!c) return "";
+    const me = c.uid === uid();
+    const name = PrivateChat.person(c.uid).name;
+    return `<button type="button" class="btn btn-primary btn-sm an-write" data-an="open" data-id="${esc(a.id)}">💬 ${me ? tx("inbox") : `${tx("write")}: ${esc(name)}`}</button>`;
+  }
+
+  // ---------- список «Чаты» ----------
+  const SEEN = () => "church_app_annchats_v1:" + uid();
+  function seen() { try { return JSON.parse(localStorage.getItem(SEEN())) || {}; } catch (e) { return {}; } }
+  const fresh = (c, s) => c.from !== uid() && c.ts > (s[c.id] || 0);
+  function markSeen(c) {
+    const s = seen();
+    if (!c || !fresh(c, s)) return;
+    s[c.id] = c.ts;
+    try { localStorage.setItem(SEEN(), JSON.stringify(s)); } catch (e) { /* без сохранения */ }
+    Chats.refresh();
+  }
+  function title(annId) {
+    const a = allAnnouncements().find((x) => x.id === annId);
+    return (a && loc(a, "title")) || (contacts[annId] || {}).title || (all().find((c) => c.ann === annId) || {}).title || tx("ann");
+  }
+  // по одной строке на объявление
+  function rows() {
+    if (!active()) return [];
+    subscribe();
+    const s = seen(), by = {};
+    all().forEach((c) => (by[c.ann] = by[c.ann] || []).push(c));
+    return Object.keys(by).map((ann) => {
+      const list = by[ann].slice().sort((a, b) => b.ts - a.ts), last = list[0];
+      return { key: "a:" + ann, kind: "ann", id: ann, icon: "📣", name: title(ann), ts: last.ts,
+        text: last.contact === uid() ? `${last.userName}: ${last.last}` : last.last, n: list.filter((c) => fresh(c, s)).length };
+    });
+  }
+
+  // ---------- экран переписки ----------
+  function open(ann) {
+    const c = contacts[ann], old = all().filter((x) => x.ann === ann);
+    const organizer = (c && c.uid === uid()) || old.some((x) => x.contact === uid());
+    stopMsgs(); draft = "";
+    if (organizer) cur = { ann, contact: uid(), user: "" };
+    else {
+      const contact = c ? c.uid : (old[0] || {}).contact;
+      if (!contact) return;
+      cur = { ann, contact, user: uid() };
+    }
+    Chats.openAnn(ann);
+  }
+  const curId = () => (cur.user ? chatId(cur.ann, cur.contact, cur.user) : "");
+  function ensure() {
+    const id = curId(), c = id && find(id);
+    if (!c || c.pending || msgId === id || !document.getElementById("an-root")) return;
+    stopMsgs(); msgId = id;
+    msgUnsub = base().collection("annChats").doc(id).collection("messages").orderBy("ts").limitToLast(100)
+      .onSnapshot((s) => { msgs = s.docs.map((d) => Object.assign({ id: d.id }, d.data())); paint(); }, (e) => { msgId = ""; console.warn("annchat:", e); });
+  }
+  function body() {
+    const head = `<h2 class="section-title">📣 ${esc(title(cur.ann))}</h2>`;
+    if (!cur.user) {
+      const s = seen(), list = Object.values(theirs).filter((c) => c.ann === cur.ann).sort((a, b) => b.ts - a.ts);
+      return head + (list.length ? `<div class="card cl-list">${list.map((c) => `
+        <button type="button" class="cl-row${fresh(c, s) ? " fresh" : ""}" data-an="person" data-user="${esc(c.user)}">
+          <span class="cl-icon">👤</span>
+          <span class="cl-body"><span class="cl-name">${esc(c.userName)}</span><span class="cl-text">${esc(c.last)}</span></span>
+          <span class="cl-side">${fresh(c, s) ? `<span class="cl-n">●</span>` : ""}</span>
+        </button>`).join("")}</div>` : `<p class="empty-note">${tx("empty")}</p>`);
+    }
+    const c = find(curId()), organizer = cur.contact === uid();
+    const other = organizer ? (c ? c.userName : "") : PrivateChat.person(cur.contact).name;
+    return `${head}${organizer ? `<button type="button" class="btn btn-ghost btn-sm" data-an="people">‹ ${tx("inbox")}</button>` : ""}
+      <div class="pv-head">${esc(other)}</div>
+      <div class="th-msgs" id="an-msgs">${msgs.length ? msgs.map((m) => MsgUI.bubble(m, { mine: m.uid === uid() })).join("") : `<p class="empty-note">${tx("noMsg")}</p>`}</div>
+      ${MsgUI.replyBar("annchat")}
+      <div class="th-compose"><textarea id="an-input" class="input" rows="1" maxlength="1000" placeholder="${tx("input")}"></textarea><button class="th-send" data-an="send" aria-label="send">➤</button></div>`;
+  }
+  function paint() {
+    const el = document.getElementById("an-root");
+    if (!el) return;
+    const focus = document.activeElement && document.activeElement.id === "an-input";
+    el.innerHTML = body();
+    const inp = document.getElementById("an-input"), box = document.getElementById("an-msgs");
+    if (inp) { inp.value = draft; if (focus) inp.focus(); }
+    if (box) { box.scrollTop = box.scrollHeight; markSeen(find(curId())); }
+  }
+  function view() {
+    setTimeout(() => { ensure(); paint(); }, 0);
+    return `<div class="th-chat" id="an-root">${body()}</div>`;
+  }
+
+  async function send() {
+    const text = draft.trim().slice(0, 1000), id = curId();
+    if (!text || !id) return;
+    const reply = MsgUI.takeReply("annchat");
+    draft = ""; paint();
+    try {
+      const ts = Date.now(), chat = base().collection("annChats").doc(id), mref = chat.collection("messages").doc();
+      const head = { ts, from: uid(), last: text.slice(0, 120) };
+      const batch = firebase.firestore().batch();
+      if (find(id)) batch.update(chat, head);
+      else batch.set(chat, Object.assign({ ann: cur.ann, title: String(title(cur.ann)).slice(0, 200), contact: cur.contact, user: cur.user, userName: String(Cloud.S.member.name || "—").slice(0, 80) }, head));
+      batch.set(mref, Object.assign({ uid: uid(), ts, text }, reply ? { reply } : {}));
+      await batch.commit();
+      ensure();
+    } catch (e) { console.warn(e); draft = text; paint(); MsgUI.setReply("annchat", reply); toast(tx("err")); }
+  }
+
+  document.addEventListener("input", (e) => { if (e.target.id === "an-input") draft = e.target.value; });
+  document.addEventListener("keydown", (e) => {
+    if (e.target.id !== "an-input" || e.key !== "Enter" || e.shiftKey) return;
+    e.preventDefault(); send();
+  });
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-an]");
+    if (!b) return;
+    const a = b.dataset.an;
+    if (a === "open") open(b.dataset.id);
+    else if (a === "person") { stopMsgs(); draft = ""; cur.user = b.dataset.user; ensure(); paint(); }
+    else if (a === "people") { stopMsgs(); cur.user = ""; paint(); }
+    else if (a === "send") send();
+  });
+
+  const openRef = () => (document.getElementById("an-msgs") && curId() && find(curId()) ? base().collection("annChats").doc(curId()) : null);
+  MsgUI.register("annchat", {
+    ref: openRef,
+    get: (id) => msgs.find((m) => m.id === id),
+    author: (m) => (m.uid === uid() ? Cloud.S.member.name || "—" : PrivateChat.person(m.uid).name),
+    canDelete: (m) => m.uid === uid(),
+    remove: async (id) => {
+      if (!confirm(tx("delAsk"))) return;
+      try { await base().collection("annChats").doc(curId()).collection("messages").doc(id).delete(); }
+      catch (err) { console.warn(err); toast(tx("err")); }
+    },
+  });
+
+  return { field, picked, save, button, rows, open, view };
+})();

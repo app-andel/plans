@@ -1160,6 +1160,7 @@ function renderHome() {
             </div>` : ""}
             <p class="ann-title">${escapeHtml(loc(a, "title"))}</p>
             <p class="ann-text">${escapeHtml(loc(a, "text"))}</p>
+            ${typeof AnnChat !== "undefined" ? AnnChat.button(a) : ""}
             ${annUntilOf(a) || a.visibility === "members" || canOrderAnn || annCanEdit(a) || annDeptName(a) ? `<p class="ann-meta">${[
               annDeptName(a) ? (lang() === "ua" ? "Відділ: " : "Отдел: ") + escapeHtml(annDeptName(a)) : "",
               annUntilOf(a) ? "Актуально до " + formatDateHuman(annUntilOf(a)) + (annExpired(a) ? " (" + (lang() === "ua" ? "минуло" : "прошло") + ")" : "") : "",

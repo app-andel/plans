@@ -340,6 +340,49 @@ service cloud.firestore {
         }
       }
 
+      // Кому писать по объявлению: назначает тот, кто может менять объявления
+      match /annContacts/{ann} {
+        allow read: if isMember(cid);
+        allow create: if isOwner(cid) || canPart('news_e', request.resource.data.dept);
+        allow update: if isOwner(cid) || (canPart('news_e', resource.data.dept) && canPart('news_e', request.resource.data.dept));
+        allow delete: if isOwner(cid) || canPart('news_e', resource.data.dept);
+      }
+      // Переписка по объявлению: только написавший и контактное лицо
+      match /annChats/{id} {
+        allow read: if isMember(cid) && (resource.data.user == request.auth.uid || resource.data.contact == request.auth.uid);
+        allow create: if isMember(cid)
+          && request.resource.data.keys().hasOnly(['ann', 'title', 'contact', 'user', 'userName', 'ts', 'from', 'last'])
+          && request.resource.data.user == request.auth.uid && request.resource.data.from == request.auth.uid
+          && request.resource.data.contact != request.auth.uid
+          && request.resource.data.contact == get(/databases/$(database)/documents/communities/$(cid)/annContacts/$(request.resource.data.ann)).data.uid
+          && id == request.resource.data.ann + '~' + request.resource.data.contact + '~' + request.resource.data.user
+          && request.resource.data.title is string && request.resource.data.title.size() <= 200
+          && request.resource.data.userName is string && request.resource.data.userName.size() <= 80
+          && request.resource.data.last is string && request.resource.data.last.size() <= 120
+          && request.resource.data.ts is number;
+        allow update: if isMember(cid) && (resource.data.user == request.auth.uid || resource.data.contact == request.auth.uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ts', 'from', 'last'])
+          && request.resource.data.from == request.auth.uid && request.resource.data.ts is number
+          && request.resource.data.last is string && request.resource.data.last.size() <= 120;
+        function party() {
+          let c = getAfter(/databases/$(database)/documents/communities/$(cid)/annChats/$(id)).data;
+          return isMember(cid) && (c.user == request.auth.uid || c.contact == request.auth.uid);
+        }
+        match /reads/{uid} {
+          allow read: if party();
+          allow create, update: if party() && uid == request.auth.uid && readOk(request.resource.data);
+        }
+        match /messages/{msg} {
+          allow read: if party();
+          allow create: if party() && request.resource.data.keys().hasOnly(['uid', 'ts', 'text', 'reply'])
+            && replyOk(request.resource.data)
+            && request.resource.data.uid == request.auth.uid && request.resource.data.ts is number
+            && request.resource.data.text is string
+            && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000;
+          allow delete: if party() && resource.data.uid == request.auth.uid;
+        }
+      }
+
       // Личные чаты (без шифрования): основатель <-> все; пастор / администратор <-> руководитель.
       // Читает только эта пара; id чата = два uid через "_".
       function inPair(pair) {

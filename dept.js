@@ -462,6 +462,7 @@ const Dept = (function () {
           <option value="members"${sel("members", item ? item.visibility : "")}>${tx("annMembers")}</option>
         </select></label>
         <label>${tx("annUntil")}<input class="input" type="date" id="da-until" value="${escapeHtml(item ? item.until || "" : "")}"></label>
+        ${AnnChat.field(id || "")}
         <button class="btn btn-primary btn-full" data-action="dp-ann-save" data-id="${escapeHtml(id || "")}">${t("save")}</button>
         ${item ? `<button class="btn btn-ghost btn-full" data-action="dp-ann-del" data-id="${escapeHtml(id)}">${tx("del")}</button>` : ""}
         <button class="btn btn-ghost btn-full" data-action="dp-ann-cancel">${tx("annCancel")}</button>
@@ -483,7 +484,9 @@ const Dept = (function () {
       by: old ? (old.by || Cloud.S.user.uid) : Cloud.S.user.uid,
     });
     const col = ref("deptAnnouncements");
-    await (id ? col.doc(id) : col.doc()).set(doc);
+    const target = id ? col.doc(id) : col.doc(), contact = AnnChat.picked();
+    await target.set(doc);
+    await AnnChat.save(target.id, contact, doc.title, dept);
     return true;
   }
 

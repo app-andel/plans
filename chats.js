@@ -11,7 +11,7 @@ const Chats = (function () {
   const tx = (k) => L[lang()][k];
   const KEY = "church_app_chats_v1:";
   const esc = (s) => escapeHtml(String(s == null ? "" : s));
-  let evId = "", only = "all", dm = "", picked = "", view = "chats", back = false, query = "", subKey = "", unsubs = [], groupUnsubs = {}, dept = {}, group = {}, personal = [];
+  let evId = "", only = "all", dm = "", annId = "", picked = "", view = "chats", back = false, query = "", subKey = "", unsubs = [], groupUnsubs = {}, dept = {}, group = {}, personal = [];
 
   const active = () => typeof Cloud !== "undefined" && cloudOn() && !!Cloud.S.member && !!Cloud.S.community;
   const uid = () => Cloud.S.user.uid;
@@ -95,6 +95,7 @@ const Chats = (function () {
       out.push({ key, kind: "private", id: other, icon: "🔒", name: PrivateChat.person(other).name || "—",
         ts, text: tx("priv"), n: ts && from !== me && ts > (read[key] || read.start) ? 1 : 0 });
     };
+    AnnChat.rows().forEach((r) => out.push(r));
     // только те, с кем переписка сейчас разрешена
     EventChat.chats().forEach((c) => add("e:" + c.id, "event", c.id, "📅", c.name, c.list));
     personal.filter((c) => PrivateChat.allowed(me2(c))).forEach((c) => priv(me2(c), c.ts, c.from));
@@ -191,6 +192,7 @@ const Chats = (function () {
   function page() {
     back = false;
     subscribe();
+    if (annId) return `<button type="button" class="btn btn-ghost btn-sm cl-back" data-cl="list">‹ ${tx("chats")}</button>${AnnChat.view()}`;
     if (evId) return `<button type="button" class="btn btn-ghost btn-sm cl-back" data-cl="list">‹ ${tx("chats")}</button>
       <h2 class="section-title">${esc((EventChat.chats().find((c) => c.id === evId) || {}).name || "")}</h2>${EventChat.view(evId)}`;
     if (dm) return `<button type="button" class="btn btn-ghost btn-sm cl-back" data-cl="list">‹ ${tx("chats")}</button>
@@ -250,14 +252,21 @@ const Chats = (function () {
   }
 
   function openDm(uid) {
-    dm = uid; evId = ""; view = "chats"; back = false;
+    dm = uid; evId = ""; annId = ""; view = "chats"; back = false;
     AppState.tab = "team"; AppState.activeDepartment = null;
     render();
     window.scrollTo(0, 0);
   }
 
   function openEvent(id) {
-    evId = id; dm = ""; view = "chats"; back = false;
+    evId = id; dm = ""; annId = ""; view = "chats"; back = false;
+    AppState.tab = "team"; AppState.activeDepartment = null;
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function openAnn(id) {
+    annId = id; evId = ""; dm = ""; view = "chats"; back = false;
     AppState.tab = "team"; AppState.activeDepartment = null;
     render();
     window.scrollTo(0, 0);
@@ -287,19 +296,19 @@ const Chats = (function () {
   });
 
   document.addEventListener("click", (ev) => {
-    if (ev.target.closest(".nav-btn")) { back = false; picked = ""; query = ""; dm = ""; evId = ""; }
+    if (ev.target.closest(".nav-btn")) { back = false; picked = ""; query = ""; dm = ""; evId = ""; annId = ""; }
     const b = ev.target.closest("[data-cl]");
     if (!b) return;
     if (b.dataset.cl === "view") { view = b.dataset.view; render(); }
-    else if (b.dataset.cl === "open") open(b.dataset.key);
+    else if (b.dataset.cl === "open") { if (b.dataset.key.startsWith("a:")) AnnChat.open(b.dataset.key.slice(2)); else open(b.dataset.key); }
     else if (b.dataset.cl === "edit") { picked = picked === b.dataset.id ? "" : b.dataset.id; render(); }
     else if (b.dataset.cl === "dm") openDm(b.dataset.uid);
-    else if (b.dataset.cl === "list") { dm = ""; evId = ""; render(); }
+    else if (b.dataset.cl === "list") { dm = ""; evId = ""; annId = ""; render(); }
     else if (b.dataset.cl === "only") { only = b.dataset.v; render(); }
     else if (b.dataset.cl === "back") { back = false; view = "chats"; AppState.tab = "team"; AppState.activeDepartment = null; render(); }
   }, true);
 
   function refresh() { subscribe(); paint(); nav(); }
 
-  return { page, refresh, nav, has, rows, openDm, openEvent };
+  return { page, refresh, nav, has, rows, openDm, openEvent, openAnn };
 })();
