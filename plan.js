@@ -263,6 +263,7 @@ const Plan = (function () {
       <div class="form-stack">
         <label>${tx("itemTitle")}<input class="input" id="pl-ititle" maxlength="120" value="${esc(it.title || "")}"></label>
         <label>${tx("who")}<textarea class="input" id="pl-people" rows="3" maxlength="800">${esc(names.join("\n"))}</textarea></label>
+        ${namePicker("pl-people")}
         ${it.link ? `<p class="hint-text">${tx("inGraph")}: <b>${p ? esc(p.n) : tx("empty")}</b></p>` : ""}
         <label>${esc(it.tl || tx("note"))}<textarea class="input" id="pl-text" rows="3" maxlength="3000" placeholder="${esc(topic)}">${esc(ov.x || "")}</textarea></label>
         <details><summary>${tx("more2")}</summary><div class="form-stack">

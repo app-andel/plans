@@ -140,6 +140,7 @@ const EventPlan = (function () {
       <div class="form-stack">
         <label>${tx("title")}<input class="input" id="ep-ititle" maxlength="200" value="${esc(m.title)}"></label>
         <label>${tx("who")}<textarea class="input" id="ep-iwho" rows="3" maxlength="500">${esc(m.who)}</textarea></label>
+        ${namePicker("ep-iwho")}
         <label>${tx("note")}<textarea class="input" id="ep-inote" rows="3" maxlength="500">${esc(m.note)}</textarea></label>
         <button class="btn btn-primary btn-full" data-ep="item-save" data-key="${esc(x.key)}" data-at="${esc(at)}">${tx("save")}</button>
         ${i === "" ? "" : `<button class="btn btn-ghost btn-full" data-ep="item-del" data-key="${esc(x.key)}" data-at="${esc(at)}">${tx("delItem")}</button>`}

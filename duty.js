@@ -747,3 +747,23 @@ const Duty = (function () {
 
   return { linkOf, isSchool: (id) => id === schoolDept(), render: page, after, homeCard, watch, clear, visible, label: () => tx("nav"), assignmentsOn, people, norm, canEdit, canEditPlan, slotOf: slot, mineOn: (date) => (visible() ? myRoles(date).map((r) => ({ dept: "_duty", where: tx("school") + " · " + rName(r) })) : []), roleList: () => roles().map((r) => ({ id: r.id, name: rName(r) })), topicOf: (date) => (days()[date] || {}).topic || "" };
 })();
+
+/* «＋ имя из графика»: выбранное имя добавляется новой строкой в поле */
+function namePicker(target) {
+  if (typeof Duty === "undefined") return "";
+  const names = Duty.people("").map((p) => p.n).filter(Boolean).sort((a, b) => a.localeCompare(b, "uk"));
+  if (!names.length) return "";
+  const title = lang() === "ua" ? "＋ Вибрати з графіка" : "＋ Выбрать из графика";
+  return `<select class="input" data-name-pick="${target}" aria-label="${title}"><option value="">${title}</option>${names.map((n) => `<option>${escapeHtml(n)}</option>`).join("")}</select>`;
+}
+document.addEventListener("change", (e) => {
+  const id = e.target.dataset && e.target.dataset.namePick;
+  if (!id) return;
+  const box = document.getElementById(id), name = e.target.value;
+  e.target.value = "";
+  if (!box || !name) return;
+  const lines = box.value.split("\n").map((s) => s.trim()).filter((s) => s && s !== "?");
+  if (!lines.includes(name)) lines.push(name);
+  box.value = lines.join("\n");
+  box.dispatchEvent(new Event("input", { bubbles: true }));
+});
