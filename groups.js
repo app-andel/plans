@@ -329,18 +329,6 @@ const Groups = (function () {
   const linked = (v) => esc(v).replace(/https?:\/\/[^\s<]+/g, (u) => `<a class="map-link" href="${u}" target="_blank" rel="noopener noreferrer">▶</a>`);
   const fold = (key, label, count, body) => `<details class="gr-fold" data-block="${esc(key)}"${shownBlocks.has(key) ? " open" : ""}><summary><span>${label}</span>${count ? `<small>${count}</small>` : ""}</summary><div class="gr-fold-body">${body}</div></details>`;
 
-  function rotaHtml(x) {
-    const lead = leads(room.g), items = room.tasks[x.id] || [];
-    return `${items.length ? items.map((k) => lead ? `<div class="gr-rota"><b>${esc(k.title)}</b>
-          <select class="input" data-assign="${esc(k.id)}" data-m="${esc(x.id)}" aria-label="${esc(k.title)}"><option value="">${t("free")}</option>
-            ${room.people.map((p) => `<option value="${esc(p.id)}" ${p.id === k.uid ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select>
-          <button class="btn btn-sm btn-ghost" data-gr="task-del" data-m="${esc(x.id)}" data-id="${esc(k.id)}" aria-label="${t("del")}">✕</button></div>`
-        : `<p class="gr-row"><span>${esc(k.title)}${k.name ? ` · <b>${esc(k.name)}</b>` : ""}</span>
-          ${!k.uid ? `<button class="btn btn-sm btn-primary" data-gr="take" data-m="${esc(x.id)}" data-id="${esc(k.id)}">${t("take")}</button>`
-            : k.uid === uid() ? `<button class="btn btn-sm btn-ghost" data-gr="drop" data-m="${esc(x.id)}" data-id="${esc(k.id)}">${t("drop")}</button>` : ""}</p>`).join("") : `<p class="th-sub">${t("planEmpty")}</p>`}
-      ${lead ? `<div class="gr-chips">${t("roles").map((r) => `<button class="gr-chip gr-chip-btn" data-gr="task-add" data-m="${esc(x.id)}" data-title="${esc(r)}">＋ ${esc(r)}</button>`).join("")}</div>
-        <div class="gr-row">${input("task-" + x.id, t("addRole"))}<button class="btn btn-sm btn-ghost" data-gr="task-add" data-m="${esc(x.id)}">＋</button></div>` : ""}`;
-  }
   // пункты плана и песни под ними: строка «♪ …» — подпункт предыдущего пункта
   const SONG = "♪ ";
   const WHO = " | "; // «Пункт | Имя» — кто проводит
@@ -381,8 +369,7 @@ const Groups = (function () {
     const lead = leads(room.g), empty = `<p class="th-sub">${t(lead ? "emptyBlock" : "emptyRead")}</p>`;
     const tree = planTree(fullPlan(x));
     const plan = tree.length ? `<ol class="gr-program">${tree.map((p) => `<li>${linked(p.text)}${p.who ? ` — <b>${esc(p.who)}</b>` : ""}${p.songs.length ? `<ul class="gr-songs">${p.songs.map((v) => `<li>♪ ${linked(v.text)}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ol>` : empty;
-    return fold("plan:" + x.id, t("planT"), tree.length, plan)
-      + fold("rota:" + x.id, t("tasksTitle"), (room.tasks[x.id] || []).length, rotaHtml(x));
+    return `<div class="gr-plan-view"><strong>${t("planT")}</strong>${plan}</div>`;
   }
   const leadButtons = (x) => (leads(room.g) ? `<div class="gr-row"><button class="btn btn-sm btn-ghost" data-gr="meet-edit" data-m="${esc(x.id)}">${t("editMeet")}</button><button class="btn btn-sm btn-ghost" data-gr="meet-del" data-m="${esc(x.id)}">${t("del")}</button></div>` : "");
 
@@ -406,6 +393,25 @@ const Groups = (function () {
       <div class="gr-chips">${t("ready").map((r) => `<button type="button" class="gr-chip gr-chip-btn" data-gr="item-add" data-title="${esc(r)}">＋ ${esc(r)}</button>`).join("")}</div>
       <div class="gr-row">${input("item", t("ownItem"))}<button type="button" class="btn btn-sm btn-ghost" data-gr="item-add" aria-label="＋">＋</button></div></div>`;
   }
+  function addSong(i) {
+    const v = take("song-" + i).replace(/\n/g, " "), list = rows(drafts.plan);
+    let at = i + 1;
+    while ((list[at] || "").startsWith(SONG)) at++;
+    if (v) list.splice(at, 0, SONG + v);
+    const next = list.join("\n");
+    if (next.length <= 2000) drafts.plan = next;
+  }
+  // с конца, чтобы номера пунктов выше не сдвигались
+  const flushSongs = () => Object.keys(drafts).filter((k) => k.startsWith("song-")).map((k) => Number(k.slice(5))).sort((a, b) => b - a).forEach(addSong);
+  document.addEventListener("keydown", (e) => {
+    const k = e.target.dataset && e.target.dataset.draft;
+    if (e.key !== "Enter" || !k || !k.startsWith("song-")) return;
+    e.preventDefault();
+    addSong(Number(k.slice(5)));
+    dropSongDrafts();
+    e.target.blur();
+    refresh();
+  });
   // номера строк меняются, поэтому набранное в полях песен переносить нельзя
   const dropSongDrafts = () => Object.keys(drafts).filter((k) => k.startsWith("song-") || k.startsWith("who-")).forEach((k) => delete drafts[k]);
 
@@ -584,7 +590,7 @@ const Groups = (function () {
         if (!date || !topic) return toast(t("date") + " · " + t("topic"));
         delete drafts.date; delete drafts.time; delete drafts.topic;
         const songs = take("songs").slice(0, 2000);
-        const data = { date, time, topic: topic.slice(0, 100) }, program = take("plan").slice(0, 2000);
+        const data = { date, time, topic: topic.slice(0, 100) }, program = (flushSongs(), take("plan")).slice(0, 2000);
         if (program) data.plan = program;
         if (songs) data.songs = songs;
         if (editMeet) await ref.collection("meetings").doc(editMeet).set(data);
@@ -619,13 +625,7 @@ const Groups = (function () {
         return refresh();
       }
       case "song-add": {
-        const list = rows(drafts.plan);
-        let at = Number(b.dataset.v) + 1;
-        const v = take("song-" + b.dataset.v).replace(/\n/g, " ");
-        while ((list[at] || "").startsWith(SONG)) at++;
-        if (v) list.splice(at, 0, SONG + v);
-        const next = list.join("\n");
-        if (next.length <= 2000) drafts.plan = next;
+        addSong(Number(b.dataset.v));
         dropSongDrafts();
         return refresh();
       }

@@ -2070,3 +2070,5 @@ a.an-write { display: inline-flex; text-decoration: none; }
 .gr-row.gr-plan-song { padding-bottom: 8px; }
 .gr-songs { margin: 4px 0; padding-left: 6px; list-style: none; color: var(--ink-muted); }
 .gr-who { width: 100%; min-height: 40px; margin: 0 0 8px; }
+.gr-plan-view .gr-songs { color: var(--ink); }
+.gr-plan-view { padding-bottom: 8px; }
