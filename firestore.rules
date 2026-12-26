@@ -582,9 +582,10 @@ service cloud.firestore {
         match /meetings/{mid} {
           allow read: if inGroup();
           allow create, update: if leadsGroup()
-            && request.resource.data.keys().hasOnly(['date', 'time', 'topic', 'plan'])
+            && request.resource.data.keys().hasOnly(['date', 'time', 'topic', 'plan', 'songs'])
             && str(request.resource.data.date, 10) && str(request.resource.data.time, 5)
-            && str(request.resource.data.topic, 100) && str(request.resource.data.get('plan', ''), 2000);
+            && str(request.resource.data.topic, 100) && str(request.resource.data.get('plan', ''), 2000)
+            && str(request.resource.data.get('songs', ''), 2000);
           allow delete: if leadsGroup();
           match /rsvp/{uid} {
             allow read: if leadsGroup() || (inGroup() && uid == request.auth.uid);

@@ -2052,3 +2052,11 @@ a.an-write { display: inline-flex; text-decoration: none; }
 .hero-next { position: relative; }
 .hero-edit { position: absolute; top: 8px; right: 8px; }
 .hero-next:has(.hero-edit) .hero-ticket-info { padding-right: 44px; }
+.gr-tiles-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gr-fold { border-bottom: 1px solid rgba(90, 100, 150, .16); }
+.gr-fold summary { display: flex; align-items: center; justify-content: space-between; min-height: 46px; font-weight: 700; cursor: pointer; list-style: none; }
+.gr-fold summary::-webkit-details-marker { display: none; }
+.gr-fold summary::after { content: "›"; margin-left: 10px; font-size: 20px; transition: transform .2s; }
+.gr-fold summary small { margin-left: auto; color: var(--ink-muted); }
+.gr-fold[open] summary::after { transform: rotate(90deg); }
+.gr-fold-body { padding: 0 0 12px; }
