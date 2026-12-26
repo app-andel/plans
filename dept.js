@@ -171,6 +171,7 @@ const Dept = (function () {
         </select></label>
         ${Repeat.fields(e)}
         ${joinFields(e)}
+        ${AnnChat.field(id || "", true)}
         ${mailFields(e, id)}
         ${id ? "" : EventChat.checkbox()}
         <button class="btn btn-primary btn-full" data-action="dp-event-save" data-id="${escapeHtml(id || "")}">${t("save")}</button>
@@ -195,8 +196,10 @@ const Dept = (function () {
     if (prev && prev.meetLink) item.meetLink = prev.meetLink; // set() перезаписывает документ — ссылку сохраняем
     if (cloudOn()) {
       let evId = id;
+      const extra = AnnChat.picked();
       if (id) await ref("deptEvents").doc(id).set(item);
       else evId = (await ref("deptEvents").add(item)).id;
+      await AnnChat.saveEvent(evId, extra, department);
       // после закрытия формы — выбор участников обсуждения
       if (wantChat) setTimeout(() => EventChat.picker({ eventId: evId, title: tr(item.title), date, dept: department }), 80);
       if (mailOn()) mailSync(evId, item, prev);

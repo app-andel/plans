@@ -15,7 +15,7 @@ const AnnChat = (function () {
   const base = () => firebase.firestore().doc(`communities/${Cloud.S.community.id}`);
   const chatId = (ann, contact, user) => `${ann}~${contact}~${user}`;
 
-  let key = "", unsubs = [], contacts = {}, extras = {}, draftPhoto = null, mine = {}, theirs = {};
+  let key = "", unsubs = [], contacts = {}, extras = {}, evExtras = {}, draftPhoto = null, mine = {}, theirs = {};
   let cur = { ann: "", contact: "", user: "" }, msgs = [], msgUnsub = null, msgId = "", draft = "";
 
   const all = () => Object.values(Object.assign({}, mine, theirs));
@@ -25,11 +25,12 @@ const AnnChat = (function () {
   function subscribe() {
     const next = active() ? Cloud.S.community.id + "|" + uid() : "";
     if (next === key) return;
-    unsubs.forEach((f) => f()); unsubs = []; stopMsgs(); contacts = {}; extras = {}; mine = {}; theirs = {}; key = next;
+    unsubs.forEach((f) => f()); unsubs = []; stopMsgs(); contacts = {}; extras = {}; evExtras = {}; mine = {}; theirs = {}; key = next;
     if (!next) return;
     const warn = (e) => console.warn("annchat:", e);
     const map = (s) => Object.fromEntries(s.docs.map((d) => [d.id, Object.assign({ id: d.id, pending: d.metadata.hasPendingWrites }, d.data())]));
     unsubs.push(base().collection("annExtras").onSnapshot((s) => { extras = map(s); redraw(); }, warn));
+    unsubs.push(base().collection("eventExtras").onSnapshot((s) => { evExtras = map(s); redraw(); }, warn));
     unsubs.push(base().collection("annContacts").onSnapshot((s) => { contacts = map(s); redraw(); }, warn));
     const listen = (field, set) => unsubs.push(base().collection("annChats").where(field, "==", uid())
       .onSnapshot({ includeMetadataChanges: true }, (s) => { set(map(s)); ensure(); paint(); Chats.refresh(); }, warn));
@@ -46,18 +47,18 @@ const AnnChat = (function () {
   // ---------- поля в форме объявления: фото, ссылка, кому писать ----------
   const safeImg = (v) => (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v || "") ? v : "");
   const safeLink = (v) => (/^https?:\/\/[^\s]+$/i.test(v || "") ? v : "");
-  function field(annId) {
+  function field(annId, isEvent) {
     if (!active()) return "";
     subscribe();
     draftPhoto = null; // null — фото не меняли, "" — убрать
-    const x = extras[annId] || {}, photo = safeImg(x.photo);
+    const x = (isEvent ? evExtras : extras)[annId] || {}, photo = safeImg(x.photo);
     const chosen = (contacts[annId] || {}).uid || "";
     const people = (Cloud.S.members || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), "uk"));
     return `<label>${tx("photo")}<input class="input" type="file" accept="image/*" id="an-photo"></label>
       <img id="an-preview" class="an-banner" alt="" ${photo ? `src="${photo}"` : "hidden"}>
       <button type="button" class="btn btn-ghost btn-sm" id="an-photo-del" data-an="nophoto" ${photo ? "" : "hidden"}>${tx("photoDel")}</button>
       <label>${tx("link")}<input class="input" type="url" id="an-link" maxlength="500" placeholder="https://" value="${esc(x.link || "")}"></label>
-      <label>${tx("who")}<select class="input" id="an-contact"><option value="">${tx("none")}</option>${people.map((m) => `<option value="${esc(m.id)}"${m.id === chosen ? " selected" : ""}>${esc(m.name || m.email)}</option>`).join("")}</select></label>`;
+      ${isEvent ? "" : `<label>${tx("who")}<select class="input" id="an-contact"><option value="">${tx("none")}</option>${people.map((m) => `<option value="${esc(m.id)}"${m.id === chosen ? " selected" : ""}>${esc(m.name || m.email)}</option>`).join("")}</select></label>`}`;
   }
   function preview(src) {
     const img = document.getElementById("an-preview"), del = document.getElementById("an-photo-del");
@@ -86,10 +87,10 @@ const AnnChat = (function () {
   }
   function picked() {
     const el = document.getElementById("an-contact");
-    if (!el) return null;
+    if (!document.getElementById("an-link")) return null;
     let link = document.getElementById("an-link").value.trim();
     if (link && !/^https?:\/\//i.test(link)) link = "https://" + link;
-    return { contact: el.value, photo: draftPhoto, link: safeLink(link.slice(0, 500)) };
+    return { contact: el ? el.value : "", photo: draftPhoto, link: safeLink(link.slice(0, 500)) };
   }
   async function save(annId, form, title, dept) {
     if (!form || !active()) return;
@@ -102,6 +103,29 @@ const AnnChat = (function () {
       if (contact) await ref.set({ uid: contact, title: String(title || "").slice(0, 200), dept: String(dept || "") });
       else if (contacts[annId]) await ref.delete();
     } catch (e) { console.warn(e); toast(tx("err")); }
+  }
+
+  // фото и ссылка мероприятия: communities/{cid}/eventExtras/{eventId}
+  async function saveEvent(eventId, form, dept) {
+    if (!form || !active()) return;
+    const ref = base().collection("eventExtras").doc(eventId);
+    try {
+      const chosen = await form.photo;
+      const photo = safeImg(chosen === null ? (evExtras[eventId] || {}).photo : chosen);
+      if (photo || form.link) await ref.set({ photo, link: form.link, dept: String(dept || "") });
+      else if (evExtras[eventId]) await ref.delete();
+    } catch (e) { console.warn(e); toast(tx("err")); }
+  }
+  function eventBanner(eventId) {
+    if (!active() || !eventId) return "";
+    subscribe();
+    const photo = safeImg((evExtras[eventId] || {}).photo);
+    return photo ? `<img class="an-banner ev-banner" src="${photo}" alt="">` : "";
+  }
+  function eventLink(eventId) {
+    if (!active() || !eventId) return "";
+    const href = safeLink((evExtras[eventId] || {}).link);
+    return href ? `<a class="btn btn-ghost btn-sm an-write" href="${esc(href)}" target="_blank" rel="noopener noreferrer">🔗 ${tx("openLink")}</a>` : "";
   }
 
   // ---------- на карточке объявления: баннер, ссылка, кнопка «Написать» ----------
@@ -257,5 +281,5 @@ const AnnChat = (function () {
     },
   });
 
-  return { field, picked, save, banner, button, rows, open, view };
+  return { field, picked, save, saveEvent, eventBanner, eventLink, banner, button, rows, open, view };
 })();

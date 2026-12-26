@@ -285,7 +285,8 @@ const HomeCards = (function () {
     openModal(`
       <h3 class="modal-title">${escapeHtml(c.title)}</h3>
       ${c.label ? `<p class="modal-sub">${escapeHtml(c.label)}</p>` : ""}
-      ${img ? `<img class="hc-poster" src="${img}" alt="">` : ""}
+      ${img ? `<img class="hc-poster" src="${img}" alt="">` : typeof AnnChat !== "undefined" ? AnnChat.eventBanner(c.eventId) : ""}
+      ${typeof AnnChat !== "undefined" ? AnnChat.eventLink(c.eventId) : ""}
       ${when ? `<p class="hc-d-row">🗓 ${escapeHtml(when)}</p>` : ""}
       ${c.place ? `<p class="hc-d-row">📍 <a class="map-link" href="${mapUrl(c.place)}" target="_blank" rel="noopener">${escapeHtml(c.place)}</a></p>` : ""}
       ${text ? `<p class="hc-d-text">${escapeHtml(text)}</p>` : ""}
@@ -323,6 +324,7 @@ const HomeCards = (function () {
     }
     return `
       <section class="card hero-card hc-card hc-${color}${c._past || c._later ? " hc-past" : ""}${canManage() ? " hc-admin" : ""}${hasMore(c) || planned ? " hc-tap" : ""}" data-ep-wrap ${planned ? EventPlan.tapAttrs(x) : hasMore(c) ? `data-hc="open" data-id="${escapeHtml(c.id)}"` : ""}>
+        ${typeof AnnChat !== "undefined" ? AnnChat.eventBanner(c.eventId) : ""}
         <div class="hero-next">
           <div class="hero-ticket-date">${left}</div>
           <div class="hero-ticket-info">

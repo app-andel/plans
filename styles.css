@@ -2043,3 +2043,6 @@ button.cl-man:focus-visible { outline: 2px solid var(--primary-deep); outline-of
 .an-banner { display: block; width: 100%; max-height: 240px; object-fit: cover; border-radius: var(--r-md); margin: 0 0 10px; }
 .an-banner[hidden] { display: none; }
 a.an-write { display: inline-flex; text-decoration: none; }
+.event-card:has(.ev-banner) { flex-wrap: wrap; }
+.event-card > .ev-banner { flex-basis: 100%; margin: 0; }
+.ev-banner { height: auto; aspect-ratio: 16 / 9; max-height: none; border-radius: var(--r-md); }

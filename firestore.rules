@@ -371,6 +371,20 @@ service cloud.firestore {
         allow update: if (isOwner(cid) || (canPart('news_e', resource.data.dept) && canPart('news_e', request.resource.data.dept))) && extraOk();
         allow delete: if isOwner(cid) || canPart('news_e', resource.data.dept);
       }
+      // Фото-баннер и ссылка мероприятия: меняет тот, кто может менять мероприятия
+      match /eventExtras/{ev} {
+        function eventExtraOk() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['photo', 'link', 'dept']) && d.dept is string
+            && d.photo is string && d.photo.size() <= 700000
+            && (d.photo == '' || d.photo.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+'))
+            && d.link is string && d.link.size() <= 500 && (d.link == '' || d.link.matches('(?i)https?://.*'));
+        }
+        allow read: if isMember(cid);
+        allow create: if (isOwner(cid) || canPart('events_e', request.resource.data.dept)) && eventExtraOk();
+        allow update: if (isOwner(cid) || (canPart('events_e', resource.data.dept) && canPart('events_e', request.resource.data.dept))) && eventExtraOk();
+        allow delete: if isOwner(cid) || canPart('events_e', resource.data.dept);
+      }
       // Переписка по объявлению: только написавший и контактное лицо
       match /annChats/{id} {
         allow read: if isMember(cid) && (resource.data.user == request.auth.uid || resource.data.contact == request.auth.uid);

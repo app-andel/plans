@@ -160,6 +160,7 @@ const Cal = (function () {
     return `
       <div class="sch-card ${open ? "open" : ""} ${canMenu(e) ? "has-menu" : ""}" style="--cc:${colorOf(e)}">
         ${menuButton(e)}
+        ${AnnChat.eventBanner(e.id)}
         <button class="sch-head" data-action="cal-card" data-id="${escapeHtml(id)}">
           <span class="sch-time">${escapeHtml(e.time || "")}</span>
           <span class="sch-title">${escapeHtml(loc(e, "title"))}</span>
@@ -168,6 +169,7 @@ const Cal = (function () {
         ${open ? `<div class="sch-body" data-ep-wrap>
           ${hasDesc ? `<p class="event-desc">${escapeHtml(loc(e, "description"))}</p>` : ""}
           ${Dept.meetLine(e)}
+          ${AnnChat.eventLink(e.id)}
           ${e.groupMeet ? "" : EventPlan.block(EventPlan.fromEvent(e, date))}
         </div>` : ""}
       </div>`;
@@ -203,12 +205,14 @@ const Cal = (function () {
     return `
       <div class="card cal-row ${canMenu(e) ? "has-menu" : ""}" data-ep-wrap style="--cc:${colorOf(e)}">
         ${menuButton(e)}
+        ${AnnChat.eventBanner(e.id)}
         <span class="event-time">${escapeHtml(e.time || "")}${badge}</span>
         <h3 class="event-title">${escapeHtml(loc(e, "title"))}</h3>
         <p class="event-meta">${loc(e, "location") ? "📍 " + escapeHtml(loc(e, "location")) : ""}${dep ? " · " + dep.icon + " " + escapeHtml(dep.name.split(" (")[0]) : ""}</p>
         ${Dept.meetLine(e)}
         ${Repeat.isRepeating(e) ? `<p class="event-meta">${tx("repeat")}</p>` : ""}
         ${e.description || e.description_ru || e.description_ua ? `<p class="event-desc">${escapeHtml(loc(e, "description"))}</p>` : ""}
+        ${AnnChat.eventLink(e.id)}
         ${e.groupMeet ? "" : EventPlan.block(EventPlan.fromEvent(e, date))}
       </div>`;
   }

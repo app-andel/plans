@@ -1105,6 +1105,7 @@ function renderHome() {
         const x = EventPlan.fromEvent(next, next.date), planned = EventPlan.has(x);
         return `
     <section class="card hero-card hc-tap" data-ep-wrap ${planned ? EventPlan.tapAttrs(x) : `data-hc="openev" data-event="${escapeHtml(next.id)}"`}>
+        ${typeof AnnChat !== "undefined" ? AnnChat.eventBanner(next.id) : ""}
         <div class="hero-next">
           <div class="hero-ticket-date">
             <span class="hero-ticket-day">${parts.day}</span>
@@ -1206,6 +1207,7 @@ function renderEventCard(e) {
   const parts = formatDateParts(date);
   return `
     <div class="card event-card" data-ep-wrap>
+      ${AnnChat.eventBanner(e.id)}
       <div class="date-chip">
         <span class="date-chip-day">${parts.day}</span>
         <span class="date-chip-month">${parts.month}</span>
@@ -1217,6 +1219,7 @@ function renderEventCard(e) {
         ${Dept.meetLine(e)}
         <p class="event-desc">${escapeHtml(loc(e, "description"))}</p>
         ${Repeat.cardInfo(e, date)}
+        ${AnnChat.eventLink(e.id)}
         ${e.join === "no" ? "" : `
         <div class="event-footer">
           <span class="event-count">👥 ${count}</span>
@@ -1875,6 +1878,7 @@ document.addEventListener("click", function (ev) {
           ${biInputs("ee", "location", t("evPlace"), e)}
           ${biInputs("ee", "description", t("evDesc"), e, true)}
           <label>${t("evWho")}<select class="input" id="ee-vis">${vopt("public", t("evPublic"))}${vopt("members", t("calendarMembers"))}${vopt("leaders", t("calendarLeaders"))}</select></label>
+          ${AnnChat.field(e.id, true)}
           <button class="btn btn-primary btn-full" data-action="submit-edit-event" data-event="${e.id}">${t("save")}</button>
         </div>`);
       break;
@@ -1895,7 +1899,9 @@ document.addEventListener("click", function (ev) {
         const patch = Object.assign({}, title, place, desc, { visibility });
         if (date) patch.date = date;
         patch.time = time;
+        const extra = AnnChat.picked();
         Admin.patchEvent(id, patch)
+          .then(() => AnnChat.saveEvent(id, extra, ""))
           .then(() => { closeModal(); toast(t("savedOk")); render(); })
           .catch((err) => { console.warn(err); toast(Admin.failText()); });
       })();
