@@ -2047,3 +2047,5 @@ a.an-write { display: inline-flex; text-decoration: none; }
 .event-card > .ev-banner { flex-basis: 100%; margin: 0; }
 .ev-banner { height: auto; aspect-ratio: 16 / 9; max-height: none; border-radius: var(--r-md); }
 .hero-card > .ev-banner { width: calc(100% - 20px); margin: 10px 10px 0; box-sizing: border-box; }
+/* баннеры объявлений и мероприятий: вертикальные 3:4 */
+.an-banner, .an-banner.ev-banner { height: auto; aspect-ratio: 3 / 4; max-height: none; object-fit: cover; }
