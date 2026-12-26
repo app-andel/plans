@@ -10,7 +10,7 @@
    ========================================================================= */
 const Groups = (function () {
   const L = {
-    ru: { plans: "Планы", addPlan: "＋ Пункт плана", editPlan: "Пункт плана", planTitle: "Что сделать", planNote: "Подробности", planPerson: "Ответственный", remind: "Напомнить тем, кто не ответил", noPlan: "Пока нет назначений.", stPending: "Ожидает ответа", stOk: "Подтвердил(а)", stReplace: "Нужна замена", okBtn: "Подтвердить", replaceBtn: "Нужна замена", change: "Изменить", fillReq: "Заполните обязательные поля", whoOther: "Другое имя", whoPh: "Кто проводит", songItem: "Песни", songPh: "Название песни или ссылка", planHint: "Нажимайте на пункты, они добавятся по порядку", ownItem: "Свой пункт", ready: ["Встреча и общение", "Молитва", "Песни", "Прославление", "Чтение Библии", "Обсуждение", "Свидетельства", "Молитвенные нужды", "Объявления", "Чаепитие"], newMeet: "Создать встречу", songs: "Песни", songsLabel: "Песни (каждая с новой строки, можно со ссылкой)", planT: "План", closeForm: "Отмена", emptyBlock: "Пока не добавлено. Нажмите «Изменить встречу».", emptyRead: "Пока не добавлено", want: "Хочу в группу", sent: "Заявка отправлена", openBtn: "Открыть", cancel: "Отозвать", phone: "Телефон", name: "Ваше имя", send: "Отправить заявку",
+    ru: { plans: "Планы", addPlan: "＋ Пункт плана", editPlan: "Пункт плана", planTitle: "Что сделать", planNote: "Подробности", planPerson: "Ответственный", remind: "Напомнить тем, кто не ответил", noPlan: "Пока нет назначений.", noDate: "Без даты", dateOpt: "Дата (можно не указывать)", nothing: "Пока нет встреч и планов.", needTopic: "Укажите тему", stPending: "Ожидает ответа", stOk: "Подтвердил(а)", stReplace: "Нужна замена", okBtn: "Подтвердить", replaceBtn: "Нужна замена", change: "Изменить", fillReq: "Заполните обязательные поля", whoOther: "Другое имя", whoPh: "Кто проводит", songItem: "Песни", songPh: "Название песни или ссылка", planHint: "Нажимайте на пункты, они добавятся по порядку", ownItem: "Свой пункт", ready: ["Встреча и общение", "Молитва", "Песни", "Прославление", "Чтение Библии", "Обсуждение", "Свидетельства", "Молитвенные нужды", "Объявления", "Чаепитие"], newMeet: "Создать встречу", songs: "Песни", songsLabel: "Песни (каждая с новой строки, можно со ссылкой)", planT: "План", closeForm: "Отмена", emptyBlock: "Пока не добавлено. Нажмите «Изменить встречу».", emptyRead: "Пока не добавлено", want: "Хочу в группу", sent: "Заявка отправлена", openBtn: "Открыть", cancel: "Отозвать", phone: "Телефон", name: "Ваше имя", send: "Отправить заявку",
       phoneNote: "Телефон увидит только руководитель группы.", back: "Все группы", preview: "Посмотреть как участник", previewOn: "Предпросмотр: данных группы здесь нет, показан только вид страницы", previewOff: "Выйти из просмотра", home: "Главная", tileChat: "Обсуждения и поддержка", tileMeet: "Встречи", tilePlan: "Кто за что отвечает", nextMeet: "Ближайшая встреча", tasksTitle: "Служение", team: "Наша команда", viewAll: "Посмотреть всех", more: "Подробнее",
       verse: "Ибо где двое или трое собраны во имя Мое, там Я посреди них.", verseRef: "Матфея 18:20", about: "О группе", noLeader: "не указан", settings: "Настройки группы", gName: "Название группы", gDay: "День встречи", gTime: "Время", gLeader: "Имя лидера (как показывать)", saved: "Сохранено", addPerson: "Добавить человека", added: "Добавлен в группу", addFail: "Не удалось: возможно, человек уже в группе", noOne: "Все уже в группе", meet: "Встречи", plan: "Служение", chat: "Чат", people: "Люди",
       my: "Моя группа", noMeet: "Встреч пока не запланировано", planLabel: "План встречи (каждый пункт с новой строки)", planBtn: "Вставить шаблон", planTpl: "Знакомство и общение\nПрославление\nМолитва\nСлово и обсуждение\nМолитвенные нужды\nУгощение", free: "Не назначено", rota: "График служения", editMeet: "Изменить встречу", addMeet: "Запланировать встречу", date: "Дата", time: "Время", topic: "Тема", save: "Сохранить",
@@ -21,7 +21,7 @@ const Groups = (function () {
       who: "Имя и телефон нужны, чтобы руководитель мог с вами связаться", lockMembers: "Адрес и участников видят только члены группы", lockChat: "Чат видят только участники группы", closeEdit: "Закрыть редактирование",
       lockList: "Список видят руководитель группы, руководитель домашних церквей и пастор", planEmpty: "Служение на встречу ещё не распределено", members: "участников", short: "Укажите имя и телефон",
       roles: ["Прославление", "Слово", "Молитва", "Угощение"], fill: "Не заполнены день, время и руководитель. Страница показывает только то, что указано.", fillBtn: "Указать день, время и руководителя", share: "Показывать мой телефон группе", pubNote: "Эту страницу видят все, в том числе гости. Телефон сюда не вписывайте." },
-    ua: { plans: "Плани", addPlan: "＋ Пункт плану", editPlan: "Пункт плану", planTitle: "Що зробити", planNote: "Подробиці", planPerson: "Відповідальний", remind: "Нагадати тим, хто не відповів", noPlan: "Поки немає призначень.", stPending: "Очікує відповіді", stOk: "Підтвердив(ла)", stReplace: "Потрібна заміна", okBtn: "Підтвердити", replaceBtn: "Потрібна заміна", change: "Змінити", fillReq: "Заповніть обовʼязкові поля", whoOther: "Інше ім'я", whoPh: "Хто проводить", songItem: "Пісні", songPh: "Назва пісні або посилання", planHint: "Натискайте на пункти, вони додадуться по порядку", ownItem: "Свій пункт", ready: ["Зустріч і спілкування", "Молитва", "Пісні", "Прославлення", "Читання Біблії", "Обговорення", "Свідчення", "Молитовні потреби", "Оголошення", "Чаювання"], newMeet: "Створити зустріч", songs: "Пісні", songsLabel: "Пісні (кожна з нового рядка, можна з посиланням)", planT: "План", closeForm: "Скасувати", emptyBlock: "Поки не додано. Натисніть «Змінити зустріч».", emptyRead: "Поки не додано", want: "Хочу до групи", sent: "Заявку надіслано", openBtn: "Відкрити", cancel: "Відкликати", phone: "Телефон", name: "Ваше ім'я", send: "Надіслати заявку",
+    ua: { plans: "Плани", addPlan: "＋ Пункт плану", editPlan: "Пункт плану", planTitle: "Що зробити", planNote: "Подробиці", planPerson: "Відповідальний", remind: "Нагадати тим, хто не відповів", noPlan: "Поки немає призначень.", noDate: "Без дати", dateOpt: "Дата (можна не вказувати)", nothing: "Поки немає зустрічей і планів.", needTopic: "Вкажіть тему", stPending: "Очікує відповіді", stOk: "Підтвердив(ла)", stReplace: "Потрібна заміна", okBtn: "Підтвердити", replaceBtn: "Потрібна заміна", change: "Змінити", fillReq: "Заповніть обовʼязкові поля", whoOther: "Інше ім'я", whoPh: "Хто проводить", songItem: "Пісні", songPh: "Назва пісні або посилання", planHint: "Натискайте на пункти, вони додадуться по порядку", ownItem: "Свій пункт", ready: ["Зустріч і спілкування", "Молитва", "Пісні", "Прославлення", "Читання Біблії", "Обговорення", "Свідчення", "Молитовні потреби", "Оголошення", "Чаювання"], newMeet: "Створити зустріч", songs: "Пісні", songsLabel: "Пісні (кожна з нового рядка, можна з посиланням)", planT: "План", closeForm: "Скасувати", emptyBlock: "Поки не додано. Натисніть «Змінити зустріч».", emptyRead: "Поки не додано", want: "Хочу до групи", sent: "Заявку надіслано", openBtn: "Відкрити", cancel: "Відкликати", phone: "Телефон", name: "Ваше ім'я", send: "Надіслати заявку",
       phoneNote: "Телефон побачить лише керівник групи.", back: "Усі групи", preview: "Подивитися як учасник", previewOn: "Попередній перегляд: даних групи тут немає, показано лише вигляд сторінки", previewOff: "Вийти з перегляду", home: "Головна", tileChat: "Обговорення та підтримка", tileMeet: "Зустрічі", tilePlan: "Хто за що відповідає", nextMeet: "Наступна зустріч", tasksTitle: "Служіння", team: "Наша команда", viewAll: "Переглянути всіх", more: "Докладніше",
       verse: "Бо де двоє чи троє зібрані в Ім'я Моє, там Я серед них.", verseRef: "Матвія 18:20", about: "Про групу", noLeader: "не вказано", settings: "Налаштування групи", gName: "Назва групи", gDay: "День зустрічі", gTime: "Час", gLeader: "Ім’я лідера (як показувати)", saved: "Збережено", addPerson: "Додати людину", added: "Додано до групи", addFail: "Не вдалося: можливо, людина вже в групі", noOne: "Усі вже в групі", meet: "Зустрічі", plan: "Служіння", chat: "Чат", people: "Люди",
       my: "Моя група", noMeet: "Зустрічей поки не заплановано", planLabel: "План зустрічі (кожен пункт з нового рядка)", planBtn: "Вставити шаблон", planTpl: "Знайомство та спілкування\nПрославлення\nМолитва\nСлово та обговорення\nМолитовні потреби\nЧастування", free: "Не призначено", rota: "Графік служіння", editMeet: "Змінити зустріч", addMeet: "Запланувати зустріч", date: "Дата", time: "Час", topic: "Тема", save: "Зберегти",
@@ -80,7 +80,7 @@ const Groups = (function () {
   const initials = (n) => String(n || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   const tel = (s) => String(s || "").replace(/[^+0-9]/g, "");
 
-  let slide = false, formOpen = false, editMeet = "", adding = false, owner = "", opened = "", tab = "about", asking = "", editing = false, preview = false;
+  let slide = false, editMeet = "", adding = false, owner = "", opened = "", tab = "about", asking = "", editing = false, preview = false;
   let cards = {}, room = null, drafts = {}, next = {};
   const off = (list) => list.forEach((f) => f());
   function closeRoom() { if (room) off(room.unsub.concat(Object.values(room.sub).flat())); room = null; }
@@ -169,7 +169,7 @@ const Groups = (function () {
   const docs = (s) => s.docs.map((d) => Object.assign({ id: d.id }, d.data()));
   function openRoom(g) {
     closeRoom();
-    const r = room = { g, count: 0, inside: inside(g), profile: {}, photos: [], people: [], requests: [], phones: {}, info: {}, meetings: [], plans: [], rsvp: {}, msgs: [], unsub: [], sub: {} };
+    const r = room = { g, count: 0, inside: inside(g), profile: {}, photos: [], people: [], requests: [], phones: {}, info: {}, meetings: [], plans: [], rsvp: {}, msgs: [], unsub: [], sub: {}, dated: [], undated: [] };
     const listen = (q, fn) => r.unsub.push(q.onSnapshot((s) => { if (room === r) { fn(s); soft(); } }, (e) => console.warn(e)));
     const ref = gref(g);
     listen(ref.collection("public").doc("profile"), (s) => { r.profile = s.exists ? s.data() : {}; });
@@ -186,8 +186,9 @@ const Groups = (function () {
     if (leads(g)) listen(ref.collection("requests"), (s) => { r.requests = docs(s); });
     if (!r.inside) return;
     listen(ref.collection("private").doc("info"), (s) => { r.info = s.exists ? s.data() : {}; });
-    listen(ref.collection("meetings").where("date", ">=", today()).orderBy("date").limit(20), (s) => {
-      r.meetings = docs(s);
+    const meetings = (key) => (s) => {
+      r[key] = docs(s);
+      r.meetings = r.dated.concat(r.undated);
       r.meetings.forEach((x) => {
         if (r.sub[x.id]) return;
         const at = ref.collection("meetings").doc(x.id);
@@ -196,14 +197,16 @@ const Groups = (function () {
           : at.collection("rsvp").doc(uid()).onSnapshot((y) => { r.rsvp[x.id] = y.exists ? [Object.assign({ id: uid() }, y.data())] : []; soft(); }, () => {});
         r.sub[x.id] = [answers];
       });
-    });
+    };
+    listen(ref.collection("meetings").where("date", ">=", today()).orderBy("date").limit(20), meetings("dated"));
+    listen(ref.collection("meetings").where("date", "==", "").limit(20), meetings("undated"));
     listen(ref.collection("plans").orderBy("date", "desc").limit(100), (s) => { r.plans = docs(s); });
     // новичок видит переписку только с момента вступления
     const since = leads(g) ? 0 : card(g).person.joinedAt;
     listen(ref.collection("messages").where("ts", ">=", since).orderBy("ts").limitToLast(100), (s) => { r.msgs = docs(s); });
     if (leads(g)) ref.collection("people").doc(uid()).get().then((s) => { if (!s.exists) return s.ref.set({ name: myName(), phone: "", joinedAt: Date.now() }); }).catch((e) => console.warn(e));
   }
-  function open(g, to) { sync(); adding = false; editMeet = ""; formOpen = false; shownBlocks.clear(); planShown = false; menuShown = false; menuPlan = ""; opened = g; tab = to || (inside(g) ? "home" : "about"); asking = ""; editing = false; preview = false; drafts = {}; openRoom(g); render(); }
+  function open(g, to) { sync(); adding = false; editMeet = ""; openPlans.clear(); menu = ""; opened = g; tab = to || (inside(g) ? "home" : "about"); asking = ""; editing = false; preview = false; drafts = {}; openRoom(g); render(); }
 
   const input = (key, ph, type, max) => `<input class="input" type="${type || "text"}" data-draft="${key}" placeholder="${ph}" maxlength="${max || 100}">`;
   const lock = (icon, text) => `<p class="gr-lock"><span aria-hidden="true">${icon}</span> ${text}</p>`;
@@ -293,24 +296,25 @@ const Groups = (function () {
     return `<div class="gr-tiles ${list.length > 3 ? "gr-tiles-4" : ""}">${list.map((id) => `<button class="gr-tile gr-tile-${id} ${tab === id ? "active" : ""}" aria-pressed="${tab === id}" data-gr="tab" data-v="${tab === id ? "home" : id}"><span class="gr-tile-ic">${ic(IC[id === "plans" ? "plan" : id])}</span><b>${t(id)}</b></button>`).join("")}</div>`;
   }
 
+  // общий список: встречи и пункты плана по датам, без даты — в конце
+  const when = (x) => (x.date || "9999") + (x.time || "");
+  function feedHtml() {
+    const items = room.meetings.map((x) => ({ x, html: meetCard }))
+      .concat(room.plans.filter((x) => !x.date || x.date >= today()).map((x) => ({ x, html: planCard })));
+    items.sort((a, b) => when(a.x).localeCompare(when(b.x)));
+    return items.map((i) => i.html(i.x)).join("") || `<p class="empty-note">${t("nothing")}</p>`;
+  }
+
   function homeView() {
-    const g = room.g, x = group(g) || {}, p = room.profile, nm = room.meetings[0];
-    const lname = loc(x, "leader"), when = [loc(x, "day"), x.time].filter(Boolean).join(", ");
-    const planAnim = unfold; unfold = false; // выезжает только при открытии
-    const meet = nm ? `<button class="gr-next-toggle" data-gr="next-plan" aria-expanded="${planShown}"><span class="gr-next-when">${esc(formatDateHuman(nm.date))} · ${esc(nm.time)}</span>
-        <span class="gr-next-topic">${esc(nm.topic)}</span><span class="gr-next-hint">${t("planT")} ${planShown ? "▴" : "▾"}</span></button>
-        ${room.info.address ? `<p class="gr-next-place">${mapLink(room.info.address)}</p>` : ""}
-        ${planShown && !formOpen ? `<div class="gr-next-plan${planAnim ? " gr-unfold" : ""}"><div>${extrasHtml(nm, true)}</div></div>` : ""}
-        ${leads(g) ? `<button class="gr-next-menu" data-gr="next-menu" aria-expanded="${menuShown}" aria-label="${t("editMeet")}">⋯</button>` : ""}
-        ${leads(g) && menuShown ? `<div class="gr-pop"><button data-gr="meet-edit" data-m="${esc(nm.id)}">${PENCIL}<span>${t("editMeet")}</span></button><button data-gr="meet-del" data-m="${esc(nm.id)}">${TRASH}<span>${t("del")}</span></button></div>` : ""}`
-      : `<p class="gr-next-place">${t("noMeet")}</p>`;
+    const g = room.g, x = group(g) || {};
+    const lname = loc(x, "leader"), day = [loc(x, "day"), x.time].filter(Boolean).join(", ");
     const reqs = leads(g) && room.requests.length ? `<div class="gr-soft gr-soft-peach"><p class="gr-soft-title">🔔 ${t("requests")}: ${room.requests.length}</p>
         <button class="btn btn-primary btn-full" data-gr="tab" data-v="people">${t("viewAll")} ›</button></div>` : "";
     const top = `
       ${reqs}
       <div class="gr-sum gr-sum-flat"><b class="gr-sum-name">${esc(title(g))}</b>
         <small>${t("leader")}: ${esc(lname || t("noLeader"))}</small>
-        ${when ? `<small>📅 ${esc(when)}</small>` : ""}</div>
+        ${day ? `<small>📅 ${esc(day)}</small>` : ""}</div>
       ${tilesHtml(g)}`;
     const section = { chat: chatHtml, meet: meetHtml, plans: plansHtml, people: peopleHtml, settings: settingsHtml }[tab];
     if (section) {
@@ -318,24 +322,15 @@ const Groups = (function () {
       slide = false; // анимация только при открытии, не при каждом обновлении данных
       return `${top}<div class="stack gr-section gr-section-${tab} ${anim ? "gr-slide" : ""}" style="--x:${((ids.includes(tab) ? (ids.indexOf(tab) + 0.5) / ids.length : 0.5)) * 100}%">${section()}</div>`;
     }
-    return `${top}
-      <div class="gr-next"><span class="gr-next-label">${t("nextMeet")}</span>${meet}</div>
-      ${createHtml()}`;
+    return `${top}<div class="stack gr-feed">${feedHtml()}</div>`;
   }
 
   /* ---- встречи: план, песни и служение лежат прямо в карточке встречи ---- */
   const mapLink = (a) => `📍 <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}" target="_blank" rel="noopener">${esc(a)}</a>`;
-  let planShown = false, unfold = false, menuShown = false, menuPlan = ""; // план ближайшей встречи на главной свёрнут
-  const shownBlocks = new Set();
-  document.addEventListener("toggle", (e) => {
-    const k = e.target.dataset && e.target.dataset.block;
-    if (!k) return;
-    if (e.target.open) shownBlocks.add(k); else shownBlocks.delete(k);
-  }, true);
+  let menu = ""; // открытое меню «⋯»: id встречи или пункта плана
+  const openPlans = new Set(); // у каких встреч развёрнут план
   const rows = (v) => String(v || "").split("\n").map((x) => x.trim()).filter(Boolean);
   const linked = (v) => esc(v).replace(/https?:\/\/[^\s<]+/g, (u) => `<a class="map-link" href="${u}" target="_blank" rel="noopener noreferrer">▶</a>`);
-  const fold = (key, label, count, body) => `<details class="gr-fold" data-block="${esc(key)}"${shownBlocks.has(key) ? " open" : ""}><summary><span>${label}</span>${count ? `<small>${count}</small>` : ""}</summary><div class="gr-fold-body">${body}</div></details>`;
-
   // пункты плана и песни под ними: строка «♪ …» — подпункт предыдущего пункта
   const SONG = "♪ ";
   const WHO = " | "; // «Пункт | Имя» — кто проводит
@@ -354,7 +349,7 @@ const Groups = (function () {
     if (other) name = prompt(t("whoOther")) || "";
     setWho(Number(i), name);
     delete drafts["who-" + i];
-    if (other) { e.target.blur(); refresh(); }
+    if (other) { e.target.blur(); redrawForm(); }
   });
   // только участники этой группы и её руководитель
   const whoNames = () => [...new Set([(group(room.g) || {}).leader, ...room.people.map((p) => p.name)].filter(Boolean))];
@@ -372,27 +367,26 @@ const Groups = (function () {
   }
   // песни из прежнего отдельного поля переносим в план
   const fullPlan = (x) => rows(x.plan).concat(rows(x.songs).length ? [t("songItem"), ...rows(x.songs).map((v) => SONG + v)] : []).join("\n");
-  function extrasHtml(x, plain) {
-    const lead = leads(room.g), empty = `<p class="th-sub">${t(lead ? "emptyBlock" : "emptyRead")}</p>`;
+  function extrasHtml(x) {
     const tree = planTree(fullPlan(x));
-    if (plain) {
-      const old = tree.length ? `<ol class="gr-plain">${tree.map((p) => `<li>${linked(p.text)}${p.who ? ` — <b>${esc(p.who)}</b>` : ""}${p.songs.length ? `<ul class="gr-songs">${p.songs.map((v) => `<li>♪ ${linked(v.text)}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ol>` : empty;
-      return `<div class="gr-plan-view"><strong>${t("planT")}</strong>${old}</div>`;
-    }
-    const plan = tree.length ? `<ol class="gr-program">${tree.map((p, n) => `<li><span class="gr-num">${n + 1}</span><span>${linked(p.text)}</span><span class="gr-resp">${esc(p.who)}</span>
-      ${p.songs.length ? `<ul class="gr-songs">${p.songs.map((v) => `<li>♪ ${linked(v.text)}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ol>` : empty;
-    return `<div class="gr-plan-view"><p class="gr-plan-label">${t("planT")}</p>${plan}</div>`;
-  }
-  // дата плашкой: число и короткий месяц
-  function dateBadge(date) {
-    const d = new Date(date + "T12:00:00");
-    const month = isNaN(d) ? "" : d.toLocaleDateString(lang() === "ua" ? "uk-UA" : "ru-RU", { day: "numeric", month: "short" }).replace(/^\d+\s*/, "").replace(/\./g, "");
-    return `<span class="gr-date" aria-hidden="true"><b>${esc(String(date).slice(8, 10))}</b><small>${esc(month)}</small></span>`;
+    const list = tree.length ? `<ol class="gr-plain">${tree.map((p) => `<li>${linked(p.text)}${p.who ? ` — <b>${esc(p.who)}</b>` : ""}${p.songs.length ? `<ul class="gr-songs">${p.songs.map((v) => `<li>♪ ${linked(v.text)}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ol>` : `<p class="th-sub">${t("emptyRead")}</p>`;
+    return `<div class="gr-plan-view"><strong>${t("planT")}</strong>${list}</div>`;
   }
   const PENCIL = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>`;
   const TRASH = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>`;
-  const leadButtons = (x) => (leads(room.g) ? `<button class="gr-icon-btn" data-gr="meet-edit" data-m="${esc(x.id)}" aria-label="${t("editMeet")}">${PENCIL}</button>
-    <details class="gr-more"><summary class="gr-icon-btn" aria-label="${t("del")}">⋯</summary><button class="btn btn-sm btn-ghost" data-gr="meet-del" data-m="${esc(x.id)}">${t("del")}</button></details>` : "");
+  // одна карточка встречи для главной группы и вкладки «Встречи»
+  function meetCard(x) {
+    const nearest = room.dated[0] && room.dated[0].id === x.id;
+    const shown = openPlans.has(x.id), address = x.address || room.info.address, id = `data-m="${esc(x.id)}"`;
+    const date = x.date ? formatDateHuman(x.date) : t("noDate");
+    return `<div class="gr-next${nearest ? "" : " gr-next-plain"}">${nearest ? `<span class="gr-next-label">${t("nextMeet")}</span>` : ""}
+      <button class="gr-next-toggle" data-gr="next-plan" ${id} aria-expanded="${shown}"><span class="gr-next-when">${esc(date)}${x.time ? " · " + esc(x.time) : ""}</span>
+        <span class="gr-next-topic">${esc(x.topic)}</span><span class="gr-next-hint">${t("planT")} ${shown ? "▴" : "▾"}</span></button>
+      ${address ? `<p class="gr-next-place">${mapLink(address)}</p>` : ""}
+      ${shown ? `<div class="gr-next-plan"><div>${extrasHtml(x)}</div></div>` : ""}
+      ${leads(room.g) ? `<button class="gr-next-menu" data-gr="card-menu" data-id="${esc(x.id)}" aria-expanded="${menu === x.id}" aria-label="${t("editMeet")}">⋯</button>` : ""}
+      ${leads(room.g) && menu === x.id ? `<div class="gr-pop"><button data-gr="meet-edit" ${id}>${PENCIL}<span>${t("editMeet")}</span></button><button data-gr="meet-del" ${id}>${TRASH}<span>${t("del")}</span></button></div>` : ""}</div>`;
+  }
 
   // план собирается нажатиями: готовые пункты и свои; ✕ убирает
   // обычный выпадающий список: подсказки datalist на Android не открываются
@@ -431,46 +425,62 @@ const Groups = (function () {
     addSong(Number(k.slice(5)));
     dropSongDrafts();
     e.target.blur();
-    refresh();
+    redrawForm();
   });
   // номера строк меняются, поэтому набранное в полях песен переносить нельзя
   const dropSongDrafts = () => Object.keys(drafts).filter((k) => k.startsWith("song-") || k.startsWith("who-")).forEach((k) => delete drafts[k]);
 
-  // кнопка «Создать встречу»; форма открывается только по нажатию
-  function createHtml() {
-    if (!leads(room.g)) return "";
-    if (!formOpen) return `<button class="btn btn-primary btn-full" data-gr="meet-new">＋ ${t("newMeet")}</button>`;
-    const area = (key, label, n) => `<label class="th-sub">${label}<textarea class="input" rows="${n}" maxlength="2000" data-draft="${key}"></textarea></label>`;
-    return `<div class="card form-stack"><strong>${t(editMeet ? "editMeet" : "newMeet")}</strong>${input("date", t("date"), "date")}${input("time", t("time"), "time")}${input("topic", t("topic"))}
+  // одно окно для новой и существующей встречи
+  const FORM = ["date", "time", "topic", "plan", "songs", "address", "item"];
+  function meetFormHtml() {
+    const field = (key, label, type, max) => `<label class="th-sub">${label}${input(key, "", type, max)}</label>`;
+    return `${field("topic", t("topic"))}${field("date", t("dateOpt"), "date")}${field("time", t("time"), "time")}${field("address", t("address"), "text", 200)}
       ${planEditor()}
-      <button class="btn btn-primary btn-full" data-gr="meet-add">${t("save")}</button>
-      <button class="btn btn-ghost btn-full" data-gr="meet-close">${t("closeForm")}</button></div>`;
+      <button class="btn btn-primary btn-full" data-gr="meet-add">${t("save")}</button>`;
+  }
+  function redrawForm() {
+    const el = document.getElementById("gr-mf");
+    if (!el) return;
+    el.innerHTML = meetFormHtml();
+    el.querySelectorAll("[data-draft]").forEach((i) => { if (drafts[i.dataset.draft] !== undefined) i.value = drafts[i.dataset.draft]; });
+  }
+  function meetForm(id) {
+    const x = room.meetings.find((y) => y.id === id);
+    FORM.forEach((k) => delete drafts[k]);
+    dropSongDrafts();
+    editMeet = x ? id : "";
+    Object.assign(drafts, x ? { date: x.date, time: x.time, topic: x.topic, plan: fullPlan(x) } : { time: (group(room.g) || {}).time || "" });
+    drafts.address = (x && x.address) || room.info.address || "";
+    openModal(`<h2 class="modal-title">${t(x ? "editMeet" : "newMeet")}</h2><div class="form-stack" id="gr-mf"></div>`);
+    redrawForm();
   }
 
   // планирование, как в отделе: что сделать, когда, кто отвечает и его ответ
-  const planList = () => room.plans.slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-  function plansHtml() {
+  const planList = () => room.plans.slice().sort((a, b) => when(a).localeCompare(when(b)));
+  function planCard(x) {
     const lead = leads(room.g);
-    const list = planList().map((x) => {
-      const at = `data-id="${esc(x.id)}"`;
-      const state = x.status === "confirmed" ? "stOk" : x.status === "needReplace" ? "stReplace" : "stPending";
-      return `<div class="card task-card gr-plan-card">
-        <div class="task-card-main"><div>
-          <p class="task-title">${esc(x.role)}</p>
-          <p class="task-sub">${esc(formatDateHuman(x.date))}${x.time ? ", " + esc(x.time) : ""}${x.name ? " · " + esc(x.name) : ""}</p>
-          ${x.note ? `<p class="task-sub">${esc(x.note)}</p>` : ""}
-        </div></div>
-        <div class="task-status status-${esc(x.status)}">${t(state)}</div>
-        ${x.personId === uid() ? `<div class="row-buttons">
-          <button class="btn btn-sm btn-primary" data-gr="plan-status" data-v="confirmed" ${at}>${t("okBtn")}</button>
-          <button class="btn btn-sm btn-ghost" data-gr="plan-status" data-v="needReplace" ${at}>${t("replaceBtn")}</button></div>` : ""}
-        ${lead ? `<button class="gr-next-menu gr-card-menu" data-gr="plan-menu" ${at} aria-expanded="${menuPlan === x.id}" aria-label="${t("change")}">⋯</button>` : ""}
-        ${lead && menuPlan === x.id ? `<div class="gr-pop"><button data-gr="plan-form" ${at}>${PENCIL}<span>${t("change")}</span></button><button data-gr="plan-del" ${at}>${TRASH}<span>${t("del")}</span></button></div>` : ""}
-      </div>`;
-    }).join("");
-    const top = lead ? `<button class="btn btn-primary btn-full" data-gr="plan-form">${t("addPlan")}</button>
-      <button class="btn btn-ghost btn-full" data-gr="plan-remind">${t("remind")}</button>` : "";
-    return `${top}${list || `<p class="empty-note">${t("noPlan")}</p>`}`;
+    const at = `data-id="${esc(x.id)}"`;
+    const state = x.status === "confirmed" ? "stOk" : x.status === "needReplace" ? "stReplace" : "stPending";
+    return `<div class="card task-card gr-plan-card">
+      <div class="task-card-main"><div>
+        <p class="task-title">${esc(x.role)}</p>
+        <p class="task-sub">${esc(x.date ? formatDateHuman(x.date) : t("noDate"))}${x.time ? ", " + esc(x.time) : ""}${x.name ? " · " + esc(x.name) : ""}</p>
+        ${x.note ? `<p class="task-sub">${esc(x.note)}</p>` : ""}
+      </div></div>
+      <div class="task-status status-${esc(x.status)}">${t(state)}</div>
+      ${x.personId === uid() ? `<div class="row-buttons">
+        <button class="btn btn-sm btn-primary" data-gr="plan-status" data-v="confirmed" ${at}>${t("okBtn")}</button>
+        <button class="btn btn-sm btn-ghost" data-gr="plan-status" data-v="needReplace" ${at}>${t("replaceBtn")}</button></div>` : ""}
+      ${lead ? `<button class="gr-next-menu gr-card-menu" data-gr="card-menu" ${at} aria-expanded="${menu === x.id}" aria-label="${t("change")}">⋯</button>` : ""}
+      ${lead && menu === x.id ? `<div class="gr-pop"><button data-gr="plan-form" ${at}>${PENCIL}<span>${t("change")}</span></button><button data-gr="plan-del" ${at}>${TRASH}<span>${t("del")}</span></button></div>` : ""}
+    </div>`;
+  }
+  // список сверху, кнопки внизу
+  function plansHtml() {
+    const list = planList().map(planCard).join("") || `<p class="empty-note">${t("noPlan")}</p>`;
+    const bottom = leads(room.g) ? `<button class="btn btn-ghost btn-full" data-gr="plan-remind">${t("remind")}</button>
+      <button class="btn btn-primary btn-full" data-gr="plan-form">${t("addPlan")}</button>` : "";
+    return `${list}${bottom}`;
   }
   function planForm(id) {
     const x = room.plans.find((y) => y.id === id) || {};
@@ -479,7 +489,7 @@ const Groups = (function () {
     openModal(`<h2 class="modal-title">${t("editPlan")}</h2>
       <div class="form-stack">
         <label>${t("planTitle")}<input class="input" id="gp-role" maxlength="200" value="${esc(x.role)}"></label>
-        <label>${t("date")}<input class="input" id="gp-date" type="date" value="${esc(x.date)}"></label>
+        <label>${t("dateOpt")}<input class="input" id="gp-date" type="date" value="${esc(x.date)}"></label>
         <label>${t("time")}<input class="input" id="gp-time" type="time" value="${esc(x.time)}"></label>
         <label>${t("planNote")}<textarea class="input" id="gp-note" maxlength="1000">${esc(x.note)}</textarea></label>
         <label>${t("planPerson")}<select class="input" id="gp-person"><option value="">—</option>${people.map((p) => `<option value="${esc(p.id)}"${p.id === x.personId ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
@@ -489,7 +499,7 @@ const Groups = (function () {
   async function planSave(id) {
     const val = (k) => document.getElementById("gp-" + k).value.trim();
     const role = val("role").slice(0, 200), date = val("date"), personId = val("person");
-    if (!role || !date) return toast(t("fillReq"));
+    if (!role) return toast(t("fillReq"));
     const old = room.plans.find((y) => y.id === id) || {};
     const person = room.people.find((p) => p.id === personId);
     const data = { role, date, time: val("time"), note: val("note").slice(0, 1000), personId,
@@ -501,18 +511,8 @@ const Groups = (function () {
   }
 
   function meetHtml() {
-    const lead = leads(room.g);
-    const address = lead
-      ? `<div class="card form-stack"><label>${t("address")}${input("address", esc(room.info.address || t("address")), "text", 200)}</label><button class="btn btn-ghost btn-full" data-gr="address">${t("save")}</button>${room.info.address ? `<p class="event-meta">${mapLink(room.info.address)}</p>` : ""}</div>`
-      : `<p class="event-meta">${room.info.address ? mapLink(room.info.address) : "📍 " + t("noAddress")}</p>`;
-    const list = room.meetings.map((x) => {
-      return `<div class="card gr-meeting">
-        <div class="gr-meeting-head">${dateBadge(x.date)}<p class="gr-meeting-title">${esc(formatDateHuman(x.date))}, ${esc(x.time)}</p>${leadButtons(x)}</div>
-        ${x.topic ? `<p class="event-desc">${esc(x.topic)}</p>` : ""}
-        ${extrasHtml(x)}
-      </div>`;
-    }).join("");
-    return `${createHtml()}${list || `<p class="empty-note">${t("noMeet")}</p>`}${address}`;
+    const list = room.meetings.map(meetCard).join("") || `<p class="empty-note">${t("noMeet")}</p>`;
+    return `${list}${leads(room.g) ? `<button class="btn btn-primary btn-full" data-gr="meet-new">＋ ${t("newMeet")}</button>` : ""}`;
   }
 
   /* ---- чат ---- */
@@ -659,37 +659,29 @@ const Groups = (function () {
       case "share": return ref.collection("people").doc(uid()).update({ phone: take("myphone").slice(0, 30) }); // пустое поле — скрыть
       case "address": { const v = take("address"); if (v) await ref.collection("private").doc("info").set({ address: v.slice(0, 200) }); return; }
       case "meet-add": {
-        const date = drafts.date, time = drafts.time || "", topic = String(drafts.topic || "").trim();
-        if (!date || !topic) return toast(t("date") + " · " + t("topic"));
-        delete drafts.date; delete drafts.time; delete drafts.topic;
-        const songs = take("songs").slice(0, 2000);
-        const data = { date, time, topic: topic.slice(0, 100) }, program = (flushSongs(), take("plan")).slice(0, 2000);
+        const date = drafts.date || "", time = drafts.time || "", topic = String(drafts.topic || "").trim();
+        if (!topic) return toast(t("needTopic"));
+        flushSongs();
+        const data = { date, time, topic: topic.slice(0, 100) };
+        const program = String(drafts.plan || "").slice(0, 2000), address = String(drafts.address || "").trim().slice(0, 200);
         if (program) data.plan = program;
-        if (songs) data.songs = songs;
-        if (editMeet) await ref.collection("meetings").doc(editMeet).set(data);
-        else await ref.collection("meetings").add(data);
-        editMeet = ""; formOpen = false;
-        return refresh();
+        // общий адрес группы во встречу не копируем
+        if (address && address !== room.info.address) data.address = address;
+        const list = ref.collection("meetings");
+        b.disabled = true;
+        try { await (editMeet ? list.doc(editMeet).set(data) : list.add(data)); } finally { b.disabled = false; }
+        editMeet = ""; closeModal();
+        return toast(t("saved"));
       }
-      case "meet-new": formOpen = true; editMeet = ""; drafts.time = (group(room.g) || {}).time || ""; return refresh();
-      case "meet-close": formOpen = false; editMeet = ""; ["date", "time", "topic", "plan", "songs"].forEach((k) => delete drafts[k]); return refresh();
-      case "next-plan": planShown = !planShown; unfold = planShown; return refresh();
-      case "next-menu": menuShown = !menuShown; return refresh();
-      case "meet-edit": {
-        menuShown = false;
-        const x = room.meetings.find((y) => y.id === mid);
-        if (!x) return;
-        editMeet = mid; formOpen = true; Object.assign(drafts, { date: x.date, time: x.time, topic: x.topic, plan: fullPlan(x) });
-        refresh();
-        const form = document.querySelector('#gr-root [data-draft="date"]');
-        if (form) form.scrollIntoView({ block: "center" });
-        return;
-      }
+      case "meet-new": return meetForm("");
+      case "next-plan": if (!openPlans.delete(mid)) openPlans.add(mid); return refresh();
+      case "card-menu": menu = menu === id ? "" : id; return refresh();
+      case "meet-edit": menu = ""; refresh(); return meetForm(mid);
       case "item-add": {
         const v = (b.dataset.title || take("item")).replace(/[|\n]/g, " ").trim();
         const next = rows(drafts.plan).concat(v ? [v] : []).join("\n");
         if (next.length <= 2000) drafts.plan = next;
-        return refresh();
+        return redrawForm();
       }
       case "item-del": {
         const list = rows(drafts.plan), i = Number(b.dataset.v);
@@ -698,23 +690,22 @@ const Groups = (function () {
         list.splice(i, n);
         drafts.plan = list.join("\n");
         dropSongDrafts();
-        return refresh();
+        return redrawForm();
       }
       case "song-add": {
         addSong(Number(b.dataset.v));
         dropSongDrafts();
-        return refresh();
+        return redrawForm();
       }
-      case "meet-del": menuShown = false; refresh(); if (confirm(t("sure"))) await meeting().delete(); return;
+      case "meet-del": menu = ""; refresh(); if (confirm(t("sure"))) await meeting().delete(); return;
       case "rsvp": return meeting().collection("rsvp").doc(uid()).set({ name: myName(), going: !!b.dataset.v });
-      case "plan-menu": menuPlan = menuPlan === id ? "" : id; return refresh();
-      case "plan-form": if (leads(g)) { menuPlan = ""; refresh(); planForm(id); } return;
+      case "plan-form": if (leads(g)) { menu = ""; refresh(); planForm(id); } return;
       case "plan-save": {
         b.disabled = true;
         try { await planSave(id); } finally { b.disabled = false; }
         return;
       }
-      case "plan-del": menuPlan = ""; refresh(); if (confirm(t("sure"))) await ref.collection("plans").doc(id).delete(); return;
+      case "plan-del": menu = ""; refresh(); if (confirm(t("sure"))) await ref.collection("plans").doc(id).delete(); return;
       case "plan-status": await ref.collection("plans").doc(id).update({ status: b.dataset.v }); return toast(t("saved"));
       case "plan-remind": return toast(`${t("remind")}: ${room.plans.filter((x) => x.status === "pending").length}`);
       case "send": {
@@ -736,7 +727,7 @@ const Groups = (function () {
   document.addEventListener("click", (e) => {
     if (e.target.closest && e.target.closest('[data-action="hg-edit"]')) return; // карандаш не открывает группу
     const b = e.target.closest && e.target.closest("[data-gr]");
-    if ((menuShown || menuPlan) && !(e.target.closest && e.target.closest(".gr-pop, .gr-next-menu"))) { menuShown = false; menuPlan = ""; if (!b) refresh(); }
+    if (menu && !(e.target.closest && e.target.closest(".gr-pop, .gr-next-menu"))) { menu = ""; if (!b) refresh(); }
     if (b) act(b).catch((err) => { console.warn(err); toast(t("err")); });
   });
   document.addEventListener("input", (e) => { const k = e.target.dataset && e.target.dataset.draft; if (k) drafts[k] = e.target.value; });
