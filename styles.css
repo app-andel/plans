@@ -2074,4 +2074,3 @@ a.an-write { display: inline-flex; text-decoration: none; }
 .gr-plan-view { padding-bottom: 8px; }
 .gr-tiles-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .gr-tile-plans { background: rgba(130, 90, 220, 0.16); }
-.gr-task { padding-top: 10px; border-top: 1px solid rgba(128,128,128,.25); }

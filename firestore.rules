@@ -579,6 +579,19 @@ service cloud.firestore {
           allow read: if inGroup();
           allow create, update: if inGroup() && uid == request.auth.uid && readOk(request.resource.data);
         }
+        // планирование группы: ведёт руководитель, назначенный отмечает только свой ответ
+        match /plans/{id} {
+          allow read: if inGroup();
+          allow create, update: if leadsGroup()
+            && request.resource.data.keys().hasOnly(['role', 'date', 'time', 'note', 'personId', 'name', 'status'])
+            && str(request.resource.data.role, 200) && str(request.resource.data.date, 10) && str(request.resource.data.time, 5)
+            && str(request.resource.data.note, 1000) && str(request.resource.data.personId, 128) && str(request.resource.data.name, 120)
+            && request.resource.data.status in ['pending', 'confirmed', 'needReplace'];
+          allow update: if inGroup() && resource.data.personId == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+            && request.resource.data.status in ['confirmed', 'needReplace'];
+          allow delete: if leadsGroup();
+        }
         match /meetings/{mid} {
           allow read: if inGroup();
           allow create, update: if leadsGroup()
