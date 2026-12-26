@@ -10,7 +10,7 @@
    ========================================================================= */
 const Groups = (function () {
   const L = {
-    ru: { whoPh: "Кто проводит", songItem: "Песни", songPh: "Название песни или ссылка", planHint: "Нажимайте на пункты, они добавятся по порядку", ownItem: "Свой пункт", ready: ["Встреча и общение", "Молитва", "Песни", "Прославление", "Чтение Библии", "Обсуждение", "Свидетельства", "Молитвенные нужды", "Объявления", "Чаепитие"], newMeet: "Создать встречу", songs: "Песни", songsLabel: "Песни (каждая с новой строки, можно со ссылкой)", planT: "План", closeForm: "Отмена", emptyBlock: "Пока не добавлено. Нажмите «Изменить встречу».", emptyRead: "Пока не добавлено", want: "Хочу в группу", sent: "Заявка отправлена", openBtn: "Открыть", cancel: "Отозвать", phone: "Телефон", name: "Ваше имя", send: "Отправить заявку",
+    ru: { whoOther: "Другое имя", whoPh: "Кто проводит", songItem: "Песни", songPh: "Название песни или ссылка", planHint: "Нажимайте на пункты, они добавятся по порядку", ownItem: "Свой пункт", ready: ["Встреча и общение", "Молитва", "Песни", "Прославление", "Чтение Библии", "Обсуждение", "Свидетельства", "Молитвенные нужды", "Объявления", "Чаепитие"], newMeet: "Создать встречу", songs: "Песни", songsLabel: "Песни (каждая с новой строки, можно со ссылкой)", planT: "План", closeForm: "Отмена", emptyBlock: "Пока не добавлено. Нажмите «Изменить встречу».", emptyRead: "Пока не добавлено", want: "Хочу в группу", sent: "Заявка отправлена", openBtn: "Открыть", cancel: "Отозвать", phone: "Телефон", name: "Ваше имя", send: "Отправить заявку",
       phoneNote: "Телефон увидит только руководитель группы.", back: "Все группы", preview: "Посмотреть как участник", previewOn: "Предпросмотр: данных группы здесь нет, показан только вид страницы", previewOff: "Выйти из просмотра", home: "Главная", tileChat: "Обсуждения и поддержка", tileMeet: "Встречи", tilePlan: "Кто за что отвечает", nextMeet: "Ближайшая встреча", tasksTitle: "Служение", team: "Наша команда", viewAll: "Посмотреть всех", more: "Подробнее",
       verse: "Ибо где двое или трое собраны во имя Мое, там Я посреди них.", verseRef: "Матфея 18:20", about: "О группе", noLeader: "не указан", settings: "Настройки группы", gName: "Название группы", gDay: "День встречи", gTime: "Время", gLeader: "Имя лидера (как показывать)", saved: "Сохранено", addPerson: "Добавить человека", added: "Добавлен в группу", addFail: "Не удалось: возможно, человек уже в группе", noOne: "Все уже в группе", meet: "Встречи", plan: "Служение", chat: "Чат", people: "Люди",
       my: "Моя группа", noMeet: "Встреч пока не запланировано", planLabel: "План встречи (каждый пункт с новой строки)", planBtn: "Вставить шаблон", planTpl: "Знакомство и общение\nПрославление\nМолитва\nСлово и обсуждение\nМолитвенные нужды\nУгощение", free: "Не назначено", rota: "График служения", editMeet: "Изменить встречу", addMeet: "Запланировать встречу", date: "Дата", time: "Время", topic: "Тема", save: "Сохранить",
@@ -21,7 +21,7 @@ const Groups = (function () {
       who: "Имя и телефон нужны, чтобы руководитель мог с вами связаться", lockMembers: "Адрес и участников видят только члены группы", lockChat: "Чат видят только участники группы", closeEdit: "Закрыть редактирование",
       lockList: "Список видят руководитель группы, руководитель домашних церквей и пастор", planEmpty: "Служение на встречу ещё не распределено", members: "участников", short: "Укажите имя и телефон",
       roles: ["Прославление", "Слово", "Молитва", "Угощение"], fill: "Не заполнены день, время и руководитель. Страница показывает только то, что указано.", fillBtn: "Указать день, время и руководителя", share: "Показывать мой телефон группе", pubNote: "Эту страницу видят все, в том числе гости. Телефон сюда не вписывайте." },
-    ua: { whoPh: "Хто проводить", songItem: "Пісні", songPh: "Назва пісні або посилання", planHint: "Натискайте на пункти, вони додадуться по порядку", ownItem: "Свій пункт", ready: ["Зустріч і спілкування", "Молитва", "Пісні", "Прославлення", "Читання Біблії", "Обговорення", "Свідчення", "Молитовні потреби", "Оголошення", "Чаювання"], newMeet: "Створити зустріч", songs: "Пісні", songsLabel: "Пісні (кожна з нового рядка, можна з посиланням)", planT: "План", closeForm: "Скасувати", emptyBlock: "Поки не додано. Натисніть «Змінити зустріч».", emptyRead: "Поки не додано", want: "Хочу до групи", sent: "Заявку надіслано", openBtn: "Відкрити", cancel: "Відкликати", phone: "Телефон", name: "Ваше ім'я", send: "Надіслати заявку",
+    ua: { whoOther: "Інше ім'я", whoPh: "Хто проводить", songItem: "Пісні", songPh: "Назва пісні або посилання", planHint: "Натискайте на пункти, вони додадуться по порядку", ownItem: "Свій пункт", ready: ["Зустріч і спілкування", "Молитва", "Пісні", "Прославлення", "Читання Біблії", "Обговорення", "Свідчення", "Молитовні потреби", "Оголошення", "Чаювання"], newMeet: "Створити зустріч", songs: "Пісні", songsLabel: "Пісні (кожна з нового рядка, можна з посиланням)", planT: "План", closeForm: "Скасувати", emptyBlock: "Поки не додано. Натисніть «Змінити зустріч».", emptyRead: "Поки не додано", want: "Хочу до групи", sent: "Заявку надіслано", openBtn: "Відкрити", cancel: "Відкликати", phone: "Телефон", name: "Ваше ім'я", send: "Надіслати заявку",
       phoneNote: "Телефон побачить лише керівник групи.", back: "Усі групи", preview: "Подивитися як учасник", previewOn: "Попередній перегляд: даних групи тут немає, показано лише вигляд сторінки", previewOff: "Вийти з перегляду", home: "Головна", tileChat: "Обговорення та підтримка", tileMeet: "Зустрічі", tilePlan: "Хто за що відповідає", nextMeet: "Наступна зустріч", tasksTitle: "Служіння", team: "Наша команда", viewAll: "Переглянути всіх", more: "Докладніше",
       verse: "Бо де двоє чи троє зібрані в Ім'я Моє, там Я серед них.", verseRef: "Матвія 18:20", about: "Про групу", noLeader: "не вказано", settings: "Налаштування групи", gName: "Назва групи", gDay: "День зустрічі", gTime: "Час", gLeader: "Ім’я лідера (як показувати)", saved: "Збережено", addPerson: "Додати людину", added: "Додано до групи", addFail: "Не вдалося: можливо, людина вже в групі", noOne: "Усі вже в групі", meet: "Зустрічі", plan: "Служіння", chat: "Чат", people: "Люди",
       my: "Моя група", noMeet: "Зустрічей поки не заплановано", planLabel: "План зустрічі (кожен пункт з нового рядка)", planBtn: "Вставити шаблон", planTpl: "Знайомство та спілкування\nПрославлення\nМолитва\nСлово та обговорення\nМолитовні потреби\nЧастування", free: "Не призначено", rota: "Графік служіння", editMeet: "Змінити зустріч", addMeet: "Запланувати зустріч", date: "Дата", time: "Час", topic: "Тема", save: "Зберегти",
@@ -354,8 +354,12 @@ const Groups = (function () {
   document.addEventListener("change", (e) => {
     const i = e.target.dataset && e.target.dataset.who;
     if (i === undefined || i === "") return;
-    setWho(Number(i), e.target.value);
+    let name = e.target.value;
+    const other = name === "__other";
+    if (other) name = prompt(t("whoOther")) || "";
+    setWho(Number(i), name);
     delete drafts["who-" + i];
+    if (other) { e.target.blur(); refresh(); }
   });
   // только участники этой группы и её руководитель
   const whoNames = () => [...new Set([(group(room.g) || {}).leader, ...room.people.map((p) => p.name)].filter(Boolean))];
@@ -383,13 +387,20 @@ const Groups = (function () {
   const leadButtons = (x) => (leads(room.g) ? `<div class="gr-row"><button class="btn btn-sm btn-ghost" data-gr="meet-edit" data-m="${esc(x.id)}">${t("editMeet")}</button><button class="btn btn-sm btn-ghost" data-gr="meet-del" data-m="${esc(x.id)}">${t("del")}</button></div>` : "");
 
   // план собирается нажатиями: готовые пункты и свои; ✕ убирает
+  // обычный выпадающий список: подсказки datalist на Android не открываются
+  function whoSelect(p) {
+    const names = whoNames();
+    if (p.who && !names.includes(p.who)) names.push(p.who);
+    return `<select class="input gr-who" aria-label="${t("whoPh")}" data-who="${p.i}" data-draft="who-${p.i}">
+      <option value="">${t("whoPh")}</option>${names.map((n) => `<option value="${esc(n)}"${n === p.who ? " selected" : ""}>${esc(n)}</option>`).join("")}
+      <option value="__other">✎ ${t("whoOther")}</option></select>`;
+  }
   function planEditor() {
     const tree = planTree(drafts.plan);
     const x = (i) => `<button type="button" class="gr-plan-x" data-gr="item-del" data-v="${i}" aria-label="${t("del")}">✕</button>`;
     return `<div class="gr-plan"><strong>${t("planT")}</strong>
-      <datalist id="gr-names">${whoNames().map((n) => `<option value="${esc(n)}"></option>`).join("")}</datalist>
       ${tree.length ? `<ol class="gr-plan-list">${tree.map((p, n) => `<li><div class="gr-plan-row"><span>${n + 1}. ${esc(p.text)}</span>${x(p.i)}</div>
-          <div class="gr-plan-song"><input class="input gr-who" list="gr-names" maxlength="60" placeholder="${t("whoPh")}" aria-label="${t("whoPh")}" data-who="${p.i}" data-draft="who-${p.i}" value="${esc(p.who)}"></div>
+          <div class="gr-plan-song">${whoSelect(p)}</div>
           ${p.songs.map((v) => `<div class="gr-plan-row gr-plan-song"><span>♪ ${esc(v.text)}</span>${x(v.i)}</div>`).join("")}
           ${SONG_ITEM.test(p.text) || p.songs.length ? `<div class="gr-row gr-plan-song">${input("song-" + p.i, t("songPh"), "text", 200)}<button type="button" class="btn btn-sm btn-ghost" data-gr="song-add" data-v="${p.i}" aria-label="＋">＋</button></div>` : ""}</li>`).join("")}</ol>` : `<p class="th-sub">${t("planHint")}</p>`}
       <div class="gr-chips">${t("ready").map((r) => `<button type="button" class="gr-chip gr-chip-btn" data-gr="item-add" data-title="${esc(r)}">＋ ${esc(r)}</button>`).join("")}</div>
