@@ -48,7 +48,7 @@
     }
     restoring = true;
     // сначала кнопки «назад» внутри самого экрана (чат, группа и т. п.)
-    let done = press('#main-content [data-cl="back"], #main-content [data-cl="list"], #main-content [data-gr="back"], #main-content .sp-back');
+    let done = press('#main-content [data-an="people"]') || press('#main-content [data-cl="back"], #main-content [data-cl="list"], #main-content [data-gr="back"], #main-content .sp-back');
     if (!done) {
       let prev = screens.pop();
       while (prev && same(prev, snap())) prev = screens.pop();
@@ -67,6 +67,21 @@
     }, 0);
     return done;
   }
+
+  // свайп вправо по открытому чату — назад к списку (на iPhone нет системного жеста в приложении)
+  let from = null;
+  main.addEventListener("touchstart", (e) => {
+    const t = e.touches[0];
+    from = e.touches.length === 1 && !e.target.closest("input, textarea, select, .pv-peers") ? { x: t.clientX, y: t.clientY, at: Date.now() } : null;
+  }, { passive: true });
+  main.addEventListener("touchcancel", () => { from = null; }, { passive: true });
+  main.addEventListener("touchend", (e) => {
+    const s = from, t = e.changedTouches[0];
+    from = null;
+    if (!s || Date.now() - s.at > 600 || t.clientX - s.x < 80 || Math.abs(t.clientY - s.y) > 50) return;
+    if (document.getElementById("modal-overlay") || !main.querySelector(".th-chat, #an-root, .cl-back")) return;
+    press('#main-content [data-an="people"]') || press('#main-content [data-cl="back"], #main-content [data-cl="list"]');
+  }, { passive: true });
 
   window.addEventListener("popstate", () => {
     if (leaving) { leaving = false; return; }

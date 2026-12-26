@@ -131,7 +131,7 @@ const Profile = (function () {
 
     const head = `
       <button type="button" class="pf-head" data-action="pf-toggle" aria-expanded="${state.open}">
-        <span class="profile-avatar">${escapeHtml((u.name || "?").charAt(0))}</span>
+        <span class="profile-avatar">${cloud && Cloud.S.user ? Avatar.inner(Cloud.S.user.uid, u.name) : escapeHtml((u.name || "?").charAt(0))}</span>
         <span class="pf-who">
           <span class="profile-name">${escapeHtml(tr(u.name))}</span>
           <span class="profile-phone">${escapeHtml(u.phone)}</span>
@@ -170,6 +170,7 @@ const Profile = (function () {
             <span class="pf-seg">${[["ru", "RU"], ["ua", "UA"]].map(([id, text]) =>
               `<button type="button" class="${current === id ? "active" : ""}" aria-pressed="${current === id}" data-action="set-language" data-lang="${id}">${text}</button>`).join("")}</span>
           </div>
+          ${cloud ? Avatar.block() : ""}
           ${cloud ? Access.security() + Gcal.block() + Push.block() + Badge.block() : ""}
           ${cloud && !manager ? communityRow : ""}
         </div>

@@ -340,11 +340,35 @@ service cloud.firestore {
         }
       }
 
+      // Фото в профиле: видят участники, меняет только сам человек
+      match /avatars/{uid} {
+        allow read: if isMember(cid);
+        allow create, update: if isMember(cid) && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['data'])
+          && request.resource.data.data is string && request.resource.data.data.size() < 60000
+          && request.resource.data.data.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+');
+        allow delete: if (isMember(cid) && uid == request.auth.uid) || isOwner(cid);
+      }
+
       // Кому писать по объявлению: назначает тот, кто может менять объявления
       match /annContacts/{ann} {
         allow read: if isMember(cid);
         allow create: if isOwner(cid) || canPart('news_e', request.resource.data.dept);
         allow update: if isOwner(cid) || (canPart('news_e', resource.data.dept) && canPart('news_e', request.resource.data.dept));
+        allow delete: if isOwner(cid) || canPart('news_e', resource.data.dept);
+      }
+      // Фото-баннер и ссылка объявления: меняет тот, кто может менять объявления
+      match /annExtras/{ann} {
+        function extraOk() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['photo', 'link', 'dept']) && d.dept is string
+            && d.photo is string && d.photo.size() <= 700000
+            && (d.photo == '' || d.photo.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+'))
+            && d.link is string && d.link.size() <= 500 && (d.link == '' || d.link.matches('(?i)https?://.*'));
+        }
+        allow read: if isMember(cid);
+        allow create: if (isOwner(cid) || canPart('news_e', request.resource.data.dept)) && extraOk();
+        allow update: if (isOwner(cid) || (canPart('news_e', resource.data.dept) && canPart('news_e', request.resource.data.dept))) && extraOk();
         allow delete: if isOwner(cid) || canPart('news_e', resource.data.dept);
       }
       // Переписка по объявлению: только написавший и контактное лицо

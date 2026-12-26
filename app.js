@@ -1158,6 +1158,7 @@ function renderHome() {
               <button class="ann-btn" data-action="ann-up" data-key="${escapeHtml(annKeyOf(a))}" aria-label="↑"${i === 0 ? " disabled" : ""}>▲</button>
               <button class="ann-btn" data-action="ann-down" data-key="${escapeHtml(annKeyOf(a))}" aria-label="↓"${i === feedSorted.length - 1 ? " disabled" : ""}>▼</button>
             </div>` : ""}
+            ${typeof AnnChat !== "undefined" ? AnnChat.banner(a) : ""}
             <p class="ann-title">${escapeHtml(loc(a, "title"))}</p>
             <p class="ann-text">${escapeHtml(loc(a, "text"))}</p>
             ${typeof AnnChat !== "undefined" ? AnnChat.button(a) : ""}

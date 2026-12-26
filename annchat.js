@@ -5,8 +5,8 @@
    ========================================================================= */
 const AnnChat = (function () {
   const L = {
-    ru: { who: "Кому писать (необязательно)", none: "— никому —", write: "Написать", inbox: "Сообщения", empty: "Пока никто не написал", noMsg: "Сообщений пока нет", input: "Сообщение…", ann: "Объявление", err: "Не удалось. Проверьте, опубликованы ли новые правила.", delAsk: "Удалить сообщение?" },
-    ua: { who: "Кому писати (необов'язково)", none: "— нікому —", write: "Написати", inbox: "Повідомлення", empty: "Поки ніхто не написав", noMsg: "Повідомлень поки немає", input: "Повідомлення…", ann: "Оголошення", err: "Не вдалося. Перевірте, чи опубліковані нові правила.", delAsk: "Видалити повідомлення?" },
+    ru: { photo: "Фото (баннер)", photoDel: "Убрать фото", link: "Ссылка (необязательно)", openLink: "Открыть ссылку", bad: "Не удалось открыть фото.", who: "Кому писать (необязательно)", none: "— никому —", write: "Написать", inbox: "Сообщения", empty: "Пока никто не написал", noMsg: "Сообщений пока нет", input: "Сообщение…", ann: "Объявление", err: "Не удалось. Проверьте, опубликованы ли новые правила.", delAsk: "Удалить сообщение?" },
+    ua: { photo: "Фото (банер)", photoDel: "Прибрати фото", link: "Посилання (необов'язково)", openLink: "Відкрити посилання", bad: "Не вдалося відкрити фото.", who: "Кому писати (необов'язково)", none: "— нікому —", write: "Написати", inbox: "Повідомлення", empty: "Поки ніхто не написав", noMsg: "Повідомлень поки немає", input: "Повідомлення…", ann: "Оголошення", err: "Не вдалося. Перевірте, чи опубліковані нові правила.", delAsk: "Видалити повідомлення?" },
   };
   const tx = (k) => L[lang()][k];
   const esc = (s) => escapeHtml(String(s == null ? "" : s));
@@ -15,7 +15,7 @@ const AnnChat = (function () {
   const base = () => firebase.firestore().doc(`communities/${Cloud.S.community.id}`);
   const chatId = (ann, contact, user) => `${ann}~${contact}~${user}`;
 
-  let key = "", unsubs = [], contacts = {}, mine = {}, theirs = {};
+  let key = "", unsubs = [], contacts = {}, extras = {}, draftPhoto = null, mine = {}, theirs = {};
   let cur = { ann: "", contact: "", user: "" }, msgs = [], msgUnsub = null, msgId = "", draft = "";
 
   const all = () => Object.values(Object.assign({}, mine, theirs));
@@ -25,10 +25,11 @@ const AnnChat = (function () {
   function subscribe() {
     const next = active() ? Cloud.S.community.id + "|" + uid() : "";
     if (next === key) return;
-    unsubs.forEach((f) => f()); unsubs = []; stopMsgs(); contacts = {}; mine = {}; theirs = {}; key = next;
+    unsubs.forEach((f) => f()); unsubs = []; stopMsgs(); contacts = {}; extras = {}; mine = {}; theirs = {}; key = next;
     if (!next) return;
     const warn = (e) => console.warn("annchat:", e);
     const map = (s) => Object.fromEntries(s.docs.map((d) => [d.id, Object.assign({ id: d.id, pending: d.metadata.hasPendingWrites }, d.data())]));
+    unsubs.push(base().collection("annExtras").onSnapshot((s) => { extras = map(s); redraw(); }, warn));
     unsubs.push(base().collection("annContacts").onSnapshot((s) => { contacts = map(s); redraw(); }, warn));
     const listen = (field, set) => unsubs.push(base().collection("annChats").where(field, "==", uid())
       .onSnapshot({ includeMetadataChanges: true }, (s) => { set(map(s)); ensure(); paint(); Chats.refresh(); }, warn));
@@ -42,33 +43,84 @@ const AnnChat = (function () {
     render();
   }
 
-  // ---------- кому писать: поле в форме объявления ----------
+  // ---------- поля в форме объявления: фото, ссылка, кому писать ----------
+  const safeImg = (v) => (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v || "") ? v : "");
+  const safeLink = (v) => (/^https?:\/\/[^\s]+$/i.test(v || "") ? v : "");
   function field(annId) {
     if (!active()) return "";
     subscribe();
+    draftPhoto = null; // null — фото не меняли, "" — убрать
+    const x = extras[annId] || {}, photo = safeImg(x.photo);
     const chosen = (contacts[annId] || {}).uid || "";
     const people = (Cloud.S.members || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), "uk"));
-    return `<label>${tx("who")}<select class="input" id="an-contact"><option value="">${tx("none")}</option>${people.map((m) => `<option value="${esc(m.id)}"${m.id === chosen ? " selected" : ""}>${esc(m.name || m.email)}</option>`).join("")}</select></label>`;
+    return `<label>${tx("photo")}<input class="input" type="file" accept="image/*" id="an-photo"></label>
+      <img id="an-preview" class="an-banner" alt="" ${photo ? `src="${photo}"` : "hidden"}>
+      <button type="button" class="btn btn-ghost btn-sm" id="an-photo-del" data-an="nophoto" ${photo ? "" : "hidden"}>${tx("photoDel")}</button>
+      <label>${tx("link")}<input class="input" type="url" id="an-link" maxlength="500" placeholder="https://" value="${esc(x.link || "")}"></label>
+      <label>${tx("who")}<select class="input" id="an-contact"><option value="">${tx("none")}</option>${people.map((m) => `<option value="${esc(m.id)}"${m.id === chosen ? " selected" : ""}>${esc(m.name || m.email)}</option>`).join("")}</select></label>`;
   }
-  const picked = () => { const el = document.getElementById("an-contact"); return el ? el.value : null; };
-  async function save(annId, contact, title, dept) {
-    if (contact === null || !active()) return;
-    const ref = base().collection("annContacts").doc(annId);
+  function preview(src) {
+    const img = document.getElementById("an-preview"), del = document.getElementById("an-photo-del");
+    if (!img) return;
+    if (src) img.src = src; else img.removeAttribute("src");
+    img.hidden = del.hidden = !src;
+  }
+  // уменьшаем до ширины 1200 и сжимаем, пока не поместится в базу
+  function shrink(file) {
+    return new Promise((res, rej) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        let width = Math.min(1200, img.width), out = "";
+        for (let i = 0; i < 6 && (!out || out.length > 600000); i++, width *= 0.8) {
+          const c = document.createElement("canvas");
+          c.width = Math.round(width); c.height = Math.max(1, Math.round(width * img.height / img.width));
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          out = c.toDataURL("image/jpeg", 0.8);
+        }
+        URL.revokeObjectURL(url);
+        res(out);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("image")); };
+      img.src = url;
+    });
+  }
+  function picked() {
+    const el = document.getElementById("an-contact");
+    if (!el) return null;
+    let link = document.getElementById("an-link").value.trim();
+    if (link && !/^https?:\/\//i.test(link)) link = "https://" + link;
+    return { contact: el.value, photo: draftPhoto, link: safeLink(link.slice(0, 500)) };
+  }
+  async function save(annId, form, title, dept) {
+    if (!form || !active()) return;
+    const contact = form.contact, ref = base().collection("annContacts").doc(annId), extra = base().collection("annExtras").doc(annId);
     try {
+      const chosen = await form.photo;
+      const photo = safeImg(chosen === null ? (extras[annId] || {}).photo : chosen);
+      if (photo || form.link) await extra.set({ photo, link: form.link, dept: String(dept || "") });
+      else if (extras[annId]) await extra.delete();
       if (contact) await ref.set({ uid: contact, title: String(title || "").slice(0, 200), dept: String(dept || "") });
       else if (contacts[annId]) await ref.delete();
     } catch (e) { console.warn(e); toast(tx("err")); }
   }
 
-  // ---------- кнопка на карточке объявления ----------
+  // ---------- на карточке объявления: баннер, ссылка, кнопка «Написать» ----------
+  function banner(a) {
+    if (!active()) return "";
+    subscribe();
+    const photo = safeImg((extras[a.id] || {}).photo);
+    return photo ? `<img class="an-banner" src="${photo}" alt="">` : "";
+  }
   function button(a) {
     if (!active()) return "";
     subscribe();
+    const href = safeLink((extras[a.id] || {}).link);
+    const link = href ? `<a class="btn btn-ghost btn-sm an-write" href="${esc(href)}" target="_blank" rel="noopener noreferrer">🔗 ${tx("openLink")}</a> ` : "";
     const c = contacts[a.id];
-    if (!c) return "";
+    if (!c) return link;
     const me = c.uid === uid();
     const name = PrivateChat.person(c.uid).name;
-    return `<button type="button" class="btn btn-primary btn-sm an-write" data-an="open" data-id="${esc(a.id)}">💬 ${me ? tx("inbox") : `${tx("write")}: ${esc(name)}`}</button>`;
+    return `${link}<button type="button" class="btn btn-primary btn-sm an-write" data-an="open" data-id="${esc(a.id)}">💬 ${me ? tx("inbox") : `${tx("write")}: ${esc(name)}`}</button>`;
   }
 
   // ---------- список «Чаты» ----------
@@ -126,7 +178,7 @@ const AnnChat = (function () {
       const s = seen(), list = Object.values(theirs).filter((c) => c.ann === cur.ann).sort((a, b) => b.ts - a.ts);
       return head + (list.length ? `<div class="card cl-list">${list.map((c) => `
         <button type="button" class="cl-row${fresh(c, s) ? " fresh" : ""}" data-an="person" data-user="${esc(c.user)}">
-          <span class="cl-icon">👤</span>
+          ${Avatar.face(c.user, c.userName)}
           <span class="cl-body"><span class="cl-name">${esc(c.userName)}</span><span class="cl-text">${esc(c.last)}</span></span>
           <span class="cl-side">${fresh(c, s) ? `<span class="cl-n">●</span>` : ""}</span>
         </button>`).join("")}</div>` : `<p class="empty-note">${tx("empty")}</p>`);
@@ -170,6 +222,12 @@ const AnnChat = (function () {
     } catch (e) { console.warn(e); draft = text; paint(); MsgUI.setReply("annchat", reply); toast(tx("err")); }
   }
 
+  document.addEventListener("change", (e) => {
+    if (e.target.id !== "an-photo" || !e.target.files || !e.target.files[0]) return;
+    const before = draftPhoto;
+    draftPhoto = shrink(e.target.files[0]).then((out) => { preview(out); return out; })
+      .catch((err) => { console.warn(err); toast(tx("bad")); return before; });
+  });
   document.addEventListener("input", (e) => { if (e.target.id === "an-input") draft = e.target.value; });
   document.addEventListener("keydown", (e) => {
     if (e.target.id !== "an-input" || e.key !== "Enter" || e.shiftKey) return;
@@ -183,6 +241,7 @@ const AnnChat = (function () {
     else if (a === "person") { stopMsgs(); draft = ""; cur.user = b.dataset.user; ensure(); paint(); }
     else if (a === "people") { stopMsgs(); cur.user = ""; paint(); }
     else if (a === "send") send();
+    else if (a === "nophoto") { draftPhoto = ""; document.getElementById("an-photo").value = ""; preview(""); }
   });
 
   const openRef = () => (document.getElementById("an-msgs") && curId() && find(curId()) ? base().collection("annChats").doc(curId()) : null);
@@ -198,5 +257,5 @@ const AnnChat = (function () {
     },
   });
 
-  return { field, picked, save, button, rows, open, view };
+  return { field, picked, save, banner, button, rows, open, view };
 })();

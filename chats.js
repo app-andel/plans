@@ -5,13 +5,13 @@
    ========================================================================= */
 const Chats = (function () {
   const L = {
-    ru: { chats: "Чаты", people: "Участники", team: "Команда", empty: "Пока нет доступных чатов.", none: "Сообщений пока нет", priv: "Личное сообщение", fAll: "Все", fEvents: "Мероприятия", ministers: "Служители церкви", others: "Остальные участники", edit: "Изменить", done: "Готово", nobody: "пока никого", you: "это вы", r_leader: "Руководитель", r_owner: "Основатель", r_pastor: "Пастор", r_presbyter: "Пресвитер", r_admin: "Администратор", everyone: "Все люди", all: "Отделы", persons: "чел.", nodep: "Отделов пока нет.", find: "Найти по имени", total: "Всего в общине", write: "Написать", notFound: "Никого не найдено" },
-    ua: { chats: "Чати", people: "Учасники", team: "Команда", empty: "Поки немає доступних чатів.", none: "Повідомлень поки немає", priv: "Особисте повідомлення", fAll: "Усі", fEvents: "Заходи", ministers: "Служителі церкви", others: "Інші учасники", edit: "Змінити", done: "Готово", nobody: "поки нікого", you: "це ви", r_leader: "Керівник", r_owner: "Засновник", r_pastor: "Пастор", r_presbyter: "Пресвітер", r_admin: "Адміністратор", everyone: "Усі люди", all: "Відділи", persons: "осіб", nodep: "Відділів поки немає.", find: "Знайти за ім'ям", total: "Усього в громаді", write: "Написати", notFound: "Нікого не знайдено" },
+    ru: { pin: "Закрепить", unpin: "Открепить", chats: "Чаты", people: "Участники", team: "Команда", empty: "Пока нет доступных чатов.", none: "Сообщений пока нет", priv: "Личное сообщение", fAll: "Все", fEvents: "Мероприятия", ministers: "Служители церкви", others: "Остальные участники", edit: "Изменить", done: "Готово", nobody: "пока никого", you: "это вы", r_leader: "Руководитель", r_owner: "Основатель", r_pastor: "Пастор", r_presbyter: "Пресвитер", r_admin: "Администратор", everyone: "Все люди", all: "Отделы", persons: "чел.", nodep: "Отделов пока нет.", find: "Найти по имени", total: "Всего в общине", write: "Написать", notFound: "Никого не найдено" },
+    ua: { pin: "Закріпити", unpin: "Відкріпити", chats: "Чати", people: "Учасники", team: "Команда", empty: "Поки немає доступних чатів.", none: "Повідомлень поки немає", priv: "Особисте повідомлення", fAll: "Усі", fEvents: "Заходи", ministers: "Служителі церкви", others: "Інші учасники", edit: "Змінити", done: "Готово", nobody: "поки нікого", you: "це ви", r_leader: "Керівник", r_owner: "Засновник", r_pastor: "Пастор", r_presbyter: "Пресвітер", r_admin: "Адміністратор", everyone: "Усі люди", all: "Відділи", persons: "осіб", nodep: "Відділів поки немає.", find: "Знайти за ім'ям", total: "Усього в громаді", write: "Написати", notFound: "Нікого не знайдено" },
   };
   const tx = (k) => L[lang()][k];
   const KEY = "church_app_chats_v1:";
   const esc = (s) => escapeHtml(String(s == null ? "" : s));
-  let evId = "", only = "all", dm = "", annId = "", picked = "", view = "chats", back = false, query = "", subKey = "", unsubs = [], groupUnsubs = {}, dept = {}, group = {}, personal = [];
+  let evId = "", dm = "", annId = "", picked = "", view = "chats", back = false, query = "", subKey = "", unsubs = [], groupUnsubs = {}, dept = {}, group = {}, personal = [];
 
   const active = () => typeof Cloud !== "undefined" && cloudOn() && !!Cloud.S.member && !!Cloud.S.community;
   const uid = () => Cloud.S.user.uid;
@@ -92,7 +92,7 @@ const Chats = (function () {
     const me2 = (c) => (c.p || []).find((x) => x !== me);
     const priv = (other, ts, from) => {
       const key = "p:" + [me, other].sort().join("_");
-      out.push({ key, kind: "private", id: other, icon: "🔒", name: PrivateChat.person(other).name || "—",
+      out.push({ key, kind: "private", id: other, icon: Avatar.face(other, PrivateChat.person(other).name), face: true, name: PrivateChat.person(other).name || "—",
         ts, text: tx("priv"), n: ts && from !== me && ts > (read[key] || read.start) ? 1 : 0 });
     };
     AnnChat.rows().forEach((r) => out.push(r));
@@ -113,16 +113,57 @@ const Chats = (function () {
       : d.toLocaleDateString(lang() === "ua" ? "uk-UA" : "ru-RU", { day: "numeric", month: "short" });
   };
 
+  // закреплённые чаты (на этом устройстве): долгое нажатие по строке
+  const PINS = () => "church_app_pins_v1:" + uid();
+  function pins() { try { return JSON.parse(localStorage.getItem(PINS())) || []; } catch (e) { return []; } }
+  function togglePin(key) {
+    const list = pins(), i = list.indexOf(key);
+    if (i < 0) list.push(key); else list.splice(i, 1);
+    try { localStorage.setItem(PINS(), JSON.stringify(list)); } catch (e) { /* без сохранения */ }
+    paint();
+  }
+  const PIN_ICON = `<svg class="cl-pin" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M8 3h8l-1 2v5l3 3v2h-5v6l-1 1-1-1v-6H6v-2l3-3V5z"/></svg>`;
+  let holdTimer = 0, holdFrom = null, held = false;
+  const stopHold = () => clearTimeout(holdTimer);
+  function pinMenu(key) {
+    stopHold();
+    const row = rows().find((r) => r.key === key);
+    if (!row) return;
+    held = true;
+    const on = pins().includes(key);
+    openModal(`<h2 class="modal-title">${esc(row.name)}</h2>
+      <button type="button" class="btn btn-primary btn-full" data-cl="pin" data-key="${esc(key)}">📌 ${tx(on ? "unpin" : "pin")}</button>`);
+  }
+  document.addEventListener("pointerdown", (e) => {
+    held = false; stopHold();
+    const b = e.target.closest && e.target.closest(".cl-chat");
+    if (!b) return;
+    holdFrom = { x: e.clientX, y: e.clientY };
+    holdTimer = setTimeout(() => pinMenu(b.dataset.key), 500);
+  }, true);
+  document.addEventListener("pointermove", (e) => { if (holdFrom && Math.hypot(e.clientX - holdFrom.x, e.clientY - holdFrom.y) > 10) stopHold(); }, true);
+  ["pointerup", "pointercancel", "scroll"].forEach((n) => document.addEventListener(n, stopHold, true));
+  document.addEventListener("contextmenu", (e) => {
+    const b = e.target.closest && e.target.closest(".cl-chat");
+    if (!b) return;
+    e.preventDefault();
+    if (!held) pinMenu(b.dataset.key);
+  });
+  // отпускание после долгого нажатия не должно открывать чат или сразу нажимать кнопку в окне
+  window.addEventListener("click", (e) => { if (held) { held = false; e.preventDefault(); e.stopPropagation(); } }, true);
+
+  // все чаты в одном окне: сначала закреплённые, затем свежие
   function listHtml() {
-    const every = rows(), events = every.filter((r) => r.kind === "event");
-    const filter = events.length ? `<div class="th-seg">${[["all", "fAll"], ["event", "fEvents"]].map(([v, k]) => `<button class="${only === v ? "active" : ""}" data-cl="only" data-v="${v}">${tx(k)}</button>`).join("")}</div>` : "";
-    const list = only === "event" && events.length ? events : every;
-    if (!list.length) return `<p class="empty-note">${tx("empty")}</p>`;
-    return `${filter}<div class="card cl-list">${list.map((r) => `
-      <button type="button" class="cl-row${r.n ? " fresh" : ""}" data-cl="open" data-key="${esc(r.key)}">
-        <span class="cl-icon">${r.icon}</span>
-        <span class="cl-body"><span class="cl-name">${esc(r.name)}</span><span class="cl-text">${esc(r.text)}</span></span>
-        <span class="cl-side"><span class="cl-when">${when(r.ts)}</span>${r.n ? `<span class="cl-n">${r.n > 29 ? "29+" : r.n}</span>` : ""}</span>
+    const pinned = pins();
+    const every = rows().sort((a, b) => pinned.includes(b.key) - pinned.includes(a.key));
+    if (!every.length) return `<p class="empty-note">${tx("empty")}</p>`;
+    return `<div class="cl-chats">${every.map((r) => `
+      <button type="button" class="cl-chat${r.n ? " fresh" : ""}" data-cl="open" data-key="${esc(r.key)}">
+        ${r.face ? r.icon : `<span class="cl-icon">${r.icon}</span>`}
+        <span class="cl-main">
+          <span class="cl-line"><span class="cl-title">${esc(r.name)}</span><span class="cl-when">${pinned.includes(r.key) ? PIN_ICON : ""}${when(r.ts)}</span></span>
+          <span class="cl-line"><span class="cl-text">${esc(r.text)}</span>${r.n ? `<span class="cl-n">${r.n > 29 ? "29+" : r.n}</span>` : ""}</span>
+        </span>
       </button>`).join("")}</div>`;
   }
 
@@ -134,16 +175,13 @@ const Chats = (function () {
   // email вместо имени простому участнику не показываем
   const nameOf = (m) => m.name || (Cloud.S.member.role !== "member" && m.email) || "—";
   const byName = (a, b) => String(a.name || "").localeCompare(String(b.name || ""), "uk");
-  const initials = (name) => String(name).trim().split(/\s+/).slice(0, 2).map((w) => Array.from(w)[0] || "").join("").toUpperCase();
-  // постоянный оттенок для каждого человека
-  const tone = (id) => Array.from(String(id)).reduce((n, c) => n + c.charCodeAt(0), 0) % 5;
   const CHAT_ICON = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>`;
 
   function line(m, id) {
     const me = m.id === uid(), write = !me && PrivateChat.allowed(m.id);
     const tag = write ? "button" : "div", role = roleName(m, id), name = nameOf(m);
     return `<${tag}${write ? ` type="button" data-cl="dm" data-uid="${esc(m.id)}" title="${tx("write")}"` : ""} class="cl-man${role ? " lead" : ""}" data-name="${esc(name.toLowerCase())}">
-      <span class="cl-dot t${tone(m.id)}">${esc(initials(name))}</span>
+      ${Avatar.face(m.id, name)}
       <span class="cl-who"><span class="cl-full">${esc(name)}${me ? ` <small>(${tx("you")})</small>` : ""}</span>${role ? `<span class="cl-role">${role}</span>` : ""}</span>
       ${write ? `<span class="cl-write">${CHAT_ICON}</span>` : ""}</${tag}>`;
   }
@@ -302,9 +340,9 @@ const Chats = (function () {
     if (b.dataset.cl === "view") { view = b.dataset.view; render(); }
     else if (b.dataset.cl === "open") { if (b.dataset.key.startsWith("a:")) AnnChat.open(b.dataset.key.slice(2)); else open(b.dataset.key); }
     else if (b.dataset.cl === "edit") { picked = picked === b.dataset.id ? "" : b.dataset.id; render(); }
+    else if (b.dataset.cl === "pin") { closeModal(); togglePin(b.dataset.key); }
     else if (b.dataset.cl === "dm") openDm(b.dataset.uid);
     else if (b.dataset.cl === "list") { dm = ""; evId = ""; annId = ""; render(); }
-    else if (b.dataset.cl === "only") { only = b.dataset.v; render(); }
     else if (b.dataset.cl === "back") { back = false; view = "chats"; AppState.tab = "team"; AppState.activeDepartment = null; render(); }
   }, true);
 
