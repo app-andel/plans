@@ -357,7 +357,8 @@ const Groups = (function () {
     setWho(Number(i), e.target.value);
     delete drafts["who-" + i];
   });
-  const whoNames = () => [...new Set(room.people.map((p) => p.name).concat(typeof Duty !== "undefined" ? Duty.people("").map((p) => p.n) : []).filter(Boolean))];
+  // только участники этой группы и её руководитель
+  const whoNames = () => [...new Set([(group(room.g) || {}).leader, ...room.people.map((p) => p.name)].filter(Boolean))];
   const SONG_ITEM = /пісн|песн|прославл/i;
   function planTree(text) {
     const tree = [];
