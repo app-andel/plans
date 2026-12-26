@@ -324,7 +324,7 @@ const HomeCards = (function () {
     }
     return `
       <section class="card hero-card hc-card hc-${color}${c._past || c._later ? " hc-past" : ""}${canManage() ? " hc-admin" : ""}${hasMore(c) || planned ? " hc-tap" : ""}" data-ep-wrap ${planned ? EventPlan.tapAttrs(x) : hasMore(c) ? `data-hc="open" data-id="${escapeHtml(c.id)}"` : ""}>
-        ${typeof AnnChat !== "undefined" ? AnnChat.eventBanner(c.eventId) : ""}
+        ${okImage(c.image) ? `<img class="an-banner ev-banner" src="${okImage(c.image)}" alt="">` : typeof AnnChat !== "undefined" ? AnnChat.eventBanner(c.eventId) : ""}
         <div class="hero-next">
           <div class="hero-ticket-date">${left}</div>
           <div class="hero-ticket-info">
