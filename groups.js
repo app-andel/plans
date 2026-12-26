@@ -10,7 +10,7 @@
    ========================================================================= */
 const Groups = (function () {
   const L = {
-    ru: { whoOther: "Другое имя", whoPh: "Кто проводит", songItem: "Песни", songPh: "Название песни или ссылка", planHint: "Нажимайте на пункты, они добавятся по порядку", ownItem: "Свой пункт", ready: ["Встреча и общение", "Молитва", "Песни", "Прославление", "Чтение Библии", "Обсуждение", "Свидетельства", "Молитвенные нужды", "Объявления", "Чаепитие"], newMeet: "Создать встречу", songs: "Песни", songsLabel: "Песни (каждая с новой строки, можно со ссылкой)", planT: "План", closeForm: "Отмена", emptyBlock: "Пока не добавлено. Нажмите «Изменить встречу».", emptyRead: "Пока не добавлено", want: "Хочу в группу", sent: "Заявка отправлена", openBtn: "Открыть", cancel: "Отозвать", phone: "Телефон", name: "Ваше имя", send: "Отправить заявку",
+    ru: { plans: "Планы", noPlans: "Планов пока нет", whoOther: "Другое имя", whoPh: "Кто проводит", songItem: "Песни", songPh: "Название песни или ссылка", planHint: "Нажимайте на пункты, они добавятся по порядку", ownItem: "Свой пункт", ready: ["Встреча и общение", "Молитва", "Песни", "Прославление", "Чтение Библии", "Обсуждение", "Свидетельства", "Молитвенные нужды", "Объявления", "Чаепитие"], newMeet: "Создать встречу", songs: "Песни", songsLabel: "Песни (каждая с новой строки, можно со ссылкой)", planT: "План", closeForm: "Отмена", emptyBlock: "Пока не добавлено. Нажмите «Изменить встречу».", emptyRead: "Пока не добавлено", want: "Хочу в группу", sent: "Заявка отправлена", openBtn: "Открыть", cancel: "Отозвать", phone: "Телефон", name: "Ваше имя", send: "Отправить заявку",
       phoneNote: "Телефон увидит только руководитель группы.", back: "Все группы", preview: "Посмотреть как участник", previewOn: "Предпросмотр: данных группы здесь нет, показан только вид страницы", previewOff: "Выйти из просмотра", home: "Главная", tileChat: "Обсуждения и поддержка", tileMeet: "Встречи", tilePlan: "Кто за что отвечает", nextMeet: "Ближайшая встреча", tasksTitle: "Служение", team: "Наша команда", viewAll: "Посмотреть всех", more: "Подробнее",
       verse: "Ибо где двое или трое собраны во имя Мое, там Я посреди них.", verseRef: "Матфея 18:20", about: "О группе", noLeader: "не указан", settings: "Настройки группы", gName: "Название группы", gDay: "День встречи", gTime: "Время", gLeader: "Имя лидера (как показывать)", saved: "Сохранено", addPerson: "Добавить человека", added: "Добавлен в группу", addFail: "Не удалось: возможно, человек уже в группе", noOne: "Все уже в группе", meet: "Встречи", plan: "Служение", chat: "Чат", people: "Люди",
       my: "Моя группа", noMeet: "Встреч пока не запланировано", planLabel: "План встречи (каждый пункт с новой строки)", planBtn: "Вставить шаблон", planTpl: "Знакомство и общение\nПрославление\nМолитва\nСлово и обсуждение\nМолитвенные нужды\nУгощение", free: "Не назначено", rota: "График служения", editMeet: "Изменить встречу", addMeet: "Запланировать встречу", date: "Дата", time: "Время", topic: "Тема", save: "Сохранить",
@@ -21,7 +21,7 @@ const Groups = (function () {
       who: "Имя и телефон нужны, чтобы руководитель мог с вами связаться", lockMembers: "Адрес и участников видят только члены группы", lockChat: "Чат видят только участники группы", closeEdit: "Закрыть редактирование",
       lockList: "Список видят руководитель группы, руководитель домашних церквей и пастор", planEmpty: "Служение на встречу ещё не распределено", members: "участников", short: "Укажите имя и телефон",
       roles: ["Прославление", "Слово", "Молитва", "Угощение"], fill: "Не заполнены день, время и руководитель. Страница показывает только то, что указано.", fillBtn: "Указать день, время и руководителя", share: "Показывать мой телефон группе", pubNote: "Эту страницу видят все, в том числе гости. Телефон сюда не вписывайте." },
-    ua: { whoOther: "Інше ім'я", whoPh: "Хто проводить", songItem: "Пісні", songPh: "Назва пісні або посилання", planHint: "Натискайте на пункти, вони додадуться по порядку", ownItem: "Свій пункт", ready: ["Зустріч і спілкування", "Молитва", "Пісні", "Прославлення", "Читання Біблії", "Обговорення", "Свідчення", "Молитовні потреби", "Оголошення", "Чаювання"], newMeet: "Створити зустріч", songs: "Пісні", songsLabel: "Пісні (кожна з нового рядка, можна з посиланням)", planT: "План", closeForm: "Скасувати", emptyBlock: "Поки не додано. Натисніть «Змінити зустріч».", emptyRead: "Поки не додано", want: "Хочу до групи", sent: "Заявку надіслано", openBtn: "Відкрити", cancel: "Відкликати", phone: "Телефон", name: "Ваше ім'я", send: "Надіслати заявку",
+    ua: { plans: "Плани", noPlans: "Планів поки немає", whoOther: "Інше ім'я", whoPh: "Хто проводить", songItem: "Пісні", songPh: "Назва пісні або посилання", planHint: "Натискайте на пункти, вони додадуться по порядку", ownItem: "Свій пункт", ready: ["Зустріч і спілкування", "Молитва", "Пісні", "Прославлення", "Читання Біблії", "Обговорення", "Свідчення", "Молитовні потреби", "Оголошення", "Чаювання"], newMeet: "Створити зустріч", songs: "Пісні", songsLabel: "Пісні (кожна з нового рядка, можна з посиланням)", planT: "План", closeForm: "Скасувати", emptyBlock: "Поки не додано. Натисніть «Змінити зустріч».", emptyRead: "Поки не додано", want: "Хочу до групи", sent: "Заявку надіслано", openBtn: "Відкрити", cancel: "Відкликати", phone: "Телефон", name: "Ваше ім'я", send: "Надіслати заявку",
       phoneNote: "Телефон побачить лише керівник групи.", back: "Усі групи", preview: "Подивитися як учасник", previewOn: "Попередній перегляд: даних групи тут немає, показано лише вигляд сторінки", previewOff: "Вийти з перегляду", home: "Головна", tileChat: "Обговорення та підтримка", tileMeet: "Зустрічі", tilePlan: "Хто за що відповідає", nextMeet: "Наступна зустріч", tasksTitle: "Служіння", team: "Наша команда", viewAll: "Переглянути всіх", more: "Докладніше",
       verse: "Бо де двоє чи троє зібрані в Ім'я Моє, там Я серед них.", verseRef: "Матвія 18:20", about: "Про групу", noLeader: "не вказано", settings: "Налаштування групи", gName: "Назва групи", gDay: "День зустрічі", gTime: "Час", gLeader: "Ім’я лідера (як показувати)", saved: "Збережено", addPerson: "Додати людину", added: "Додано до групи", addFail: "Не вдалося: можливо, людина вже в групі", noOne: "Усі вже в групі", meet: "Зустрічі", plan: "Служіння", chat: "Чат", people: "Люди",
       my: "Моя група", noMeet: "Зустрічей поки не заплановано", planLabel: "План зустрічі (кожен пункт з нового рядка)", planBtn: "Вставити шаблон", planTpl: "Знайомство та спілкування\nПрославлення\nМолитва\nСлово та обговорення\nМолитовні потреби\nЧастування", free: "Не призначено", rota: "Графік служіння", editMeet: "Змінити зустріч", addMeet: "Запланувати зустріч", date: "Дата", time: "Час", topic: "Тема", save: "Зберегти",
@@ -169,7 +169,7 @@ const Groups = (function () {
   const docs = (s) => s.docs.map((d) => Object.assign({ id: d.id }, d.data()));
   function openRoom(g) {
     closeRoom();
-    const r = room = { g, count: 0, inside: inside(g), profile: {}, photos: [], people: [], requests: [], phones: {}, info: {}, meetings: [], rsvp: {}, tasks: {}, msgs: [], unsub: [], sub: {} };
+    const r = room = { g, count: 0, inside: inside(g), profile: {}, photos: [], people: [], requests: [], phones: {}, info: {}, meetings: [], all: [], rsvp: {}, tasks: {}, msgs: [], unsub: [], sub: {} };
     const listen = (q, fn) => r.unsub.push(q.onSnapshot((s) => { if (room === r) { fn(s); soft(); } }, (e) => console.warn(e)));
     const ref = gref(g);
     listen(ref.collection("public").doc("profile"), (s) => { r.profile = s.exists ? s.data() : {}; });
@@ -197,6 +197,8 @@ const Groups = (function () {
         r.sub[x.id] = [answers, at.collection("tasks").onSnapshot((y) => { r.tasks[x.id] = docs(y); soft(); }, () => {})];
       });
     });
+    // все встречи, включая прошедшие, — для вкладки «Планы»
+    listen(ref.collection("meetings").orderBy("date", "desc").limit(30), (s) => { r.all = docs(s); });
     // новичок видит переписку только с момента вступления
     const since = leads(g) ? 0 : card(g).person.joinedAt;
     listen(ref.collection("messages").where("ts", ">=", since).orderBy("ts").limitToLast(100), (s) => { r.msgs = docs(s); });
@@ -288,8 +290,8 @@ const Groups = (function () {
 
   // значки группы остаются на месте, раздел открывается под ними
   function tilesHtml(g) {
-    const list = ["chat", "meet"].concat(seesList(g) ? ["people"] : []);
-    return `<div class="gr-tiles ${list.length < 3 ? "gr-tiles-2" : ""}">${list.map((id) => `<button class="gr-tile gr-tile-${id} ${tab === id ? "active" : ""}" aria-pressed="${tab === id}" data-gr="tab" data-v="${tab === id ? "home" : id}"><span class="gr-tile-ic">${ic(IC[id])}</span><b>${t(id)}</b></button>`).join("")}</div>`;
+    const list = ["chat", "meet", "plans"].concat(seesList(g) ? ["people"] : []);
+    return `<div class="gr-tiles ${list.length > 3 ? "gr-tiles-4" : ""}">${list.map((id) => `<button class="gr-tile gr-tile-${id} ${tab === id ? "active" : ""}" aria-pressed="${tab === id}" data-gr="tab" data-v="${tab === id ? "home" : id}"><span class="gr-tile-ic">${ic(IC[id === "plans" ? "plan" : id])}</span><b>${t(id)}</b></button>`).join("")}</div>`;
   }
 
   function homeView() {
@@ -306,9 +308,9 @@ const Groups = (function () {
         <small>${t("leader")}: ${esc(lname || t("noLeader"))}</small>
         ${when ? `<small>📅 ${esc(when)}</small>` : ""}</div>
       ${tilesHtml(g)}`;
-    const section = { chat: chatHtml, meet: meetHtml, people: peopleHtml, settings: settingsHtml }[tab];
+    const section = { chat: chatHtml, meet: meetHtml, plans: plansHtml, people: peopleHtml, settings: settingsHtml }[tab];
     if (section) {
-      const ids = ["chat", "meet"].concat(seesList(g) ? ["people"] : []), anim = slide;
+      const ids = ["chat", "meet", "plans"].concat(seesList(g) ? ["people"] : []), anim = slide;
       slide = false; // анимация только при открытии, не при каждом обновлении данных
       return `${top}<div class="stack gr-section gr-section-${tab} ${anim ? "gr-slide" : ""}" style="--x:${((ids.includes(tab) ? (ids.indexOf(tab) + 0.5) / ids.length : 0.5)) * 100}%">${section()}</div>`;
     }
@@ -323,7 +325,8 @@ const Groups = (function () {
   document.addEventListener("toggle", (e) => {
     const k = e.target.dataset && e.target.dataset.block;
     if (!k) return;
-    if (e.target.open) shownBlocks.add(k); else shownBlocks.delete(k);
+    if (e.target.open) { shownBlocks.add(k); shownBlocks.delete(k.replace(/^p:/, "closed:")); }
+    else { shownBlocks.delete(k); if (k.startsWith("p:")) shownBlocks.add(k.replace(/^p:/, "closed:")); }
   }, true);
   const rows = (v) => String(v || "").split("\n").map((x) => x.trim()).filter(Boolean);
   const linked = (v) => esc(v).replace(/https?:\/\/[^\s<]+/g, (u) => `<a class="map-link" href="${u}" target="_blank" rel="noopener noreferrer">▶</a>`);
@@ -426,6 +429,15 @@ const Groups = (function () {
       <button class="btn btn-ghost btn-full" data-gr="meet-close">${t("closeForm")}</button></div>`;
   }
 
+  // планы всех встреч группы: свежие сверху, ближайший открыт
+  function plansHtml() {
+    const near = (room.meetings[0] || {}).id;
+    const list = room.all.map((x) => `<details class="card gr-plans-item" data-block="p:${esc(x.id)}"${shownBlocks.has("p:" + x.id) || (x.id === near && !shownBlocks.has("closed:" + x.id)) ? " open" : ""}>
+      <summary><b>${esc(formatDateHuman(x.date))}, ${esc(x.time)}</b><span>${esc(x.topic)}</span></summary>
+      ${extrasHtml(x)}${leadButtons(x)}</details>`).join("");
+    return `${createHtml()}${list || `<p class="empty-note">${t("noPlans")}</p>`}`;
+  }
+
   function meetHtml() {
     const lead = leads(room.g);
     const address = lead
@@ -496,10 +508,10 @@ const Groups = (function () {
     if (!room) return "";
     const g = room.g, n = leads(g) && room.requests.length ? ` (${room.requests.length})` : "";
     const inn = inside(g) || (preview && canEdit(g));
-    const tabs = (inn ? ["home", "meet", "chat", "about"] : ["about"]).concat(seesList(g) ? ["people"] : [], canEdit(g) ? ["settings"] : []);
+    const tabs = (inn ? ["home", "meet", "plans", "chat", "about"] : ["about"]).concat(seesList(g) ? ["people"] : [], canEdit(g) ? ["settings"] : []);
     if (!tabs.includes(tab)) tab = tabs[0];
     const chip = (id) => `<button class="th-chip ${tab === id ? "active" : ""}" data-gr="tab" data-v="${id}">${t(id)}${id === "people" ? n : ""}</button>`;
-    const view = { settings: homeView, home: homeView, chat: chatHtml, people: peopleHtml, meet: meetHtml, about: aboutHtml }[tab];
+    const view = { settings: homeView, home: homeView, chat: chatHtml, people: peopleHtml, meet: meetHtml, plans: plansHtml, about: aboutHtml }[tab];
     const cover = room.photos[0], hero = tab !== "about";
     return `<div class="card gr-page">
       ${preview && !inside(g) ? `<div class="gr-banner">${t("previewOn")} <button class="btn btn-sm btn-ghost" data-gr="preview">${t("previewOff")}</button></div>` : ""}
@@ -601,7 +613,7 @@ const Groups = (function () {
       case "meet-new": formOpen = true; editMeet = ""; drafts.time = (group(room.g) || {}).time || ""; return refresh();
       case "meet-close": formOpen = false; editMeet = ""; ["date", "time", "topic", "plan", "songs"].forEach((k) => delete drafts[k]); return refresh();
       case "meet-edit": {
-        const x = room.meetings.find((y) => y.id === mid);
+        const x = room.meetings.concat(room.all).find((y) => y.id === mid);
         if (!x) return;
         editMeet = mid; formOpen = true; Object.assign(drafts, { date: x.date, time: x.time, topic: x.topic, plan: fullPlan(x) });
         refresh();
