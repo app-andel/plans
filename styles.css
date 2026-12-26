@@ -2049,3 +2049,6 @@ a.an-write { display: inline-flex; text-decoration: none; }
 .hero-card > .ev-banner { width: calc(100% - 20px); margin: 10px 10px 0; box-sizing: border-box; }
 /* баннеры объявлений и мероприятий: вертикальные 3:4 */
 .an-banner, .an-banner.ev-banner { height: auto; aspect-ratio: 3 / 4; max-height: none; object-fit: cover; }
+.hero-next { position: relative; }
+.hero-edit { position: absolute; top: 8px; right: 8px; }
+.hero-next:has(.hero-edit) .hero-ticket-info { padding-right: 44px; }

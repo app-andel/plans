@@ -483,6 +483,7 @@ const HomeCards = (function () {
     if (!el) return;
     const ep = ev.target.closest("[data-ep], .ep-body");
     if (ep && ep !== el && el.contains(ep)) return; // нажатие относится к плану
+    if ((el.dataset.hc === "open" || el.dataset.hc === "openev") && ev.target.closest("[data-action]")) return; // ✎ открывает редактор
     if ((el.dataset.hc === "open" || el.dataset.hc === "openev") && ev.target.closest("a")) return; // посилання на карту працює окремо
     switch (el.dataset.hc) {
       case "add": openEditor(""); break;

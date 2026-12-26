@@ -1103,6 +1103,10 @@ function renderHome() {
         const parts = formatDateParts(next.date);
         const dep = shown(deptById(next.department));
         const x = EventPlan.fromEvent(next, next.date), planned = EventPlan.has(x);
+        // ✎ — тем, кто может менять это мероприятие
+        const editAttrs = next.deptEvent
+          ? (typeof Dept !== "undefined" && Dept.eventButtons(next) ? `data-action="dp-event" data-id="${escapeHtml(next.id)}"` : "")
+          : (canEditEvents() ? `data-action="open-edit-event" data-event="${escapeHtml(next.id)}"` : "");
         return `
     <section class="card hero-card hc-tap" data-ep-wrap ${planned ? EventPlan.tapAttrs(x) : `data-hc="openev" data-event="${escapeHtml(next.id)}"`}>
         ${typeof AnnChat !== "undefined" ? AnnChat.eventBanner(next.id) : ""}
@@ -1116,6 +1120,7 @@ function renderHome() {
             <p class="hero-next-value">${escapeHtml(loc(next, "title"))}</p>
             <p class="hero-next-meta">📍 <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc(next, "location") || "")}" target="_blank" rel="noopener">${escapeHtml(loc(next, "location"))}</a>${dep ? " · " + dep.icon : ""}</p>
           </div>
+          ${editAttrs ? `<button type="button" class="hc-btn hero-edit" ${editAttrs} aria-label="${escapeHtml(t("editEvent"))}">✎</button>` : ""}
         </div>
         ${EventPlan.block(x)}
     </section>`;
