@@ -75,11 +75,20 @@ const Cal = (function () {
     return Repeat.dates(e, first, 45).filter((d) => d <= last);
   }
 
+  // прошедшие карточки с главной
+  function addPast(map, from, to) {
+    if (typeof HomeCards === "undefined" || S.dept) return;
+    HomeCards.pastList().filter((c) => c._date >= from && c._date <= to).forEach((c) => {
+      (map[c._date] = map[c._date] || []).push({ past: c, title: c.title, time: c.time || "", date: c._date });
+    });
+  }
+
   // { "2026-12-14": [событие, ...] }
   function byDay(y, m) {
     const map = {};
     visible().forEach((e) => datesInMonth(e, y, m).forEach((d) => { (map[d] = map[d] || []).push(e); }));
     for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) addMine(map, key(y, m, d));
+    addPast(map, key(y, m, 1), key(y, m, new Date(y, m + 1, 0).getDate()));
     Object.values(map).forEach((list) => list.sort((a, b) => (a.time || "").localeCompare(b.time || "")));
     return map;
   }
@@ -200,6 +209,7 @@ const Cal = (function () {
   /* ---- месяц ---- */
   function row(e, date) {
     if (e.duty) return myCard(e);
+    if (e.past) return HomeCards.pastHtml(e.past);
     const dep = shown(deptById(e.department));
     const badge = e.visibility === "team" || e.groupMeet ? " · 🔒 " + (lang() === "ua" ? "Тільки свої" : "Только свои") : e.visibility === "members" ? " · 👥 " + t("calendarMembers") : e.visibility === "leaders" ? " · 🔑 " + t("calendarLeaders") : "";
     return `
@@ -238,7 +248,7 @@ const Cal = (function () {
 
     const list = S.day ? map[S.day] || [] : [];
     const used = {};
-    Object.values(map).forEach((arr) => arr.forEach((e) => { if (!e.duty) used[e.department || ""] = e; }));
+    Object.values(map).forEach((arr) => arr.forEach((e) => { if (!e.duty && !e.past) used[e.department || ""] = e; }));
     const hasMine = Object.values(map).some((arr) => arr.some((e) => e.duty));
     const legend = Object.keys(used).length || hasMine
       ? `<div class="cal-legend">${Object.values(used).map((e) => `<span class="cal-leg"><i style="background:${colorOf(e)}"></i>${escapeHtml(deptName(e))}</span>`).join("")}${hasMine ? `<span class="cal-leg"><i style="background:${MY_COLOR}"></i>${myLabel()}</span>` : ""}</div>` : "";

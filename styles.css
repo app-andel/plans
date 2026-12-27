@@ -2119,3 +2119,7 @@ a.an-write { display: inline-flex; text-decoration: none; }
 .gr-next-plain .gr-next-when { margin-top: 0; }
 .du-stale { display: block; width: 100%; margin-top: 12px; padding: 0; border: 0; background: none; text-align: left; font: inherit; font-weight: 600; color: var(--accent-deep); cursor: pointer; }
 .du-stale b { text-decoration: underline; }
+/* прошедшая карточка в календаре: без приглушения и без стрелок порядка */
+.cal-past { margin: 0; }
+.cal-past .hc-card.hc-past { opacity: 1; }
+.cal-past [data-hc="up"], .cal-past [data-hc="down"] { display: none; }

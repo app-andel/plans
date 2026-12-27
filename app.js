@@ -1188,8 +1188,6 @@ function renderHome() {
       ${typeof Support !== "undefined" ? Support.homeButtons() : ""}
     </div>
 
-
-    ${typeof HomeCards !== "undefined" ? HomeCards.renderPast() : ""}
   `;
 }
 

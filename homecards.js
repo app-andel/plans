@@ -356,12 +356,10 @@ const HomeCards = (function () {
       </div>`;
   }
 
-  // прошедшие карточки (их видит только тот, кто ими управляет) — в самом низу, под объявлениями
-  function renderPast() {
-    const cards = canManage() ? visibleCards().filter((c) => c._past) : [];
-    if (!cards.length) return "";
-    return `<div class="hc-stack">${cards.map((c, i) => cardHtml(c, i, cards.length)).join("")}</div>`;
-  }
+  // прошедшие карточки показывает календарь в свой день (видит только тот, кто ими управляет).
+  // Карточки, закреплённые из мероприятий, там уже есть как само мероприятие.
+  const pastList = () => (canManage() ? visibleCards().filter((c) => c._past && !c.eventId) : []);
+  const pastHtml = (c) => `<div class="hc-stack cal-past">${cardHtml(c, 0, 1)}</div>`;
 
   /* ---------------- Редактор ---------------- */
   function openEditor(id) {
@@ -522,5 +520,5 @@ const HomeCards = (function () {
     }
   });
 
-  return { render: renderBlock, renderPast, isPinned, pinButton, annKey, annKeys, setAnnKeys, annUntilMap, setAnnUntil };
+  return { render: renderBlock, pastList, pastHtml, isPinned, pinButton, annKey, annKeys, setAnnKeys, annUntilMap, setAnnUntil };
 })();
