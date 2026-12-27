@@ -359,12 +359,14 @@ const Roster = (function () {
       const mine = assignmentsOn(k).filter(isMe);
       if (mine.length) out.push({ k, mine });
     }
-    if (!out.length) return "";
+    const note = typeof Duty !== "undefined" && Duty.staleNote ? Duty.staleNote() : "";
+    if (!out.length && !note) return "";
     return `<section class="card rs-mine">
       <h2 class="section-title">${tx("mine")}</h2>
       ${out.map(({ k, mine }) => `<div class="rs-mine-day">
         <p class="rs-mine-date">${k === today() ? tx("today") + ", " + esc(fmt(k)) : esc(fmt(k, { weekday: "long", day: "numeric", month: "long" }))}</p>
         ${mine.map((a) => `<p class="du-tag du-class">${esc(a.where)}</p>`).join("")}</div>`).join("")}
+      ${note}
     </section>`;
   }
 

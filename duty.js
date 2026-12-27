@@ -323,17 +323,10 @@ const Duty = (function () {
     box.addEventListener("scroll", () => { S.scroll = box.scrollLeft; }, { passive: true });
   }
 
-  function homeCard() {
-    if (!visible()) return "";
-    // обычные роли теперь показывает общая карточка «Ваше служение»; здесь остаётся только предупреждение об изменениях
-    if (typeof Roster !== "undefined" && !staleInfo()) return "";
-    const limit = new Date(); limit.setDate(limit.getDate() + 14);
-    const k = myDates()[0], st = staleInfo();
-    if (!st && (!k || k > key(limit))) return "";
-    return `<button class="card du-home" data-action="du-open">
-      <span>${tx("yours")}${k ? ", " + esc(fmt(k)) : ""}</span>
-      <b>${k ? myRoles(k).map((r) => esc(rName(r))).join(", ") : ""}</b>
-      ${st ? `<small>${tx("stale")}</small>` : ""}</button>`;
+  // предупреждение внутри общей карточки «Ваше служение» (рисует rosters.js)
+  function staleNote() {
+    if (!visible() || !staleInfo()) return "";
+    return `<button type="button" class="du-stale" data-action="du-open">${tx("stale")} <b>${tx("update")} ›</b></button>`;
   }
 
   /* ---------------- напоминания ---------------- */
@@ -745,7 +738,7 @@ const Duty = (function () {
       .map((x) => ({ n: x.p.n, u: x.p.u || "", me: isMe(x.p), role: x.r.id, where: tx("school") + " · " + rShort(x.r) }));
   }
 
-  return { linkOf, isSchool: (id) => id === schoolDept(), render: page, after, homeCard, watch, clear, visible, label: () => tx("nav"), assignmentsOn, people, norm, canEdit, canEditPlan, slotOf: slot, mineOn: (date) => (visible() ? myRoles(date).map((r) => ({ dept: "_duty", where: tx("school") + " · " + rName(r) })) : []), roleList: () => roles().map((r) => ({ id: r.id, name: rName(r) })), topicOf: (date) => (days()[date] || {}).topic || "" };
+  return { linkOf, isSchool: (id) => id === schoolDept(), render: page, after, staleNote, watch, clear, visible, label: () => tx("nav"), assignmentsOn, people, norm, canEdit, canEditPlan, slotOf: slot, mineOn: (date) => (visible() ? myRoles(date).map((r) => ({ dept: "_duty", where: tx("school") + " · " + rName(r) })) : []), roleList: () => roles().map((r) => ({ id: r.id, name: rName(r) })), topicOf: (date) => (days()[date] || {}).topic || "" };
 })();
 
 /* «＋ имя из графика»: выбранное имя добавляется новой строкой в поле */

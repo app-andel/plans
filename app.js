@@ -1126,7 +1126,6 @@ function renderHome() {
     </section>`;
     })() : ""}
 
-    ${Duty.homeCard()}
     ${Roster.homeCard()}
 
     ${typeof HomeCards !== "undefined" ? HomeCards.render() : ""}
