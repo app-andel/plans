@@ -346,7 +346,7 @@ const HomeCards = (function () {
   }
 
   function renderBlock() {
-    const cards = visibleCards();
+    const cards = visibleCards().filter((c) => !c._past);
     if (!cards.length && !canManage()) return "";
     return `
       <div class="hc-stack">
@@ -354,6 +354,13 @@ const HomeCards = (function () {
         ${canManage() ? `<button class="btn btn-ghost btn-full hc-add" data-hc="add">${tx("add")}</button>` : ""}
         ${canManage() && isManual() ? `<button class="btn btn-ghost btn-sm hc-reset" data-hc="resetorder">${tx("sortDate")}</button>` : ""}
       </div>`;
+  }
+
+  // прошедшие карточки (их видит только тот, кто ими управляет) — в самом низу, под объявлениями
+  function renderPast() {
+    const cards = canManage() ? visibleCards().filter((c) => c._past) : [];
+    if (!cards.length) return "";
+    return `<div class="hc-stack">${cards.map((c, i) => cardHtml(c, i, cards.length)).join("")}</div>`;
   }
 
   /* ---------------- Редактор ---------------- */
@@ -451,9 +458,14 @@ const HomeCards = (function () {
   }
 
   function move(id, dir) {
-    const ids = visibleCards().map((c) => c.id);
-    const i = ids.indexOf(id), j = i + dir;
-    if (i < 0 || j < 0 || j >= ids.length) return;
+    // стрелки меняют местами только соседей из одной группы: будущих или прошедших
+    const list = visibleCards(), card = list.find((c) => c.id === id);
+    if (!card) return;
+    const group = list.filter((c) => c._past === card._past);
+    const other = group[group.indexOf(card) + dir];
+    if (!other) return;
+    const ids = list.map((c) => c.id);
+    const i = ids.indexOf(id), j = ids.indexOf(other.id);
     [ids[i], ids[j]] = [ids[j], ids[i]];
     setOrder(ids);
   }
@@ -510,5 +522,5 @@ const HomeCards = (function () {
     }
   });
 
-  return { render: renderBlock, isPinned, pinButton, annKey, annKeys, setAnnKeys, annUntilMap, setAnnUntil };
+  return { render: renderBlock, renderPast, isPinned, pinButton, annKey, annKeys, setAnnKeys, annUntilMap, setAnnUntil };
 })();

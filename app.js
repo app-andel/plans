@@ -1275,6 +1275,8 @@ function renderDepartmentsList() {
       `).join("")}
     </div></div>
     ${!cloudOn() && isAdminUser() ? `<button class="btn btn-primary btn-full" data-action="open-create-department">${t("newDepartment")}</button>` : annCanWrite() ? `<button class="btn btn-primary btn-full" data-action="new-dept">${t("newDepartment")}</button>` : ""}
+
+    ${typeof HomeCards !== "undefined" ? HomeCards.renderPast() : ""}
   `;
 }
 
