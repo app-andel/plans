@@ -1080,7 +1080,9 @@ function renderHome() {
   const u = currentUser();
   const d = Data.get();
   const next = nextUpcomingEvent();
-  const assignments = u.role !== "guest" ? myAssignments() : [];
+  // на главной только сегодняшние, будущие и без даты: прошедшие не нужны
+  const todayLocal = new Date().toLocaleDateString("sv-SE");
+  const assignments = u.role !== "guest" ? myAssignments().filter(({ task }) => !task.date || task.date >= todayLocal) : [];
 
   const feed = allAnnouncements()
     .filter((a) => a.visibility === "public" || hasAtLeast("member"))
@@ -1145,7 +1147,7 @@ function renderHome() {
               </div>
               <div class="task-status status-${task.status}">${t(task.status === "confirmed" ? "statusConfirmed" : task.status === "needReplace" ? "statusNeedReplace" : "statusPending")}</div>
               <div class="row-buttons">
-                <button class="btn btn-sm btn-primary" data-action="dp-status" data-status="confirmed" data-dept="${dep.id}" data-id="${task.id}">${t("confirm")}</button>
+                ${task.status === "confirmed" ? "" : `<button class="btn btn-sm btn-primary" data-action="dp-status" data-status="confirmed" data-dept="${dep.id}" data-id="${task.id}">${t("confirm")}</button>`}
                 <button class="btn btn-sm btn-ghost" data-action="dp-status" data-status="needReplace" data-dept="${dep.id}" data-id="${task.id}">${t("needReplace")}</button>
               </div>
             </div>
