@@ -571,11 +571,15 @@ const Roster = (function () {
   // Показывается за неделю (с воскресенья по саму субботу) и пропадает, когда всё заполнено.
   function fillReminder() {
     const u = currentUser();
-    if (!visible() || u.role !== "leader" || typeof Plan === "undefined") return "";
+    // роль у человека одна: администратор, который сам ведёт отдел, отмечен в его команде («Люди»)
+    const admin = isAdminUser();
+    if (!visible() || (u.role !== "leader" && !admin) || typeof Plan === "undefined") return "";
+    const team = admin && cloudOn() ? (Cloud.S.member.teams || []) : [];
+    const mine = Array.from(new Set((u.departments || []).concat(team)));
     const sat = new Date();
     sat.setDate(sat.getDate() + ((6 - sat.getDay() + 7) % 7));
     const date = key(sat), all = Plan.missing(date), ua = lang() === "ua";
-    return (u.departments || []).filter((id) => canEdit(id)).map((id) => {
+    return mine.filter((id) => canEdit(id)).map((id) => {
       // песни спрашиваем с отдела, в графике которого они ведутся
       const list = all.filter((m) => (m.songs ? hasSongs(id) : m.dept === id));
       if (!list.length) return "";
