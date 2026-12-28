@@ -1094,6 +1094,7 @@ function renderHome() {
 
   return `
     ${Photos.cover()}
+    ${Style.tiles()}
     ${cloudOn() ? Groups.home() : ""}
     ${cloudOn() && Cloud.S.authKnown && !Cloud.S.user ? `
     <div class="card">
@@ -1504,7 +1505,7 @@ function renderProfile() {
     `;
   }
 
-  return `${Profile.render()}${cloudOn() ? "" : Photos.backgroundBlock()}`;
+  return `${Profile.render()}${cloudOn() ? "" : Style.block() + Photos.backgroundBlock()}`;
 }
 
 function renderLanguageAndSettings() {
@@ -1587,6 +1588,7 @@ function render() {
   document.documentElement.lang = d.settings.language === "ua" ? "uk" : "ru";
   document.getElementById("app-title").textContent = t("appName");
   document.title = t("appName");
+  Style.sync();
   document.querySelector('[data-action="open-login"].icon-btn').title = isSignedIn() ? t("tabProfile") : t("loginTitleBtn");
   document.getElementById("demo-bar-root").innerHTML = renderDemoBar();
   renderHeaderUser();

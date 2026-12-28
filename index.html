@@ -17,8 +17,8 @@
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=PT+Serif:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=PT+Serif:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 <style>
 /* заставка: показывается сразу, до загрузки styles.css и скриптов */
 #splash{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#F4F1EC;transition:opacity .35s ease,visibility .35s}
@@ -27,7 +27,8 @@
 @keyframes splash-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.94);opacity:.8}}
 @media (prefers-reduced-motion:reduce){#splash img{animation:none}}
 </style>
-<link rel="stylesheet" href="styles.css?v=258">
+<link rel="stylesheet" href="styles.css?v=259">
+<link rel="stylesheet" href="style-andel.css?v=259">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><img src="icon-192.png" alt=""></div>
@@ -129,44 +130,45 @@ window.addEventListener("error", function (e) {
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script defer src="firebase-config.js?v=258"></script>
-<script defer src="community.js?v=258"></script>
-<script defer src="admin.js?v=258"></script>
-<script defer src="photos.js?v=258"></script>
-<script defer src="repeat.js?v=258"></script>
-<script defer src="prayers.js?v=258"></script>
-<script defer src="calendar.js?v=258"></script>
-<script defer src="sheet.js?v=258"></script>
-<script defer src="push.js?v=258"></script>
-<script defer src="badge.js?v=258"></script>
-<script defer src="qr.js?v=258"></script>
-<script defer src="access.js?v=258"></script>
-<script defer src="gcal.js?v=258"></script>
-<script defer src="perms.js?v=258"></script>
-<script defer src="dept.js?v=258"></script>
-<script defer src="team.js?v=258"></script>
-<script defer src="e2e.js?v=258"></script>
-<script defer src="msgui.js?v=258"></script>
-<script defer src="private.js?v=258"></script>
-<script defer src="groups.js?v=258"></script>
-<script defer src="teamhub.js?v=258"></script>
-<script defer src="support.js?v=258"></script>
-<script defer src="profile.js?v=258"></script>
-<script defer src="homecards.js?v=258"></script>
-<script defer src="duty.js?v=258"></script>
-<script defer src="rosters.js?v=258"></script>
-<script defer src="plan.js?v=258"></script>
-<script defer src="eventplan.js?v=258"></script>
-<script defer src="dragsort.js?v=258"></script>
-<script defer src="gdrive.js?v=258"></script>
-<script defer src="materials.js?v=258"></script>
-<script defer src="notify.js?v=258"></script>
-<script defer src="eventchat.js?v=258"></script>
-<script defer src="avatar.js?v=258"></script>
-<script defer src="annchat.js?v=258"></script>
-<script defer src="chats.js?v=258"></script>
-<script defer src="app.js?v=258"></script>
-<script defer src="back.js?v=258"></script>
-<script defer src="icons.js?v=258"></script>
+<script defer src="firebase-config.js?v=259"></script>
+<script defer src="style.js?v=259"></script>
+<script defer src="community.js?v=259"></script>
+<script defer src="admin.js?v=259"></script>
+<script defer src="photos.js?v=259"></script>
+<script defer src="repeat.js?v=259"></script>
+<script defer src="prayers.js?v=259"></script>
+<script defer src="calendar.js?v=259"></script>
+<script defer src="sheet.js?v=259"></script>
+<script defer src="push.js?v=259"></script>
+<script defer src="badge.js?v=259"></script>
+<script defer src="qr.js?v=259"></script>
+<script defer src="access.js?v=259"></script>
+<script defer src="gcal.js?v=259"></script>
+<script defer src="perms.js?v=259"></script>
+<script defer src="dept.js?v=259"></script>
+<script defer src="team.js?v=259"></script>
+<script defer src="e2e.js?v=259"></script>
+<script defer src="msgui.js?v=259"></script>
+<script defer src="private.js?v=259"></script>
+<script defer src="groups.js?v=259"></script>
+<script defer src="teamhub.js?v=259"></script>
+<script defer src="support.js?v=259"></script>
+<script defer src="profile.js?v=259"></script>
+<script defer src="homecards.js?v=259"></script>
+<script defer src="duty.js?v=259"></script>
+<script defer src="rosters.js?v=259"></script>
+<script defer src="plan.js?v=259"></script>
+<script defer src="eventplan.js?v=259"></script>
+<script defer src="dragsort.js?v=259"></script>
+<script defer src="gdrive.js?v=259"></script>
+<script defer src="materials.js?v=259"></script>
+<script defer src="notify.js?v=259"></script>
+<script defer src="eventchat.js?v=259"></script>
+<script defer src="avatar.js?v=259"></script>
+<script defer src="annchat.js?v=259"></script>
+<script defer src="chats.js?v=259"></script>
+<script defer src="app.js?v=259"></script>
+<script defer src="back.js?v=259"></script>
+<script defer src="icons.js?v=259"></script>
 </body>
 </html>

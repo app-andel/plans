@@ -1,0 +1,42 @@
+/* Выбор оформления */
+.style-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.style-opt { display: flex; flex-direction: column; gap: 8px; padding: 8px 8px 10px; border: 2px solid var(--line); border-radius: 16px; background: #fff; color: var(--ink); font-weight: 600; cursor: pointer; }
+.style-opt.active { border-color: var(--primary-deep); }
+.style-swatch { display: block; height: 64px; border-radius: 10px; }
+.style-swatch-classic { background: linear-gradient(135deg, #BAC4E8, #F4F1EC 55%, #E8CDB9); }
+.style-swatch-andel { background: url("andel-sky.svg") center / cover; }
+
+/* ===== Оформление «Небо и крест» ===== */
+html[data-style="andel"] {
+  --bg-base: #E6EEFA;
+  --primary: #123A7C; --primary-deep: #0C2A5E; --accent: #B9822F; --accent-deep: #8A5C17;
+  --ink: #0F2350; --ink-muted: #566589; --line: rgba(12, 42, 94, .10);
+  --glass: rgba(255, 255, 255, .94); --glass-strong: rgba(255, 255, 255, .97); --glass-soft: rgba(255, 255, 255, .80);
+  --glass-border: #fff; --primary-glass: rgba(18, 58, 124, .09);
+  --shadow-glass: 0 6px 18px rgba(12, 42, 94, .12);
+  --font-display: "PT Serif", Georgia, serif;
+}
+html[data-style="andel"] body::before { background: linear-gradient(#E9F1FC, #D5E2F6); }
+html[data-style="andel"] #bg-photo { display: none; }
+html[data-style="andel"] .app-header {
+  position: relative; align-items: flex-start; min-height: calc(148px + var(--safe-top));
+  background: linear-gradient(transparent 70%, #E9F1FC), url("andel-sky.svg") center / cover;
+  -webkit-backdrop-filter: none; backdrop-filter: none; border: 0;
+}
+html[data-style="andel"] .app-title { max-width: 190px; font-size: 24px; line-height: 1.05; font-weight: 700; color: #0A1F4A; }
+html[data-style="andel"] .app-user { color: #0A1F4A; }
+html[data-style="andel"] .icon-btn { background: rgba(255, 255, 255, .92); box-shadow: 0 3px 10px rgba(12, 42, 94, .18); }
+html[data-style="andel"] .section-title { border-left: 0; padding-left: 0; font-family: var(--font-display); color: var(--ink); }
+html[data-style="andel"] .hero-card { background: linear-gradient(145deg, #123A7C, #0A2253); }
+html[data-style="andel"] .photo-cover { border: 3px solid #fff; border-radius: 24px; box-shadow: var(--shadow-glass); }
+html[data-style="andel"] .dept-icon { background: var(--primary); color: #fff; }
+html[data-style="andel"] .cal-title, html[data-style="andel"] .modal-title { font-family: var(--font-display); }
+html[data-style="andel"] .switch-btn.active { background: var(--primary); color: #fff; }
+html[data-style="andel"] .switch-btn { border-radius: 999px; }
+html[data-style="andel"] .calendar-switch { border-radius: 999px; }
+html[data-style="andel"] .cal-month .cal-cell { border: 1px solid var(--line); border-radius: 6px; }
+html[data-style="andel"] .bottom-nav { border-radius: 22px 22px 0 0; box-shadow: 0 -4px 18px rgba(12, 42, 94, .12); }
+
+.style-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.style-tile { display: flex; align-items: center; gap: 10px; min-height: 66px; padding: 10px 12px; border: 0; border-radius: 16px; background: #fff; box-shadow: var(--shadow-glass); color: var(--primary-deep); font-weight: 700; font-size: 14px; text-align: left; cursor: pointer; }
+.style-tile svg { width: 28px; height: 28px; }

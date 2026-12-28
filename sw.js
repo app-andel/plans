@@ -4,12 +4,15 @@
    без интернета и могло быть установлено на домашний экран.
    ========================================================================= */
 
-const CACHE_NAME = "church-app-cache-v258";
+const CACHE_NAME = "church-app-cache-v259";
 
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
+  "./style-andel.css",
+  "./style.js",
+  "./andel-sky.svg",
   "./app.js",
   "./icons.js",
   "./perms.js",
