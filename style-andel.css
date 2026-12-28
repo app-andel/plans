@@ -37,6 +37,18 @@ html[data-style="andel"] .calendar-switch { border-radius: 999px; }
 html[data-style="andel"] .cal-month .cal-cell { border: 1px solid var(--line); border-radius: 6px; }
 html[data-style="andel"] .bottom-nav { border-radius: 22px 22px 0 0; box-shadow: 0 -4px 18px rgba(12, 42, 94, .12); }
 
-.style-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
-.style-tile { display: flex; align-items: center; gap: 10px; min-height: 66px; padding: 10px 12px; border: 0; border-radius: 16px; background: #fff; box-shadow: var(--shadow-glass); color: var(--primary-deep); font-weight: 700; font-size: 14px; text-align: left; cursor: pointer; }
-.style-tile svg { width: 28px; height: 28px; }
+
+/* фото-обложка: целиком, без растворения и наезда на следующий блок */
+html[data-style="andel"] .photo-cover:not(.photo-add) { margin-top: 0; -webkit-mask-image: none; mask-image: none; }
+html[data-style="andel"] .photo-cover:not(.photo-add)::before { display: none; }
+
+/* экраны отделов, чаты, график */
+html[data-style="andel"] .dept-hero { background: #fff; }
+html[data-style="andel"] .dp-cover { background: url("andel-sky.svg") center / cover; }
+html[data-style="andel"] .gr-hero { background: url("andel-sky.svg") center / cover; }
+html[data-style="andel"] .dp-tiles .gr-tile { background: #fff; border: 0; border-radius: 16px; color: var(--ink); }
+html[data-style="andel"] .dp-tiles .gr-tile-ic { color: var(--primary); }
+html[data-style="andel"] .gr-next, html[data-style="andel"] .cl-top, html[data-style="andel"] .gr-mine-date { background: linear-gradient(145deg, #1A4A94, #0A2253); }
+html[data-style="andel"] .cl-chat .cl-icon, html[data-style="andel"] .cl-dot.t0 { background: linear-gradient(145deg, #1A4A94, #0A2253); }
+html[data-style="andel"] .th-chip.active, html[data-style="andel"] .th-add { background: var(--primary); box-shadow: 0 6px 16px rgba(12, 42, 94, .28); }
+html[data-style="andel"] .dp-cover .dept-back, html[data-style="andel"] .dept-hero .dept-menu-btn { color: var(--primary); }

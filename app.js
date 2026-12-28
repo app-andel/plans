@@ -1094,7 +1094,6 @@ function renderHome() {
 
   return `
     ${Photos.cover()}
-    ${Style.tiles()}
     ${cloudOn() ? Groups.home() : ""}
     ${cloudOn() && Cloud.S.authKnown && !Cloud.S.user ? `
     <div class="card">
