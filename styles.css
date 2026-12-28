@@ -2131,3 +2131,8 @@ a.an-write { display: inline-flex; text-decoration: none; }
 .ev-tasks-dept { margin-top: 10px; }
 .ev-tasks ul { margin: 4px 0 6px; padding-left: 18px; }
 .ev-tasks li { margin-bottom: 6px; }
+
+/* v267 · «Ваше служение» — напоминание над ближайшим богослужением, с ровными отступами */
+.main-content .rs-mine { position: relative; z-index: 2; margin-top: 14px; }
+.main-content .photo-cover + .rs-mine:not(.rs-fill) { margin-top: 0; }
+.main-content .rs-mine:not(.rs-fill) + .hero-card { margin-top: 14px; }

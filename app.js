@@ -1101,6 +1101,8 @@ function renderHome() {
       <button class="btn btn-primary btn-full" data-action="open-login">${t("joinBtn")}</button>
       <button class="btn btn-ghost btn-full" data-action="ac-open-request">${Access.t("requestBtn")}</button>
     </div>` : ""}
+    ${Roster.homeCard()}
+
     ${next && !(typeof HomeCards !== "undefined" && HomeCards.isPinned(next.id)) ? (() => {
         const parts = formatDateParts(next.date);
         const dep = shown(deptById(next.department));
@@ -1129,7 +1131,6 @@ function renderHome() {
     })() : ""}
 
     ${Roster.fillReminder()}
-    ${Roster.homeCard()}
 
     ${typeof HomeCards !== "undefined" ? HomeCards.render() : ""}
 
