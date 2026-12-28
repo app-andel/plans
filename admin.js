@@ -115,6 +115,7 @@ const Admin = (function () {
         <h2 class="modal-title">${tx("panel")}</h2>
         ${tabsRow("design")}
         ${Style.block()}
+        ${Photos.headerBlock()}
         ${Cloud.labelEditor()}
         ${Photos.backgroundBlock()}
       `);

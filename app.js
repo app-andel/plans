@@ -1504,7 +1504,7 @@ function renderProfile() {
     `;
   }
 
-  return `${Profile.render()}${cloudOn() ? "" : Style.block() + Photos.backgroundBlock()}`;
+  return `${Profile.render()}${cloudOn() ? "" : Style.block() + Photos.headerBlock() + Photos.backgroundBlock()}`;
 }
 
 function renderLanguageAndSettings() {

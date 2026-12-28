@@ -20,7 +20,7 @@ html[data-style="andel"] body::before { background: linear-gradient(#E9F1FC, #D5
 html[data-style="andel"] #bg-photo { display: none; }
 html[data-style="andel"] .app-header {
   position: relative; align-items: flex-start; min-height: calc(148px + var(--safe-top));
-  background: linear-gradient(transparent 70%, #E9F1FC), url("andel-sky.svg") center / cover;
+  background: linear-gradient(transparent 70%, #E9F1FC), linear-gradient(100deg, rgba(255,255,255,.55), rgba(255,255,255,0) 65%), var(--header-photo, url("andel-sky.svg")) center / cover;
   -webkit-backdrop-filter: none; backdrop-filter: none; border: 0;
 }
 html[data-style="andel"] .app-title { max-width: 190px; font-size: 24px; line-height: 1.05; font-weight: 700; color: #0A1F4A; }
@@ -39,7 +39,7 @@ html[data-style="andel"] .bottom-nav { border-radius: 22px 22px 0 0; box-shadow:
 
 
 /* фото-обложка: целиком, без растворения и наезда на следующий блок */
-html[data-style="andel"] .photo-cover:not(.photo-add) { margin-top: 0; -webkit-mask-image: none; mask-image: none; }
+html[data-style="andel"] .photo-cover:not(.photo-add) { margin-top: 0; margin-bottom: 14px; -webkit-mask-image: none; mask-image: none; }
 html[data-style="andel"] .photo-cover:not(.photo-add)::before { display: none; }
 
 /* экраны отделов, чаты, график */
@@ -52,3 +52,27 @@ html[data-style="andel"] .gr-next, html[data-style="andel"] .cl-top, html[data-s
 html[data-style="andel"] .cl-chat .cl-icon, html[data-style="andel"] .cl-dot.t0 { background: linear-gradient(145deg, #1A4A94, #0A2253); }
 html[data-style="andel"] .th-chip.active, html[data-style="andel"] .th-add { background: var(--primary); box-shadow: 0 6px 16px rgba(12, 42, 94, .28); }
 html[data-style="andel"] .dp-cover .dept-back, html[data-style="andel"] .dept-hero .dept-menu-btn { color: var(--primary); }
+
+/* одно фото на главной: начинается под названием и плавно уходит вниз */
+html[data-style="andel"] body:has(.photo-cover img) .app-header { background: linear-gradient(rgba(255,255,255,.85), rgba(255,255,255,.45) 60%, rgba(255,255,255,0)); z-index: 2; pointer-events: none; }
+html[data-style="andel"] body:has(.photo-cover img) .app-header :is(button, a) { pointer-events: auto; }
+html[data-style="andel"] body:has(.photo-cover img) .app-title, html[data-style="andel"] body:has(.photo-cover img) .app-user { text-shadow: 0 0 8px #fff, 0 0 3px #fff; }
+html[data-style="andel"] .photo-cover:not(.photo-add) {
+  display: block; width: calc(100% + 36px); height: 400px; aspect-ratio: auto; border: 0; border-radius: 0; box-shadow: none;
+  margin: calc(-1 * var(--cover-lift, 160px)) -18px -70px;
+  -webkit-mask-image: linear-gradient(#000 68%, transparent); mask-image: linear-gradient(#000 68%, transparent);
+}
+html[data-style="andel"] .photo-cover:not(.photo-add) img { width: 100%; height: 100%; object-fit: cover; }
+html[data-style="andel"] .photo-cover:not(.photo-add) ~ * { position: relative; z-index: 1; }
+
+/* матовое стекло: за блоками виден фон приложения, а если он не выбран — фото главной */
+html[data-style="andel"] { --glass: rgba(255,255,255,.55); --glass-strong: rgba(255,255,255,.72); --glass-soft: rgba(255,255,255,.40); }
+html[data-style="andel"] body::before { background: linear-gradient(rgba(232,240,252,.45), rgba(214,227,247,.55)), var(--cover-img, linear-gradient(#E9F1FC, #D5E2F6)) center / cover; }
+html[data-style="andel"] body.has-bg::before { display: none; }
+html[data-style="andel"] #bg-photo { display: block; }
+html[data-style="andel"] #bg-photo::after { background: rgba(232,240,252,.45); }
+html[data-style="andel"] :is(.card, .panel, .dept-list-card, .dept-hero, .bottom-nav, .btn-ghost, .calendar-switch, .dp-tiles .gr-tile, .select, .cal-head, .style-opt) {
+  background: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.75);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
+}
+html[data-style="andel"] .style-opt.active { border: 2px solid var(--primary-deep); }

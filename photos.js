@@ -21,7 +21,7 @@ const Photos = (function () {
   const byPlace = (place) => all().filter((p) => p.place === place).sort((a, b) => b.created - a.created);
   // обложка и галерея — основатель и администратор; фото отдела — ещё и его руководитель
   const canManage = (place) => (!cloudOn() || !!Cloud.S.community)
-    && (place === "cover" || place === "gallery" ? isAdminUser() : Dept.canManage(place, "photos"));
+    && (place === "cover" || place === "gallery" || place === "header" ? isAdminUser() : Dept.canManage(place, "photos"));
   const safeSrc = (s) => (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s || "") ? s : "");
   const caption = (p) => p["cap_" + lang()] || p.cap_ru || p.cap_ua || "";
 
@@ -33,7 +33,32 @@ const Photos = (function () {
     el.style.backgroundImage = `url("${src}")`;
     document.body.classList.add("has-bg");
   }
+  /* ---- своё фото в шапке (оформление «Небо и крест») ---- */
+  const HEAD_KEY = "church_app_header_v1";
+  function setHeader(src) {
+    const root = document.documentElement.style;
+    if (src) root.setProperty("--header-photo", `url("${src}")`);
+    else root.removeProperty("--header-photo");
+  }
+  try { setHeader(safeSrc(localStorage.getItem(HEAD_KEY))); } catch (e) { /* без фото */ }
+  function headerBlock() {
+    if (!canManage("header") || document.documentElement.dataset.style !== "andel") return "";
+    const p = byPlace("header")[0];
+    const ua = lang() === "ua";
+    return `
+      <h3 class="section-subtitle">${ua ? "Фото шапки" : "Фото шапки"}</h3>
+      <div class="card">
+        <p class="hint-text">${ua ? "Горизонтальне фото вгорі застосунку. Його бачать усі учасники." : "Горизонтальное фото вверху приложения. Его видят все участники."}</p>
+        ${p ? `<img class="bg-preview" src="${safeSrc(p.data)}" alt="">` : ""}
+        <button class="btn btn-primary btn-full" data-action="ph-add" data-place="header">${ua ? (p ? "Замінити фото" : "Обрати фото") : (p ? "Заменить фото" : "Выбрать фото")}</button>
+        ${p ? `<button class="btn btn-ghost btn-full" data-action="ph-del" data-id="${escapeHtml(p.id)}">${ua ? "Повернути картинку з хрестом" : "Вернуть картинку с крестом"}</button>` : ""}
+      </div>`;
+  }
   function refreshBg(list) {
+    const h = list.filter((x) => x.place === "header").sort((a, b) => b.created - a.created)[0];
+    const head = h ? safeSrc(h.data) : "";
+    setHeader(head);
+    try { if (head) localStorage.setItem(HEAD_KEY, head); else localStorage.removeItem(HEAD_KEY); } catch (e) { /* место закончилось */ }
     const p = list.filter((x) => x.place === "background").sort((a, b) => b.created - a.created)[0];
     const src = p ? safeSrc(p.data) : "";
     setBg(src);
@@ -141,7 +166,7 @@ const Photos = (function () {
   }
   async function add(place, item, file) {
     item.data = await compress(file);
-    const old = place === "cover" || place === "background" ? byPlace(place) : [];
+    const old = place === "cover" || place === "background" || place === "header" ? byPlace(place) : [];
     if (cloudOn()) {
       await col().add(item);
       await Promise.all(old.map((p) => col().doc(p.id).delete()));
@@ -170,9 +195,9 @@ const Photos = (function () {
   });
 
   function addModal(place) {
-    const bg = place === "background";
+    const bg = place === "background" || place === "header";
     openModal(`
-      <h2 class="modal-title">${t(bg ? "bgTitle" : place === "cover" ? "addCover" : "addPhoto")}</h2>
+      <h2 class="modal-title">${place === "header" ? "Фото шапки" : t(bg ? "bgTitle" : place === "cover" ? "addCover" : "addPhoto")}</h2>
       <div class="form-stack">
         <input class="input" id="ph-file" type="file" accept="image/*" aria-label="${t("addPhoto")}">
         ${bg ? "" : `<input class="input" id="ph-cap-ru" maxlength="120" placeholder="${t("photoCaption")} (RU)">
@@ -224,7 +249,7 @@ const Photos = (function () {
   async function save(place) {
     const file = document.getElementById("ph-file").files[0];
     if (!file) { toast(t("choosePhoto")); return; }
-    const single = place === "cover" || place === "background";
+    const single = place === "cover" || place === "background" || place === "header";
     if (!single && byPlace(place).length >= LIMIT) { toast(t("photoLimit")); return; }
     const item = {
       place,
@@ -268,5 +293,5 @@ const Photos = (function () {
     else if (action === "ph-del" && confirm(t("deletePhoto") + "?")) remove(id);
   });
 
-  return { watch, clear, cover, deptCover, editor, block, backgroundBlock, loaded: () => !cloudOn() || loaded };
+  return { watch, clear, cover, deptCover, editor, block, backgroundBlock, headerBlock, loaded: () => !cloudOn() || loaded };
 })();

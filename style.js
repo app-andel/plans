@@ -56,5 +56,18 @@ const Style = (function () {
 
   // сразу при открытии — последний выбранный вариант, без мигания
   document.documentElement.dataset.style = IDS.includes(read()) ? read() : "classic";
+  // насколько поднять фото главной, чтобы оно начиналось от самого верха (высота шапки зависит от телефона)
+  function lift() {
+    const img = document.querySelector("#main-content .photo-cover img");
+    if (img) document.documentElement.style.setProperty("--cover-img", `url("${img.getAttribute("src")}")`);
+    const c = document.querySelector("#main-content .photo-cover:not(.photo-add)");
+    if (!c || current() !== "andel") return;
+    const top = c.getBoundingClientRect().top + window.scrollY - parseFloat(getComputedStyle(c).marginTop);
+    document.documentElement.style.setProperty("--cover-lift", top + "px");
+  }
+  const main = document.getElementById("main-content");
+  if (main) new MutationObserver(lift).observe(main, { childList: true });
+  window.addEventListener("resize", lift);
+
   return { sync, block };
 })();
