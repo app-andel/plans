@@ -2126,3 +2126,8 @@ a.an-write { display: inline-flex; text-decoration: none; }
 .rs-fill { margin-bottom: 12px; }
 .rs-fill .btn { margin-top: 12px; }
 .rs-fill ul { margin: 4px 0 0; padding-left: 20px; }
+.ev-partners { border: 0; padding: 0; margin: 0; }
+.ev-partners legend { margin-bottom: 8px; }
+.ev-tasks-dept { margin-top: 10px; }
+.ev-tasks ul { margin: 4px 0 6px; padding-left: 18px; }
+.ev-tasks li { margin-bottom: 6px; }

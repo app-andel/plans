@@ -49,16 +49,17 @@ const Dept = (function () {
   }
   // планы и описания отделов; мероприятия слушаются отдельно, с учётом роли (watchEvents)
   function watch(cid) {
-    return Object.keys(cloud).filter((name) => name !== "deptEvents" && name !== "teamEvents").map((name) =>
+    return Object.keys(cloud).filter((name) => name !== "deptEvents" && name !== "teamEvents" && !name.startsWith("partner_")).map((name) =>
       listen(firebase.firestore().collection(`communities/${cid}/${name}`), name));
   }
   // Мероприятия «для руководителей» сервер отдаёт только руководителям и выше,
   // поэтому остальные запрашивают только общие и «для членов»
   const LEADERS = ["leader", "secretary", "admin", "owner", "pastor", "presbyter"];
-  let evUnsub = null, teamUnsub = null;
+  let evUnsub = null, teamUnsub = null, partnerUnsubs = [];
   function watchEvents(cid, role) {
     if (evUnsub) { evUnsub(); evUnsub = null; }
     if (teamUnsub) { teamUnsub(); teamUnsub = null; }
+    stopPartners();
     cloud.deptEvents = []; cloud.teamEvents = [];
     if (!role) return;
     const base = firebase.firestore().collection(`communities/${cid}/deptEvents`);
@@ -66,22 +67,35 @@ const Dept = (function () {
     evUnsub = listen(q, "deptEvents");
     // мероприятия «только команда» своих отделов — отдельным запросом
     if (!LEADERS.includes(role) && myDepts().length) teamUnsub = listen(base.where("visibility", "==", "team").where("department", "in", myDepts()), "teamEvents");
+    // и те, куда свой отдел подключили: по запросу на отдел
+    if (!LEADERS.includes(role)) myDepts().slice(0, 10).forEach((id) => {
+      const name = "partner_" + id;
+      cloud[name] = [];
+      partnerUnsubs.push(listen(base.where("visibility", "==", "team").where("partners", "array-contains", id), name));
+    });
+  }
+  function stopPartners() {
+    partnerUnsubs.forEach((f) => f()); partnerUnsubs = [];
+    Object.keys(cloud).filter((k) => k.startsWith("partner_")).forEach((k) => delete cloud[k]);
   }
   function clear() {
     if (evUnsub) { evUnsub(); evUnsub = null; }
     if (teamUnsub) { teamUnsub(); teamUnsub = null; }
+    stopPartners();
     Object.keys(cloud).forEach((k) => { cloud[k] = []; });
   }
 
   // «только команда»: свой отдел, а также администратор и пастор
   const myDepts = () => { const m = Cloud.S.member || {}; return Array.from(new Set((m.departments || []).concat(m.teams || []))).slice(0, 30); };
-  const mine = (e) => e.visibility !== "team" || isAdminUser() || myDepts().includes(e.department);
+  const deptsOf = (e) => [e.department].concat(Array.isArray(e.partners) ? e.partners : []).filter(Boolean);
+  const mine = (e) => e.visibility !== "team" || isAdminUser() || deptsOf(e).some((id) => myDepts().includes(id));
   // общие мероприятия + мероприятия отделов; записи участников лежат на устройстве
   function events() {
     const d = Data.get();
     if (!cloudOn()) return d.events;
     d.deptParticipants = d.deptParticipants || {};
-    return d.events.concat(cloud.deptEvents.concat(cloud.teamEvents).filter((e, i, list) => mine(e) && list.findIndex((x) => x.id === e.id) === i).map((e) => Object.assign({}, e, {
+    const partnerEvents = [].concat(...Object.keys(cloud).filter((k) => k.startsWith("partner_")).map((k) => cloud[k]));
+    return d.events.concat(cloud.deptEvents.concat(cloud.teamEvents, partnerEvents).filter((e, i, list) => mine(e) && list.findIndex((x) => x.id === e.id) === i).map((e) => Object.assign({}, e, {
       deptEvent: true,
       participants: (d.deptParticipants[e.id] = d.deptParticipants[e.id] || []),
     })));
@@ -108,6 +122,30 @@ const Dept = (function () {
       ${btn("dp-task", `data-dept="${escapeHtml(deptId)}" data-id="${escapeHtml(taskId)}"`, "✏️ " + tx("edit"))}
       ${btn("dp-task-del", `data-dept="${escapeHtml(deptId)}" data-id="${escapeHtml(taskId)}"`, "🗑 " + tx("del"))}
     </div>` : "");
+
+  // задания каждого отдела-участника на эту дату мероприятия
+  function eventTasks(e, date) {
+    if (!e.deptEvent && cloudOn()) return "";
+    const ua = lang() === "ua", repeating = Repeat.isRepeating(e);
+    const status = { confirmed: ua ? "✓ підтверджено" : "✓ подтверждено", needReplace: ua ? "⚠ потрібна заміна" : "⚠ нужна замена", pending: ua ? "очікує відповіді" : "ждёт ответа" };
+    const blocks = deptsOf(e).map((id) => {
+      const dep = deptById(id);
+      if (!dep) return "";
+      const tasks = plan(dep).filter((p) => p.eventId === e.id && (!repeating || p.date === date));
+      const add = canManage(id, "plans");
+      if (!tasks.length && !add) return "";
+      const rows = tasks.map((p) => {
+        const person = p.personId ? userById(p.personId) : null;
+        const own = p.personId === currentUser().id && p.status !== "confirmed";
+        return `<li><b>${escapeHtml(tr(p.role))}</b>${person ? ` — ${escapeHtml(tr(person.name))} <small>(${status[p.status] || status.pending})</small>` : ""}
+          ${own ? btn("dp-status", `data-status="confirmed" data-dept="${escapeHtml(id)}" data-id="${escapeHtml(p.id)}"`, ua ? "Підтвердити" : "Подтвердить") : ""}
+          ${add ? btn("dp-task", `data-dept="${escapeHtml(id)}" data-id="${escapeHtml(p.id)}"`, "✏️") : ""}</li>`;
+      }).join("");
+      return `<div class="ev-tasks-dept"><p class="event-meta"><b>${escapeHtml(shown(dep).name)}</b></p>${rows ? `<ul>${rows}</ul>` : ""}
+        ${add ? btn("dp-task", `data-dept="${escapeHtml(id)}" data-event="${escapeHtml(e.id)}" data-date="${escapeHtml(date)}" data-time="${escapeHtml(e.time || "")}"`, ua ? "＋ Завдання" : "＋ Задание") : ""}</div>`;
+    }).join("");
+    return blocks ? `<div class="ev-tasks">${blocks}</div>` : "";
+  }
 
   /* ---- формы ---- */
   const option = (v, text, cur) => `<option value="${escapeHtml(v)}" ${v === cur ? "selected" : ""}>${escapeHtml(text)}</option>`;
@@ -165,6 +203,9 @@ const Dept = (function () {
         <label>${t("eventTime")}<input class="input" id="ce-time" type="time" value="${escapeHtml(e.time || "")}"></label>
         ${biInputs("ce", "location", t("eventLocation"), e)}
         <label>${t("eventOrganizer")}<select class="input" id="ce-dept">${manageable("events").map((d) => option(d.id, shown(d).name, e.department)).join("")}</select></label>
+        <fieldset class="ev-partners"><legend>${lang() === "ua" ? "Також беруть участь" : "Также участвуют"}</legend>
+          ${Data.get().departments.filter((d) => d.id !== "homegroups").map((d) => `<label class="checkbox-row"><input type="checkbox" name="ce-partner" value="${escapeHtml(d.id)}" ${(e.partners || []).includes(d.id) ? "checked" : ""}> ${escapeHtml(shown(d).name)}</label>`).join("")}
+        </fieldset>
         ${biInputs("ce", "description", t("eventDescription"), e, true)}
         <label>${t("eventVisibility")}<select class="input" id="ce-visibility">
           ${option("team", lang() === "ua" ? "Тільки команда відділу" : "Только команда отдела", e.visibility || "team")}${option("public", t("visPublic"), e.visibility)}${option("members", t("visMembers"), e.visibility)}${option("leaders", t("visLeaders"), e.visibility)}
@@ -190,9 +231,10 @@ const Dept = (function () {
     const locationBi = await readBi("ce", "location");
     rememberAddress(locationBi.location);
     const prev = id ? events().find((x) => x.id === id) : null;
+    const partners = [...document.querySelectorAll('input[name="ce-partner"]:checked')].map((i) => i.value).filter((v) => v !== department);
     const mail = mailOn() ? { mailInvite: checked("ce-inv"), mailMeet: checked("ce-meet"), mailRemind: checked("ce-rem") } : {};
     const item = Object.assign({}, title, locationBi, await readBi("ce", "description"),
-      repeatSet, joinSet, { date, time, department, visibility: val("ce-visibility") }, mail);
+      repeatSet, joinSet, { date, time, department, partners, visibility: val("ce-visibility") }, mail);
     if (prev && prev.meetLink) item.meetLink = prev.meetLink; // set() перезаписывает документ — ссылку сохраняем
     if (cloudOn()) {
       let evId = id;
@@ -200,6 +242,10 @@ const Dept = (function () {
       if (id) await ref("deptEvents").doc(id).set(item);
       else evId = (await ref("deptEvents").add(item)).id;
       await AnnChat.saveEvent(evId, extra, department);
+      if (prev && prev.date !== date && (!item.repeat || item.repeat === "none")) {
+        await Promise.all(cloud.plans.filter((p) => p.eventId === evId && p.date === prev.date && canManage(p.deptId, "plans"))
+          .map((p) => ref("plans").doc(p.id).update({ date, time })));
+      }
       // после закрытия формы — выбор участников обсуждения
       if (wantChat) setTimeout(() => EventChat.picker({ eventId: evId, title: tr(item.title), date, dept: department }), 80);
       if (mailOn()) mailSync(evId, item, prev);
@@ -212,9 +258,10 @@ const Dept = (function () {
     return true;
   }
 
-  function taskForm(deptId, id) {
+  function taskForm(deptId, id, preset) {
     if (!canManage(deptId, "plans")) return;
-    const task = (id && plan(deptById(deptId)).find((x) => x.id === id)) || {};
+    const link = preset && preset.event ? preset : null;
+    const task = (id && plan(deptById(deptId)).find((x) => x.id === id)) || (link ? { date: link.date, time: link.time } : {});
     openModal(`
       <h2 class="modal-title">${tx("editPlan")}</h2>
       <div class="form-stack">
@@ -226,6 +273,7 @@ const Dept = (function () {
           ${option("", "—", task.personId || "")}
           ${allUsers().filter((u) => u.role !== "guest").map((u) => option(u.id, tr(u.name), task.personId)).join("")}
         </select></label>
+        <input type="hidden" id="at-event" value="${escapeHtml(link ? link.event : "")}">
         <button class="btn btn-primary btn-full" data-action="dp-task-save" data-dept="${escapeHtml(deptId)}" data-id="${escapeHtml(id || "")}">${t("save")}</button>
       </div>`);
   }
@@ -239,6 +287,7 @@ const Dept = (function () {
     const personId = val("at-person") || null;
     const item = { role, date, time: val("at-time"), note: val("at-note"), personId,
       status: personId === old.personId && old.status ? old.status : "pending" };
+    if (val("at-event")) item.eventId = val("at-event");
     if (cloudOn()) {
       let taskId = id;
       if (id) await ref("plans").doc(id).update(item);
@@ -512,7 +561,7 @@ const Dept = (function () {
     try {
       el.disabled = true;
       if (action === "dp-event") eventForm(id, date, dept);
-      else if (action === "dp-task") taskForm(dept, id);
+      else if (action === "dp-task") taskForm(dept, id, el.dataset);
       else if (action === "dp-dept") deptForm(dept);
       else if (action === "dp-hg-add") { if (annCanWrite()) Admin.hgForm(""); }
       else if (action === "dp-dept-del") {
@@ -541,5 +590,5 @@ const Dept = (function () {
   });
 
   return { announcements: annAll, canAnn, canAddAnn, annForm, annDelete: async (id) => { if (confirm(tx("sure"))) { try { await annDelete(id); render(); } catch (e) { console.warn(e); toast(tx("fail")); } } }, canManage, manageable, watch, watchEvents, clear, events, plan, info, dropInfo,
-    createButton, editButton, addPlanButton, eventButtons, planButtons, meetLine };
+    deptsOf, eventTasks, createButton, editButton, addPlanButton, eventButtons, planButtons, meetLine };
 })();

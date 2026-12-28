@@ -47,7 +47,7 @@ const Cal = (function () {
 
   // события, доступные этой роли (и выбранному отделу)
   function visible() {
-    return Dept.events().concat(cloudOn() ? Groups.events() : []).filter((e) => canSeeVisibility(e.visibility) && (!S.dept || e.department === S.dept));
+    return Dept.events().concat(cloudOn() ? Groups.events() : []).filter((e) => canSeeVisibility(e.visibility) && (!S.dept || Dept.deptsOf(e).includes(S.dept)));
   }
 
   /* ---- мои служения из графиков: видит только сам человек ---- */
@@ -218,11 +218,12 @@ const Cal = (function () {
         ${AnnChat.eventBanner(e.id)}
         <span class="event-time">${escapeHtml(e.time || "")}${badge}</span>
         <h3 class="event-title">${escapeHtml(loc(e, "title"))}</h3>
-        <p class="event-meta">${loc(e, "location") ? "📍 " + escapeHtml(loc(e, "location")) : ""}${dep ? " · " + dep.icon + " " + escapeHtml(dep.name.split(" (")[0]) : ""}</p>
+        <p class="event-meta">${loc(e, "location") ? "📍 " + escapeHtml(loc(e, "location")) : ""}${dep ? " · " + dep.icon + " " + escapeHtml(dep.name.split(" (")[0]) : ""}${Dept.deptsOf(e).slice(1).map((id) => shown(deptById(id))).filter(Boolean).map((d) => " + " + escapeHtml(d.name.split(" (")[0])).join("")}</p>
         ${Dept.meetLine(e)}
         ${Repeat.isRepeating(e) ? `<p class="event-meta">${tx("repeat")}</p>` : ""}
         ${e.description || e.description_ru || e.description_ua ? `<p class="event-desc">${escapeHtml(loc(e, "description"))}</p>` : ""}
         ${AnnChat.eventLink(e.id)}
+        ${e.groupMeet ? "" : Dept.eventTasks(e, date)}
         ${e.groupMeet ? "" : EventPlan.block(EventPlan.fromEvent(e, date))}
       </div>`;
   }
