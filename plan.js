@@ -11,7 +11,7 @@ const Plan = (function () {
     ru: { plan: "План", title: "План служения", copy: "Скопировать текст", copied: "План скопирован", tpl: "Шаблон", back: "‹ К плану", tplTitle: "Шаблон плана",
       tplHint: "Здесь собирается порядок служения. Каждому пункту можно привязать строку из графика — тогда имя подтянется само.",
       addPart: "＋ Часть", addItem: "＋ Пункт", reset: "Вернуть стандартный шаблон", sureReset: "Вернуть стандартный шаблон? Ваш шаблон будет заменён.", sureDel: "Удалить?",
-      partTitle: "Название части (можно со временем)", itemTitle: "Название пункта", textLabel: "Подпись к тексту (например, Название или Объявления)", link: "Брать человека из графика", songs: "Песни музыкального отдела", sNo: "— не показывать —", sAll: "Все песни", sBoth: "Обе песни в начале", sN: "Песня",
+      partTitle: "Название части (можно со временем)", itemTitle: "Название пункта", textLabel: "Подпись к тексту (например, Название или Объявления)", link: "График отдела (откуда брать имя)", songs: "Песни музыкального отдела", sNo: "— не показывать —", sAll: "Все песни", sBoth: "Обе песни в начале", sN: "Песня",
       manual: "— вручную —", topicFrom: "Подтягивать название урока из графика", school: "Субботняя школа", save: "Сохранить", more: "Дополнительно люди (по одному в строке, «?» — пока не известно)",
       text: "Текст", from: "Подтягивается", empty: "пока никого", unknown: "?", fail: "Не сохранилось. Проверьте права и интернет.", today: "Сегодня",
       sat: "Суббота", name: "ПЛАН СЛУЖЕНИЯ", img: "🖼 Поделиться картинкой", making: "Готовлю картинку…", imgFail: "Не удалось создать картинку", imgSaved: "Картинка сохранена",
@@ -20,7 +20,7 @@ const Plan = (function () {
     ua: { plan: "План", title: "План служіння", copy: "Скопіювати текст", copied: "План скопійовано", tpl: "Шаблон", back: "‹ До плану", tplTitle: "Шаблон плану",
       tplHint: "Тут збирається порядок служіння. Кожному пункту можна привʼязати рядок із графіка — тоді імʼя підтягнеться саме.",
       addPart: "＋ Частина", addItem: "＋ Пункт", reset: "Повернути стандартний шаблон", sureReset: "Повернути стандартний шаблон? Ваш шаблон буде замінено.", sureDel: "Видалити?",
-      partTitle: "Назва частини (можна з часом)", itemTitle: "Назва пункту", textLabel: "Підпис до тексту (наприклад, Назва або Оголошення)", link: "Брати людину з графіка", songs: "Пісні музичного відділу", sNo: "— не показувати —", sAll: "Усі пісні", sBoth: "Обидві пісні на початок", sN: "Пісня",
+      partTitle: "Назва частини (можна з часом)", itemTitle: "Назва пункту", textLabel: "Підпис до тексту (наприклад, Назва або Оголошення)", link: "Графік відділу (звідки брати імʼя)", songs: "Пісні музичного відділу", sNo: "— не показувати —", sAll: "Усі пісні", sBoth: "Обидві пісні на початок", sN: "Пісня",
       manual: "— вручну —", topicFrom: "Підтягувати назву уроку з графіка", school: "Суботня школа", save: "Зберегти", more: "Додатково люди (по одному в рядку, «?» — поки невідомо)",
       text: "Текст", from: "Підтягується", empty: "поки нікого", unknown: "?", fail: "Не збереглося. Перевірте права та інтернет.", today: "Сьогодні",
       sat: "Субота", name: "ПЛАН СЛУЖІННЯ", img: "🖼 Поділитися картинкою", making: "Готую картинку…", imgFail: "Не вдалося створити картинку", imgSaved: "Картинку збережено",
@@ -186,6 +186,28 @@ const Plan = (function () {
     return v.split("-").map((n) => names[n - 1] || tx("sN") + " " + n).join(" + ");
   };
 
+  // незаполненное в плане на дату, за которое отвечает отдел: [{ dept, what }]
+  function missing(date) {
+    const out = [];
+    if (typeof Roster === "undefined") return out;
+    tpl().forEach((part) => (part.items || []).forEach((it) => {
+      const ov = itemOf(date, it.id);
+      let l = parse(it.link);
+      // строка общего графика может быть связана с отделом (классы субботней школы)
+      if (l && l.src === "duty") { const d = Duty.linkOf(l.role); l = d ? { src: d.dept, role: d.role } : null; }
+      const manual = ov.r || (Array.isArray(ov.p) && ov.p.length);
+      if (l && !manual && !(linkedPerson(it.link, date) || {}).n) {
+        const row = Roster.roleList(l.src).find((r) => r.id === l.role);
+        if (row) out.push({ dept: l.src, what: it.title + " (" + row.name + ")" });
+      }
+      const mode = songMode(it);
+      if (mode === "no") return;
+      const [from, to] = mode.split("-").map(Number);
+      if (songsFor(date, it).length < (mode === "all" ? 1 : (to || from) - from + 1)) out.push({ dept: "", songs: true, what: it.title + " — " + (lang() === "ua" ? "пісні" : "песни") });
+    }));
+    return out;
+  }
+
   // что показывать в пункте на эту дату: люди (из графика + вручную) и текст
   function resolve(date, it) {
     const ov = itemOf(date, it.id), people = [];
@@ -262,12 +284,12 @@ const Plan = (function () {
       <p class="modal-sub">${esc(fmt(date, { weekday: "long", day: "numeric", month: "long" }))}</p>
       <div class="form-stack">
         <label>${tx("itemTitle")}<input class="input" id="pl-ititle" maxlength="120" value="${esc(it.title || "")}"></label>
+        <div>${tx("link")}${picker("pl-ilink", it.link || "", { v: "", l: tx("manual") }, linkGroups(it.link || ""))}</div>
         <label>${tx("who")}<textarea class="input" id="pl-people" rows="3" maxlength="800">${esc(names.join("\n"))}</textarea></label>
         ${namePicker("pl-people")}
         ${it.link ? `<p class="hint-text">${tx("inGraph")}: <b>${p ? esc(p.n) : tx("empty")}</b></p>` : ""}
         <label>${esc(it.tl || tx("note"))}<textarea class="input" id="pl-text" rows="3" maxlength="3000" placeholder="${esc(topic)}">${esc(ov.x || "")}</textarea></label>
         <details><summary>${tx("more2")}</summary><div class="form-stack">
-          <div>${tx("link")}${picker("pl-ilink", it.link || "", { v: "", l: tx("manual") }, linkGroups(it.link || ""))}</div>
           <div>${tx("songs")}${picker("pl-isongs", songMode(it), { v: "no", l: tx("sNo") }, [{ title: "", items: SONG_CHOICES.filter((c) => c !== "no").map((c) => ({ v: c, l: songLabel(c) })) }])}</div>
           <label>${tx("textLabel")}<input class="input" id="pl-itl" maxlength="40" value="${esc(it.tl || "")}"></label>
           <label class="checkbox-row"><input type="checkbox" id="pl-itf" ${it.tf === "topic" ? "checked" : ""}> ${tx("topicFrom")}</label>
@@ -498,5 +520,5 @@ const Plan = (function () {
     }), cloudOn());
   });
 
-  return { page, watch, clear, dayView, draft, model, share: shareModel, canEdit, editing: (scope) => editing.has(scope), label: () => tx("plan"), toText: () => toText(cur()) };
+  return { missing, page, watch, clear, dayView, draft, model, share: shareModel, canEdit, editing: (scope) => editing.has(scope), label: () => tx("plan"), toText: () => toText(cur()) };
 })();

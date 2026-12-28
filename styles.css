@@ -2123,3 +2123,6 @@ a.an-write { display: inline-flex; text-decoration: none; }
 .cal-past { margin: 0; }
 .cal-past .hc-card.hc-past { opacity: 1; }
 .cal-past [data-hc="up"], .cal-past [data-hc="down"] { display: none; }
+.rs-fill { margin-bottom: 12px; }
+.rs-fill .btn { margin-top: 12px; }
+.rs-fill ul { margin: 4px 0 0; padding-left: 20px; }

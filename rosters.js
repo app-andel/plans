@@ -567,7 +567,37 @@ const Roster = (function () {
   const datesOf = (deptId) => Object.values(allDays()).filter((d) => d.dept === deptId).map((d) => d.date);
   // правка из общего графика субботней школы пишется в график отдела
   const setSlot = (deptId, date, roleId, value) => { if (!canEdit(deptId)) return false; save(deptId, date, { slots: { [roleId]: value } }); return true; };
-  return { myOn: (date) => {
+  /* ---- напоминание руководителю отдела: в плане служения на субботу не заполнено то, за что отвечает отдел ---- */
+  // Показывается за неделю (с воскресенья по саму субботу) и пропадает, когда всё заполнено.
+  function fillReminder() {
+    const u = currentUser();
+    if (!visible() || u.role !== "leader" || typeof Plan === "undefined") return "";
+    const sat = new Date();
+    sat.setDate(sat.getDate() + ((6 - sat.getDay() + 7) % 7));
+    const date = key(sat), all = Plan.missing(date), ua = lang() === "ua";
+    return (u.departments || []).filter((id) => canEdit(id)).map((id) => {
+      // песни спрашиваем с отдела, в графике которого они ведутся
+      const list = all.filter((m) => (m.songs ? hasSongs(id) : m.dept === id));
+      if (!list.length) return "";
+      return `<section class="card rs-mine rs-fill">
+        <h2 class="section-title">${ua ? "Заповніть графік" : "Заполните график"}</h2>
+        <p class="rs-mine-date">${esc(deptShort(id))} · ${esc(fmt(date, { weekday: "long", day: "numeric", month: "long" }))}</p>
+        <p>${ua ? "У плані не заповнено" : "В плане не заполнено"}:</p>
+        <ul>${list.map((m) => `<li>${esc(m.what)}</li>`).join("")}</ul>
+        <button type="button" class="btn btn-primary btn-full" data-fill="${esc(id)}">${ua ? "Відкрити графік" : "Открыть график"}</button>
+      </section>`;
+    }).join("");
+  }
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest && ev.target.closest("[data-fill]");
+    if (!b) return;
+    AppState.tab = "departments";
+    AppState.activeDepartment = b.dataset.fill;
+    AppState.deptSubtab = "roster";
+    render();
+  });
+
+  return { fillReminder, myOn: (date) => {
       // субботнюю школу берём так же, как вкладка «Моє» (с выбранным там именем)
       const school = typeof Duty !== "undefined" && Duty.mineOn ? Duty.mineOn(date) : [];
       return school.concat(assignmentsOn(date).filter((a) => a.dept !== "_duty" && !(school.length && Duty.isSchool(a.dept)) && isMe(a)));

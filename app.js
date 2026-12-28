@@ -1128,6 +1128,7 @@ function renderHome() {
     </section>`;
     })() : ""}
 
+    ${Roster.fillReminder()}
     ${Roster.homeCard()}
 
     ${typeof HomeCards !== "undefined" ? HomeCards.render() : ""}
