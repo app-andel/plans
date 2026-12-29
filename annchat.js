@@ -125,21 +125,27 @@ const AnnChat = (function () {
   function eventLink(eventId) {
     if (!active() || !eventId) return "";
     const href = safeLink((evExtras[eventId] || {}).link);
-    return href ? `<a class="btn btn-ghost btn-sm an-write" href="${esc(href)}" target="_blank" rel="noopener noreferrer">🔗 ${tx("openLink")}</a>` : "";
+    return href ? `<a class="btn btn-ghost btn-sm an-write" href="${esc(href)}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg><span>${tx("openLink")}</span></a>` : "";
   }
 
   // ---------- на карточке объявления: баннер, ссылка, кнопка «Написать» ----------
+  const LINK_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>`;
   function banner(a) {
     if (!active()) return "";
     subscribe();
     const photo = safeImg((extras[a.id] || {}).photo);
-    return photo ? `<img class="an-banner" src="${photo}" alt="">` : "";
+    if (!photo) return "";
+    const img = `<img class="an-banner" src="${photo}" alt="">`;
+    const href = safeLink((extras[a.id] || {}).link);
+    // есть ссылка — нажатие на афишу открывает её; значок в углу это подсказывает
+    return href ? `<a class="an-linked" href="${esc(href)}" target="_blank" rel="noopener noreferrer" aria-label="${tx("openLink")}">${img}<i class="an-linked-mark">${LINK_ICON}</i></a>` : img;
   }
   function button(a) {
     if (!active()) return "";
     subscribe();
     const href = safeLink((extras[a.id] || {}).link);
-    const link = href ? `<a class="btn btn-ghost btn-sm an-write" href="${esc(href)}" target="_blank" rel="noopener noreferrer">🔗 ${tx("openLink")}</a> ` : "";
+    // без афиши нажимать не на что — оставляем маленькую текстовую ссылку
+    const link = href && !safeImg((extras[a.id] || {}).photo) ? `<a class="an-textlink" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${LINK_ICON}<span>${tx("openLink")}</span></a>` : "";
     const c = contacts[a.id];
     if (!c) return link;
     const me = c.uid === uid();

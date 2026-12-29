@@ -527,15 +527,25 @@ function annMenuHtml(canAdd, archiveCount, canSort, list, canDate) {
     canAdd ? `<button class="dm-item" data-action="ann-add">${ic('<path d="M12 5v14M5 12h14"/>')}${ua ? "Додати оголошення" : "Добавить объявление"}</button>` : "",
     archiveCount ? `<button class="dm-item" data-action="ann-archive">${ic('<path d="M4 7h16v3H4zM6 10v9h12v-9M10 14h4"/>')}${ua ? "Архів оголошень" : "Архив объявлений"} (${archiveCount})</button>` : "",
     canSort ? `<button class="dm-item" data-action="ann-reset">${ic('<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/>')}${ua ? "Сортувати за датою" : "Сортировать по дате"}</button>` : "",
-  ].concat((list || []).map((a) => {
+  ].concat((list || []).map((a, i) => {
     // дата и редактирование объявления; при нескольких — с названием
     const name = list.length > 1 ? ": " + escapeHtml(loc(a, "title") || "") : "";
-    return (canDate && !a.deptAnn ? `<button class="dm-item" data-action="ann-date" data-key="${escapeHtml(annKeyOf(a))}">${ic('<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>')}${ua ? "Дата" : "Дата"}${name}</button>` : "") +
+    const move = (dir, label, d) => `<button class="dm-item" data-action="ann-${dir}" data-key="${escapeHtml(annKeyOf(a))}">${ic(d)}${label}${name}</button>`;
+    return (canDate && i > 0 ? move("up", ua ? "Вище" : "Выше", '<path d="M12 19V5M6 11l6-6 6 6"/>') : "") +
+      (canDate && i < list.length - 1 ? move("down", ua ? "Нижче" : "Ниже", '<path d="M12 5v14M6 13l6 6 6-6"/>') : "") +
+      (canDate && !a.deptAnn ? `<button class="dm-item" data-action="ann-date" data-key="${escapeHtml(annKeyOf(a))}">${ic('<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>')}${ua ? "Дата" : "Дата"}${name}</button>` : "") +
       (annCanEdit(a) ? `<button class="dm-item" data-action="ann-edit" data-id="${escapeHtml(a.id)}"${a.deptAnn ? ' data-da="1"' : ""}>${ic('<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>')}${ua ? "Змінити" : "Изменить"}${name}</button>` : "");
   })).join("");
   if (!items) return "";
   return `<button class="ann-menu-btn" aria-label="${ua ? "Налаштування блоку" : "Настройки блока"}"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
       <div class="ann-menu" hidden>${items}</div>`;
+}
+// плитка «до 5 лют» слева от объявления (как в карточке «Ваше служение»)
+function annDateTile(until) {
+  if (!until) return "";
+  const d = new Date(until + "T12:00");
+  const month = d.toLocaleDateString(lang() === "ua" ? "uk-UA" : "ru-RU", { day: "numeric", month: "short" }).replace(/[\d.]/g, "").trim();
+  return `<div class="ann-date"><span>до</span><b>${d.getDate()}</b><span>${escapeHtml(month)}</span></div>`;
 }
 function annCanAdd() {
   try { return typeof Dept !== "undefined" && Dept.canAddAnn(); } catch (e) { return false; }
@@ -1168,17 +1178,18 @@ function renderHome() {
       <div class="panel-list">
         ${feedSorted.length ? feedSorted.slice(0, 6).map((a, i, arr) => `
           <article class="panel-item announcement-card${canOrderAnn ? " ann-admin" : ""}${canOrderAnn && annExpired(a) ? " ann-past" : ""}">
-            ${canOrderAnn ? `<div class="ann-ctrl">
-              <button class="ann-btn" data-action="ann-up" data-key="${escapeHtml(annKeyOf(a))}" aria-label="↑"${i === 0 ? " disabled" : ""}>▲</button>
-              <button class="ann-btn" data-action="ann-down" data-key="${escapeHtml(annKeyOf(a))}" aria-label="↓"${i === feedSorted.length - 1 ? " disabled" : ""}>▼</button>
-            </div>` : ""}
             ${typeof AnnChat !== "undefined" ? AnnChat.banner(a) : ""}
-            <p class="ann-title">${escapeHtml(loc(a, "title"))}</p>
-            <p class="ann-text">${escapeHtml(loc(a, "text"))}</p>
+            <div class="ann-head">
+              ${annDateTile(annUntilOf(a))}
+              <div>
+                <p class="ann-title">${escapeHtml(loc(a, "title"))}</p>
+                <p class="ann-text">${escapeHtml(loc(a, "text"))}</p>
+              </div>
+            </div>
             ${typeof AnnChat !== "undefined" ? AnnChat.button(a) : ""}
-            ${annUntilOf(a) || a.visibility === "members" || annDeptName(a) ? `<p class="ann-meta">${[
+            ${annExpired(a) || a.visibility === "members" || annDeptName(a) ? `<p class="ann-meta">${[
               annDeptName(a) ? (lang() === "ua" ? "Відділ: " : "Отдел: ") + escapeHtml(annDeptName(a)) : "",
-              annUntilOf(a) ? "Актуально до " + formatDateHuman(annUntilOf(a)) + (annExpired(a) ? " (" + (lang() === "ua" ? "минуло" : "прошло") + ")" : "") : "",
+              annExpired(a) ? (lang() === "ua" ? "Дата минула" : "Дата прошла") : "",
               a.visibility === "members" ? t("filterMembers") : "",
             ].filter(Boolean).join(" · ")}</p>` : ""}
           </article>
