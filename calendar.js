@@ -93,12 +93,31 @@ const Cal = (function () {
     return map;
   }
 
+  const deptList = () => [{ id: "", name: tx("allDepts") }].concat((Data.get().departments || [])
+    .filter((d) => d.id !== "homegroups").map((d) => ({ id: d.id, name: shown(d).name.split(" (")[0] })));
+
   function deptFilter() {
-    const deps = (Data.get().departments || []).filter((d) => d.id !== "homegroups");
-    return `<select class="input cal-dept" id="cal-dept">
-      <option value="">${tx("allDepts")}</option>
-      ${deps.map((d) => `<option value="${escapeHtml(d.id)}" ${S.dept === d.id ? "selected" : ""}>${escapeHtml(shown(d).name.split(" (")[0])}</option>`).join("")}
-    </select>`;
+    const cur = deptList().find((d) => d.id === (S.dept || "")) || deptList()[0];
+    return `<button type="button" class="cal-dept" id="cal-dept" aria-haspopup="dialog">
+      <span>${escapeHtml(cur.name)}</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+    </button>`;
+  }
+
+  // выезжающий снизу список отделов (вместо системного чёрного окна)
+  function openDeptSheet() {
+    const wrap = document.createElement("div");
+    wrap.className = "dept-sheet";
+    wrap.innerHTML = `<div class="dept-sheet-box" role="dialog" aria-modal="true" aria-label="${escapeHtml(tx("allDepts"))}">
+      <i class="dept-sheet-grip"></i>
+      <div class="dept-sheet-list">${deptList().map((d) => `<button type="button" class="dept-sheet-item${d.id === (S.dept || "") ? " active" : ""}" data-dept="${escapeHtml(d.id)}">${escapeHtml(d.name)}</button>`).join("")}</div>
+    </div>`;
+    wrap.addEventListener("click", (ev) => {
+      const item = ev.target.closest(".dept-sheet-item");
+      if (!item && ev.target !== wrap) return;
+      wrap.remove();
+      if (item) { S.dept = item.dataset.dept; render_(); }
+    });
+    document.body.appendChild(wrap);
   }
 
   function toolbar() {
@@ -299,10 +318,8 @@ const Cal = (function () {
     else return;
     render_();
   });
-  document.addEventListener("change", (ev) => {
-    if (ev.target.id !== "cal-dept") return;
-    S.dept = ev.target.value;
-    render_();
+  document.addEventListener("click", (ev) => {
+    if (ev.target.closest && ev.target.closest("#cal-dept")) openDeptSheet();
   });
   const render_ = () => window.render();
 

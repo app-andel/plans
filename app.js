@@ -520,14 +520,19 @@ function annCanEdit(a) {
   } catch (e) { return false; }
 }
 // меню «⋮» в шапке блока оголошень: добавить, архив, сортировка по дате
-function annMenuHtml(canAdd, archiveCount, canSort) {
+function annMenuHtml(canAdd, archiveCount, canSort, list, canDate) {
   const ua = lang() === "ua";
   const ic = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   const items = [
     canAdd ? `<button class="dm-item" data-action="ann-add">${ic('<path d="M12 5v14M5 12h14"/>')}${ua ? "Додати оголошення" : "Добавить объявление"}</button>` : "",
     archiveCount ? `<button class="dm-item" data-action="ann-archive">${ic('<path d="M4 7h16v3H4zM6 10v9h12v-9M10 14h4"/>')}${ua ? "Архів оголошень" : "Архив объявлений"} (${archiveCount})</button>` : "",
     canSort ? `<button class="dm-item" data-action="ann-reset">${ic('<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/>')}${ua ? "Сортувати за датою" : "Сортировать по дате"}</button>` : "",
-  ].join("");
+  ].concat((list || []).map((a) => {
+    // дата и редактирование объявления; при нескольких — с названием
+    const name = list.length > 1 ? ": " + escapeHtml(loc(a, "title") || "") : "";
+    return (canDate && !a.deptAnn ? `<button class="dm-item" data-action="ann-date" data-key="${escapeHtml(annKeyOf(a))}">${ic('<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>')}${ua ? "Дата" : "Дата"}${name}</button>` : "") +
+      (annCanEdit(a) ? `<button class="dm-item" data-action="ann-edit" data-id="${escapeHtml(a.id)}"${a.deptAnn ? ' data-da="1"' : ""}>${ic('<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>')}${ua ? "Змінити" : "Изменить"}${name}</button>` : "");
+  })).join("");
   if (!items) return "";
   return `<button class="ann-menu-btn" aria-label="${ua ? "Налаштування блоку" : "Настройки блока"}"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
       <div class="ann-menu" hidden>${items}</div>`;
@@ -1158,7 +1163,7 @@ function renderHome() {
       </section>` : ""}
 
     <section class="card panel panel-ann">
-      ${annMenuHtml(canAddAnn, annArchived.length, canOrderAnn && (HomeCards.annKeys() || []).length > 0)}
+      ${annMenuHtml(canAddAnn, annArchived.length, canOrderAnn && (HomeCards.annKeys() || []).length > 0, feedSorted.slice(0, 6), canOrderAnn)}
       <h2 class="section-title">${t("announcementsFeed")}</h2>
       <div class="panel-list">
         ${feedSorted.length ? feedSorted.slice(0, 6).map((a, i, arr) => `
@@ -1171,11 +1176,11 @@ function renderHome() {
             <p class="ann-title">${escapeHtml(loc(a, "title"))}</p>
             <p class="ann-text">${escapeHtml(loc(a, "text"))}</p>
             ${typeof AnnChat !== "undefined" ? AnnChat.button(a) : ""}
-            ${annUntilOf(a) || a.visibility === "members" || canOrderAnn || annCanEdit(a) || annDeptName(a) ? `<p class="ann-meta">${[
+            ${annUntilOf(a) || a.visibility === "members" || annDeptName(a) ? `<p class="ann-meta">${[
               annDeptName(a) ? (lang() === "ua" ? "Відділ: " : "Отдел: ") + escapeHtml(annDeptName(a)) : "",
               annUntilOf(a) ? "Актуально до " + formatDateHuman(annUntilOf(a)) + (annExpired(a) ? " (" + (lang() === "ua" ? "минуло" : "прошло") + ")" : "") : "",
               a.visibility === "members" ? t("filterMembers") : "",
-            ].filter(Boolean).join(" · ")}${canOrderAnn && !a.deptAnn ? ` <button class="ann-date-btn" data-action="ann-date" data-key="${escapeHtml(annKeyOf(a))}" aria-label="date">📅${annUntilOf(a) ? "" : " " + (lang() === "ua" ? "дата" : "дата")}</button>` : ""}${annCanEdit(a) ? ` <button class="ann-date-btn" data-action="ann-edit" data-id="${escapeHtml(a.id)}"${a.deptAnn ? ' data-da="1"' : ""} aria-label="edit">✎</button>` : ""}</p>` : ""}
+            ].filter(Boolean).join(" · ")}</p>` : ""}
           </article>
         `).join("") : `<p class="empty-note">${t("noAnnouncements")}</p>`}
       </div>

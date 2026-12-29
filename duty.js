@@ -298,9 +298,6 @@ const Duty = (function () {
       ${canEdit() ? `<button class="btn btn-primary btn-full" data-action="du-create">${tx("create")}</button>
       <button class="btn btn-ghost btn-full" data-action="du-paste">${tx("paste")}</button>` : ""}</div>`;
     return `
-      <div class="du-top">
-        <h2 class="section-title">${tx("title")}</h2>
-      </div>
       <div class="calendar-switch">${tab("week")}${tab("table")}${tab("mine")}${typeof Plan !== "undefined" ? tab("plan") : ""}</div>
       ${S.view === "plan" && typeof Plan !== "undefined" ? Plan.page() : S.view === "mine" ? mineView() : `
         <div class="du-quarter card">
