@@ -2162,3 +2162,16 @@ button.cal-dept { display: flex; align-items: center; justify-content: space-bet
 @keyframes ds-up { from { transform: translateY(100%); } }
 @keyframes ds-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .dept-sheet, .dept-sheet-box { animation: none; } }
+
+/* v273 · карточка «Ваше служение»: дата слева, служения справа */
+.card.rs-duty { padding: 16px 18px; }
+.rs-duty-head h2 { margin: 0 0 12px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-deep); }
+.rs-duty-day { display: flex; align-items: center; gap: 14px; }
+.rs-duty-day + .rs-duty-day { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(20, 40, 90, .1); }
+.rs-duty-date { flex: none; width: 58px; padding: 8px 0; border-radius: 18px; background: var(--primary); color: #fff; text-align: center; }
+.rs-duty-date b { display: block; font-family: 'PT Serif', Georgia, serif; font-size: 26px; line-height: 1.05; }
+.rs-duty-date span { font-size: 12px; opacity: .85; }
+.rs-duty-info { min-width: 0; }
+.rs-duty-when { margin: 0 0 3px; font-size: 13px; opacity: .65; }
+.rs-duty-when::first-letter { text-transform: uppercase; }
+.rs-duty-role { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.35; color: var(--primary); }

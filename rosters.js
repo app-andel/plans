@@ -361,11 +361,21 @@ const Roster = (function () {
     }
     const note = typeof Duty !== "undefined" && Duty.staleNote ? Duty.staleNote() : "";
     if (!out.length && !note) return "";
-    return `<section class="card rs-mine">
-      <h2 class="section-title">${tx("mine")}</h2>
-      ${out.map(({ k, mine }) => `<div class="rs-mine-day">
-        <p class="rs-mine-date">${k === today() ? tx("today") + ", " + esc(fmt(k)) : esc(fmt(k, { weekday: "long", day: "numeric", month: "long" }))}</p>
-        ${mine.map((a) => `<p class="du-tag du-class">${esc(a.where)}</p>`).join("")}</div>`).join("")}
+    const ua = lang() === "ua";
+    const when = (k) => {
+      const n = Math.round((new Date(k + "T12:00") - new Date(today() + "T12:00")) / 86400000);
+      if (n === 0) return tx("today").toLowerCase();
+      if (n === 1) return "завтра";
+      return "через " + n + (n < 5 ? (ua ? " дні" : " дня") : (ua ? " днів" : " дней"));
+    };
+    return `<section class="card rs-mine rs-duty">
+      <div class="rs-duty-head"><h2>${tx("mine")}</h2></div>
+      ${out.map(({ k, mine }) => `<div class="rs-duty-day">
+        <div class="rs-duty-date"><b>${new Date(k + "T12:00").getDate()}</b><span>${esc(fmt(k, { day: "numeric", month: "short" }).replace(/[\d.]/g, "").trim())}</span></div>
+        <div class="rs-duty-info">
+          <p class="rs-duty-when">${esc(fmt(k, { weekday: "long" }))} · ${when(k)}</p>
+          ${mine.map((a) => `<p class="rs-duty-role">${esc(a.where)}</p>`).join("")}
+        </div></div>`).join("")}
       ${note}
     </section>`;
   }
