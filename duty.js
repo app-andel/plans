@@ -74,8 +74,12 @@ const Duty = (function () {
     const row = dept ? Roster.roleList(dept).find((r) => re.test(r.name)) : null;
     return row ? { dept, role: row.id } : null;
   }
-  const fromDept = (date, id) => { const l = linkOf(id); return l ? Roster.slotOf(l.dept, date, l.role) : null; };
-  const slot = (date, id) => fromDept(date, id) || ownSlot(date, id);
+  const fromDept = (date, id) => { const l = linkOf(id); return l ? Roster.rawSlot(l.dept, date, l.role) : null; };
+  const slot = (date, id) => { const p = fromDept(date, id) || ownSlot(date, id); return p && p.n ? p : null; };
+  // обратное направление: строка отдела берёт человека из общего графика
+  const classOf = (dept, role) => Object.keys(CLASS_RE).find((id) => { const l = linkOf(id); return !!l && l.dept === dept && l.role === role; });
+  const classSlot = (dept, date, role) => { const id = classOf(dept, role); return id ? ownSlot(date, id) : null; };
+  const classDates = (dept) => Object.keys(days()).filter((k) => Object.keys(CLASS_RE).some((id) => { const l = linkOf(id), p = ownSlot(k, id); return !!l && l.dept === dept && !!p && !!p.n; }));
   // даты графика: свои и те, где в отделе уже кто-то назначен на класс
   function allDates() {
     const dept = schoolDept(), out = new Set(Object.keys(days()));
@@ -731,11 +735,19 @@ const Duty = (function () {
   // для графиков отделов: кто занят в субботней школе в этот день
   function assignmentsOn(date) {
     if (!visible()) return [];
-    return roles().map((r) => ({ r, p: ownSlot(date, r.id) })).filter((x) => x.p && x.p.n)
+    return roles().map((r) => ({ r, p: fromDept(date, r.id) ? null : ownSlot(date, r.id) })).filter((x) => x.p && x.p.n)
       .map((x) => ({ n: x.p.n, u: x.p.u || "", me: isMe(x.p), role: x.r.id, where: tx("school") + " · " + rShort(x.r) }));
   }
 
-  return { linkOf, isSchool: (id) => id === schoolDept(), render: page, after, staleNote, watch, clear, visible, label: () => tx("nav"), assignmentsOn, people, norm, canEdit, canEditPlan, slotOf: slot, mineOn: (date) => (visible() ? myRoles(date).map((r) => ({ dept: "_duty", where: tx("school") + " · " + rName(r) })) : []), roleList: () => roles().map((r) => ({ id: r.id, name: rName(r) })), topicOf: (date) => (days()[date] || {}).topic || "" };
+  // запись имени из плана: в отдел (для классов) или в общий график; false — нет прав
+  function setSlot(date, role, value) {
+    const l = linkOf(role);
+    if (l && (fromDept(date, role) || !canEdit())) return Roster.setSlot(l.dept, date, l.role, value);
+    if (!canEdit()) return false;
+    save(date, { slots: { [role]: value } });
+    return true;
+  }
+  return { setSlot, linkOf, classSlot, classDates, isSchool: (id) => id === schoolDept(), render: page, after, staleNote, watch, clear, visible, label: () => tx("nav"), assignmentsOn, people, norm, canEdit, canEditPlan, slotOf: slot, mineOn: (date) => (visible() ? myRoles(date).map((r) => ({ dept: "_duty", where: tx("school") + " · " + rName(r) })) : []), roleList: () => roles().map((r) => ({ id: r.id, name: rName(r) })), topicOf: (date) => (days()[date] || {}).topic || "" };
 })();
 
 /* «＋ имя из графика»: выбранное имя добавляется новой строкой в поле */

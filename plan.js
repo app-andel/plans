@@ -299,6 +299,16 @@ const Plan = (function () {
       </div>`);
   }
 
+  // имя, вписанное в связанный пункт, записываем в сам график (отдела или общий)
+  function writeLinked(link, date, name) {
+    const l = parse(link);
+    if (!l) return false;
+    const known = typeof Duty !== "undefined" ? Duty.people("").find((p) => Duty.norm(p.n) === Duty.norm(name)) : null;
+    const person = { n: name.slice(0, 80), u: (known && known.u) || "" };
+    if (l.src === "duty") return Duty.setSlot(date, l.role, person);
+    return Roster.setSlot(l.src, date, l.role, person);
+  }
+
   function saveFromModal(date, id, partId) {
     const val = (k) => document.getElementById(k).value;
     const title = clean(val("pl-ititle"));
@@ -317,6 +327,11 @@ const Plan = (function () {
     // имя из графика оставили первым — оно и дальше подтягивается; убрали или заменили — пишем вручную
     if (auto && names[0] === auto) names = names.slice(1);
     else if (link && link === oldLink) replaced = !!(names.length || (auto && !old.r) || old.r);
+    // первое имя изменили — оно уходит в связанный график; нет прав — остаётся только в плане
+    if (link && link === oldLink && names[0] && names[0] !== (old.r ? (old.p || [])[0] : auto)) {
+      if (writeLinked(link, date, names[0])) { names = names.slice(1); replaced = false; }
+      else toast(lang() === "ua" ? "Немає прав на графік: імʼя збережено лише в плані" : "Нет прав на график: имя сохранено только в плане");
+    }
     item.title = title;
     if (val("pl-isongs") !== songMode(item)) item.songs = val("pl-isongs");
     if (link) item.link = link; else delete item.link;

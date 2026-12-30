@@ -148,7 +148,7 @@ const Profile = (function () {
       ? row("people", tx(manager ? "settings" : "community"), badge + value(manager ? "" : communityName) + chevron, 'data-action="cm-open-settings"')
       : "";
     const adminRows = cloud && manager
-      ? communityRow + Perms.row() + Admin.button() + Admin.designButton() + Gcal.adminRow()
+      ? communityRow + Perms.row() + Admin.button() + Admin.designButton()
       : "";
     const gas = !cloud && isAdminUser()
       ? fold("gas", "link", t("gasUrlLabel"), "", () => `
@@ -171,7 +171,7 @@ const Profile = (function () {
               `<button type="button" class="${current === id ? "active" : ""}" aria-pressed="${current === id}" data-action="set-language" data-lang="${id}">${text}</button>`).join("")}</span>
           </div>
           ${cloud ? Avatar.block() : ""}
-          ${cloud ? Access.security() + Gcal.block() + Push.block() + Badge.block() : ""}
+          ${cloud ? Access.security() + Gcal.block() + (manager ? Gcal.adminRow() : "") + Push.block() + Badge.block() : ""}
           ${cloud && !manager ? communityRow : ""}
         </div>
         ${canViewAsMember() ? `<div class="pf-group">${row("user", tx(viewMasked() ? "viewBack" : "viewAs"), "", `data-view-toggle="${viewMasked() ? "off" : "on"}"`)}</div>` : ""}

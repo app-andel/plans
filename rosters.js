@@ -59,7 +59,11 @@ const Roster = (function () {
   const hasSongs = (deptId) => (metaOf(deptId).songs === undefined ? deptId === "music" : !!metaOf(deptId).songs);
   const rName = (r) => r[lang()] || r.ru || r.ua || "";
   const dayOf = (deptId, date) => allDays()[deptId + "_" + date] || null;
-  const slot = (deptId, date, roleId) => ((((dayOf(deptId, date) || {}).slots) || {})[roleId]) || null;
+  const rawSlot = (deptId, date, roleId) => ((((dayOf(deptId, date) || {}).slots) || {})[roleId]) || null;
+  // классы субботней школы: если в отделе пусто, берём запись из общего графика.
+  // Пустое имя в отделе значит «очистили» — тогда общий график не подставляем
+  const shared = (deptId, date, roleId) => (typeof Duty !== "undefined" && Duty.classSlot ? Duty.classSlot(deptId, date, roleId) : null);
+  const slot = (deptId, date, roleId) => { const p = rawSlot(deptId, date, roleId) || shared(deptId, date, roleId); return p && p.n ? p : null; };
   // названия песен на дату из графиков отделов (без тональности)
   const KEY_RE = /\s+[—–-]\s*[A-H](#|b|♯|♭)?(m|maj|min)?7?\s*$/;
   // песни стоят по местам (как строки с людьми): пустое место — пустая строка
@@ -117,6 +121,11 @@ const Roster = (function () {
   function save(deptId, date, patch) {
     if (!canEdit(deptId)) return;
     const id = deptId + "_" + date;
+    if (patch.slots) {
+      const slots = Object.assign({}, patch.slots);
+      Object.keys(slots).forEach((k) => { if (!slots[k] && shared(deptId, date, k)) slots[k] = { n: "", u: "" }; });
+      patch = Object.assign({}, patch, { slots });
+    }
     if (cloudOn()) {
       const data = Object.assign({}, patch, { dept: deptId, date, updated: Date.now() });
       if (patch.slots) {
@@ -156,7 +165,9 @@ const Roster = (function () {
   const monthLabel = () => { const { y, m } = month(); const s = new Date(y, m, 1, 12).toLocaleDateString(locale(), { month: "long", year: "numeric" }); return s.charAt(0).toUpperCase() + s.slice(1); };
   function monthDays(deptId) {
     const { y, m } = month(), pre = `${y}-${pad(m + 1)}-`;
-    return Object.values(allDays()).filter((d) => d.dept === deptId && String(d.date).startsWith(pre)).map((d) => d.date).sort();
+    const out = new Set(Object.values(allDays()).filter((d) => d.dept === deptId && String(d.date).startsWith(pre)).map((d) => d.date));
+    if (typeof Duty !== "undefined" && Duty.classDates) Duty.classDates(deptId).forEach((k) => { if (k.startsWith(pre)) out.add(k); });
+    return [...out].sort();
   }
 
   /* ---------------- кто где занят (между всеми графиками) ---------------- */
@@ -615,5 +626,5 @@ const Roster = (function () {
       // субботнюю школу берём так же, как вкладка «Моє» (с выбранным там именем)
       const school = typeof Duty !== "undefined" && Duty.mineOn ? Duty.mineOn(date) : [];
       return school.concat(assignmentsOn(date).filter((a) => a.dept !== "_duty" && !(school.length && Duty.isSchool(a.dept)) && isMe(a)));
-    }, icsText, datesOf, setSlot, songsOn, songNames, songKindOn, bandOn, kindLabel: (v) => tx(v), noBand: () => tx("noBand"), page, homeCard, otherDuties, autoCalendar, watch, clear, visible, label: () => tx("nav"), assignmentsOn, busyFor, slotOf: slot, roleList: (deptId) => roles(deptId).map((r) => ({ id: r.id, name: rName(r) })), deptShort };
+    }, icsText, datesOf, rawSlot, setSlot, songsOn, songNames, songKindOn, bandOn, kindLabel: (v) => tx(v), noBand: () => tx("noBand"), page, homeCard, otherDuties, autoCalendar, watch, clear, visible, label: () => tx("nav"), assignmentsOn, busyFor, slotOf: slot, roleList: (deptId) => roles(deptId).map((r) => ({ id: r.id, name: rName(r) })), deptShort };
 })();

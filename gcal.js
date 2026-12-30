@@ -39,8 +39,11 @@ const Gcal = (function () {
   }
   function adminRow() {
     if (!Sheet.on() || !isAdmin()) return "";
-    return Profile.row("calendar", nx("row"), "", 'data-action="gc-notify"')
-      + (ready() ? Profile.row("sync", tx("send"), "", 'data-action="gc-send"') : "");
+    // стоит рядом с личным переключателем календаря, поэтому подписываем, что это настройка на всех
+    return `<div class="pf-item">
+      ${Profile.row("calendar", nx("row"), "", 'data-action="gc-notify"')}
+      <p class="pf-note pf-indent">${lang() === "ua" ? "Для всієї громади" : "Для всей общины"}</p>
+    </div>` + (ready() ? Profile.row("sync", tx("send"), "", 'data-action="gc-send"') : "");
   }
 
   /* ---- уведомления календаря: настройки администратора (хранит Google-скрипт) ---- */
