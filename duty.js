@@ -11,6 +11,7 @@ const Duty = (function () {
       plan: "План", lesson: "Урок", topic: "Название урока", part1: "Первая часть", part2: "Вторая часть", school: "Субботняя школа", sermon: "Проповедь", leader: "Ведущий", also: "Также", note: "Заметка", empty: "На этот квартал графика ещё нет.", create: "Создать все субботы квартала", paste: "Вставить из таблицы",
       past: "Прошедшие", share: "Поделиться картинкой", send: "Отправить в чат", keep: "Сохранить картинку", nobody: "В этой субботе пока никого нет", noShot: "Не получилось сделать картинку", edit: "Нажмите на имя или прочерк, чтобы изменить",
       lessonEdit: "Урок, название, заметка", search: "Найти или написать имя", add: "Добавить", clear: "Убрать из графика", already: "уже", anyway: "Всё равно назначить?",
+      away: "отметил(а), что его/её не будет в этот день",
       who: "Кто вы в графике?", you: "Вы в графике", change: "Изменить", notMe: "Выберите своё имя", noMine: "В ближайшее время вас нет в графике.", remind: "Напоминания в телефон",
       remindHint: "Откроется файл для календаря телефона. Напомнит за 3 дня и за день. После изменений в графике добавьте ещё раз.",
       stale: "Ваш график изменился после добавления напоминаний.", removed: "Удалите вручную из календаря телефона", update: "Обновить напоминания",
@@ -23,6 +24,7 @@ const Duty = (function () {
       plan: "План", lesson: "Урок", topic: "Назва уроку", part1: "Перша частина", part2: "Друга частина", school: "Суботня школа", sermon: "Проповідь", leader: "Ведучий", also: "Також", note: "Примітка", empty: "На цей квартал графіка ще немає.", create: "Створити всі суботи кварталу", paste: "Вставити з таблиці",
       past: "Минулі", share: "Поділитися картинкою", send: "Надіслати в чат", keep: "Зберегти картинку", nobody: "У цій суботі поки нікого немає", noShot: "Не вдалося зробити картинку", edit: "Натисніть на імʼя або риску, щоб змінити",
       lessonEdit: "Урок, назва, примітка", search: "Знайти або написати імʼя", add: "Додати", clear: "Прибрати з графіка", already: "вже", anyway: "Все одно призначити?",
+      away: "відзначив(ла), що його/її не буде в цей день",
       who: "Хто ви в графіку?", you: "Ви в графіку", change: "Змінити", notMe: "Оберіть своє імʼя", noMine: "Найближчим часом вас немає в графіку.", remind: "Нагадування в телефон",
       remindHint: "Відкриється файл для календаря телефона. Нагадає за 3 дні та за день. Після змін у графіку додайте ще раз.",
       stale: "Ваш графік змінився після додавання нагадувань.", removed: "Видаліть вручну з календаря телефона", update: "Оновити нагадування",
@@ -187,13 +189,23 @@ const Duty = (function () {
   function people(roleId) {
     const map = new Map();
     const put = (n, u, w) => {
-      if (!n) return;
-      const k = norm(n), x = map.get(k) || { n, u: u || "", w: 0 };
+      if (!n) return null;
+      const k = norm(n), x = map.get(k) || { n, u: u || "", w: 0, away: [] };
       x.u = x.u || u || ""; x.w += w; map.set(k, x);
+      return x;
     };
     Object.values(days()).forEach((d) => Object.entries(d.slots || {}).forEach(([id, p]) => put(p.n, p.u, id === roleId ? 100 : 1)));
-    allUsers().filter((u) => u.role !== "guest").forEach((u) => put(tr(u.name), u.id, 0));
+    allUsers().filter((u) => u.role !== "guest").forEach((u) => {
+      const x = put(tr(u.name), u.id, 0);
+      if (x && (u.unavailable || []).length) x.away = u.unavailable;
+    });
     return [...map.values()].sort((a, b) => b.w - a.w || a.n.localeCompare(b.n, "uk"));
+  }
+  // отмечен ли человек недоступным на эту дату (в своём профиле)
+  function awayOn(p, date) {
+    if (!p || !p.n) return false;
+    const u = allUsers().find((x) => (p.u && x.id === p.u) || (!p.u && norm(tr(x.name)) === norm(p.n)));
+    return !!(u && (u.unavailable || []).includes(date));
   }
 
   /* ---------------- отрисовка ---------------- */
@@ -202,8 +214,9 @@ const Duty = (function () {
 
   function personButton(date, r) {
     const p = slot(date, r.id), ed = canEdit();
-    return `<button class="du-slot du-${r.g}${isMe(p) ? " du-me" : ""}" ${ed ? `data-action="du-pick" data-date="${date}" data-role="${esc(r.id)}"` : "disabled"}>
-      <span>${esc(rName(r))}</span><b class="${p ? "" : "du-none"}">${p ? esc(p.n) : "—"}</b></button>`;
+    const away = p ? awayOn(p, date) : false;
+    return `<button class="du-slot du-${r.g}${isMe(p) ? " du-me" : ""}${away ? " rs-conflict" : ""}" ${ed ? `data-action="du-pick" data-date="${date}" data-role="${esc(r.id)}"` : "disabled"}${away ? ` title="${esc(tx("away"))}"` : ""}>
+      <span>${esc(rName(r))}</span><b class="${p ? "" : "du-none"}">${p ? esc(p.n) : "—"}</b>${away ? `<small class="rs-warn">⚠ ${esc(tx("away"))}</small>` : ""}</button>`;
   }
 
   function dayCard(date, open) {
@@ -512,9 +525,11 @@ const Duty = (function () {
       <p class="modal-sub">${esc(fmt(date))}</p>
       <input class="input" id="du-search" placeholder="${tx("search")}" autocomplete="off" maxlength="80">
       <button class="btn btn-primary btn-full" id="du-add" data-action="du-set" data-date="${date}" data-role="${esc(roleId)}" hidden></button>
-      <div class="du-people">${people(roleId).map((p) => `
-        <button class="du-person${cur && norm(cur.n) === norm(p.n) ? " on" : ""}${busy(p.n, p.u) ? " rs-busy" : ""}" data-action="du-set" data-date="${date}" data-role="${esc(roleId)}" data-name="${esc(p.n)}" data-uid="${esc(p.u)}">
-          ${esc(p.n)}${busy(p.n, p.u) ? `<small>⚠ ${tx("already")}: ${esc(busy(p.n, p.u))}</small>` : ""}</button>`).join("")}</div>
+      <div class="du-people">${people(roleId).map((p) => {
+        const away = (p.away || []).includes(date);
+        return `<button class="du-person${cur && norm(cur.n) === norm(p.n) ? " on" : ""}${(busy(p.n, p.u) || away) ? " rs-busy" : ""}" data-action="du-set" data-date="${date}" data-role="${esc(roleId)}" data-name="${esc(p.n)}" data-uid="${esc(p.u)}">
+          ${esc(p.n)}${busy(p.n, p.u) ? `<small>⚠ ${tx("already")}: ${esc(busy(p.n, p.u))}</small>` : ""}${away ? `<small>⚠ ${esc(tx("away"))}</small>` : ""}</button>`;
+      }).join("")}</div>
       ${cur ? `<button class="btn btn-ghost btn-full" data-action="du-set" data-date="${date}" data-role="${esc(roleId)}" data-name="">${tx("clear")}</button>` : ""}`);
   }
 

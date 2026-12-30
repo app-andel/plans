@@ -18,6 +18,7 @@ const Roster = (function () {
       newRow: "Новая строка (например, второй вход)", moreRow: "＋ Ещё строка", withSongs: "Показывать список песен в днях",
       search: "Найти или написать имя", add: "Добавить", clear: "Убрать из графика", already: "уже", anyway: "Всё равно назначить?",
       conflict: "Этот человек в этот день занят ещё:", free: "Свободен", filled: "заполнено", fail: "Не сохранилось. Проверьте права и интернет.",
+      away: "отметил(а), что его/её не будет в этот день", awayHint: "Если человек отметил в профиле, что его не будет в этот день, у имени появится предупреждение.",
       hint: "Нажмите на имя или прочерк, чтобы назначить человека. Если он в этот день уже занят в другом графике, это будет показано.",
       viewHint: "Здесь график служения этого отдела.", mine: "Ваше служение", school: "Субботняя школа", clash: "Совпадения в этом дне", today: "Сегодня",
       live: "🎸 вживую", kara: "🎤 караоке", noBand: "Состав на этот день ещё не назначен", songNames: ["Песня в начале 1", "Песня в начале 2", "После субботней школы", "Начало 2 части", "Перед проповедью", "Песня в конце"], moreSong: "Ещё песня",
@@ -30,6 +31,7 @@ const Roster = (function () {
       newRow: "Новий рядок (наприклад, другий вхід)", moreRow: "＋ Ще рядок", withSongs: "Показувати список пісень у днях",
       search: "Знайти або написати імʼя", add: "Додати", clear: "Прибрати з графіка", already: "вже", anyway: "Все одно призначити?",
       conflict: "Ця людина в цей день зайнята ще:", free: "Вільний", filled: "заповнено", fail: "Не збереглося. Перевірте права та інтернет.",
+      away: "відзначив(ла), що його/її не буде в цей день", awayHint: "Якщо людина відзначила в профілі, що її не буде в цей день, біля імені з'явиться попередження.",
       hint: "Натисніть на імʼя або риску, щоб призначити людину. Якщо вона в цей день уже зайнята в іншому графіку, це буде показано.",
       viewHint: "Тут графік служіння цього відділу.", mine: "Ваше служіння", school: "Суботня школа", clash: "Збіги в цей день", today: "Сьогодні",
       live: "🎸 наживо", kara: "🎤 караоке", noBand: "Склад на цей день ще не призначений", songNames: ["Пісня на початок 1", "Пісня на початок 2", "Після суботньої школи", "Початок 2 частини", "Спів перед проповіддю", "Пісня на кінець"], moreSong: "Ще пісня",
@@ -203,13 +205,16 @@ const Roster = (function () {
     const map = new Map();
     const put = (n, u, w) => {
       if (!n) return null;
-      const k = norm(n), x = map.get(k) || { n, u: u || "", w: 0, team: false };
+      const k = norm(n), x = map.get(k) || { n, u: u || "", w: 0, team: false, away: [] };
       x.u = x.u || u || ""; x.w += w; map.set(k, x);
       return x;
     };
     allUsers().filter((u) => u.role !== "guest").forEach((u) => {
       const x = put(tr(u.name), u.id, 0);
-      if (x && (u.departments || []).includes(deptId)) x.team = true;
+      if (x) {
+        if ((u.departments || []).includes(deptId)) x.team = true;
+        if ((u.unavailable || []).length) x.away = u.unavailable;
+      }
     });
     Object.values(allDays()).forEach((d) => Object.entries(d.slots || {}).forEach(([rid, p]) => p && put(p.n, p.u, d.dept === deptId ? (rid === roleId ? 50 : 5) : 0)));
     if (typeof Duty !== "undefined" && Duty.people) Duty.people("").forEach((p) => put(p.n, p.u, 0));
@@ -223,18 +228,27 @@ const Roster = (function () {
   }
 
   /* ---------------- отрисовка ---------------- */
+  // отмечен ли человек недоступным на эту дату (в своём профиле)
+  function awayOn(p, date) {
+    if (!p || !p.n) return false;
+    const u = allUsers().find((x) => (p.u && x.id === p.u) || (!p.u && norm(tr(x.name)) === norm(p.n)));
+    return !!(u && (u.unavailable || []).includes(date));
+  }
   function slotButton(deptId, date, r, asg) {
     const p = slot(deptId, date, r.id), ed = canEdit(deptId);
     const clash = p ? asg.filter((a) => same(a, p) && !(a.dept === deptId && a.role === r.id)) : [];
-    return `<button class="du-slot du-class${isMe(p) ? " du-me" : ""}${clash.length ? " rs-conflict" : ""}" ${ed ? `data-action="rs-pick" data-dept="${esc(deptId)}" data-date="${date}" data-role="${esc(r.id)}"` : "disabled"}${clash.length ? ` title="${esc(tx("conflict") + " " + clash.map((a) => a.where).join("; "))}"` : ""}>
-      <span>${esc(rName(r))}</span><b class="${p ? "" : "du-none"}">${p ? esc(p.n) : tx("noSlot")}</b>${clash.length ? `<small class="rs-warn">⚠ ${esc(clash.map((a) => a.where).join("; "))}</small>` : ""}</button>`;
+    const away = p ? awayOn(p, date) : false;
+    const warn = clash.length || away;
+    const titleParts = [clash.length ? tx("conflict") + " " + clash.map((a) => a.where).join("; ") : "", away ? tx("away") : ""].filter(Boolean);
+    return `<button class="du-slot du-class${isMe(p) ? " du-me" : ""}${warn ? " rs-conflict" : ""}" ${ed ? `data-action="rs-pick" data-dept="${esc(deptId)}" data-date="${date}" data-role="${esc(r.id)}"` : "disabled"}${titleParts.length ? ` title="${esc(titleParts.join(" · "))}"` : ""}>
+      <span>${esc(rName(r))}</span><b class="${p ? "" : "du-none"}">${p ? esc(p.n) : tx("noSlot")}</b>${clash.length ? `<small class="rs-warn">⚠ ${esc(clash.map((a) => a.where).join("; "))}</small>` : ""}${away ? `<small class="rs-warn">⚠ ${esc(tx("away"))}</small>` : ""}</button>`;
   }
 
   function dayCard(deptId, date, open) {
     const d = dayOf(deptId, date) || {};
     const ro = roles(deptId), asg = assignmentsOn(date);
     const filled = ro.filter((r) => slot(deptId, date, r.id)).length;
-    const clashes = ro.filter((r) => { const p = slot(deptId, date, r.id); return p && asg.some((a) => same(a, p) && !(a.dept === deptId && a.role === r.id)); }).length;
+    const clashes = ro.filter((r) => { const p = slot(deptId, date, r.id); return p && (asg.some((a) => same(a, p) && !(a.dept === deptId && a.role === r.id)) || awayOn(p, date)); }).length;
     const mine = ro.some((r) => isMe(slot(deptId, date, r.id)));
     const head = `<button class="du-head" data-action="rs-toggle" data-dept="${esc(deptId)}" data-date="${date}" aria-expanded="${open}">
       <span class="du-date"><b>${toDate(date).getDate()}</b><small>${esc(toDate(date).toLocaleDateString(locale(), { month: "short" }).replace(".", ""))}</small></span>
@@ -396,16 +410,19 @@ const Roster = (function () {
     const r = roles(deptId).find((x) => x.id === roleId);
     if (!r || !canEdit(deptId)) return;
     const cur = slot(deptId, date, roleId), asg = assignmentsOn(date), skip = { dept: deptId, role: roleId };
-    const rows = people(deptId, roleId).map((p) => Object.assign(p, { busy: asg.filter((a) => same(a, p) && !(a.dept === skip.dept && a.role === skip.role)) }));
-    rows.sort((a, b) => (a.busy.length ? 1 : 0) - (b.busy.length ? 1 : 0) || (a.team ? 0 : 1) - (b.team ? 0 : 1) || b.w - a.w || a.n.localeCompare(b.n, "uk"));
+    const rows = people(deptId, roleId).map((p) => Object.assign(p, {
+      busy: asg.filter((a) => same(a, p) && !(a.dept === skip.dept && a.role === skip.role)),
+      away: (p.away || []).includes(date),
+    }));
+    rows.sort((a, b) => ((a.busy.length || a.away) ? 1 : 0) - ((b.busy.length || b.away) ? 1 : 0) || (a.team ? 0 : 1) - (b.team ? 0 : 1) || b.w - a.w || a.n.localeCompare(b.n, "uk"));
     openModal(`
       <h2 class="modal-title">${esc(rName(r))}</h2>
       <p class="modal-sub">${esc(fmt(date, { weekday: "long", day: "numeric", month: "long" }))} · ${esc(deptShort(deptId))}</p>
       <input class="input" id="rs-search" placeholder="${tx("search")}" autocomplete="off" maxlength="80">
       <button class="btn btn-primary btn-full" id="rs-add-name" data-action="rs-set" data-dept="${esc(deptId)}" data-date="${date}" data-role="${esc(roleId)}" hidden></button>
       <div class="du-people">${rows.map((p) => `
-        <button class="du-person rs-person${cur && norm(cur.n) === norm(p.n) ? " on" : ""}${p.busy.length ? " rs-busy" : ""}" data-action="rs-set" data-dept="${esc(deptId)}" data-date="${date}" data-role="${esc(roleId)}" data-name="${esc(p.n)}" data-uid="${esc(p.u)}">
-          ${esc(p.n)}${p.busy.length ? `<small>⚠ ${tx("already")}: ${esc(p.busy.map((a) => a.where).join("; "))}</small>` : ""}</button>`).join("")}</div>
+        <button class="du-person rs-person${cur && norm(cur.n) === norm(p.n) ? " on" : ""}${(p.busy.length || p.away) ? " rs-busy" : ""}" data-action="rs-set" data-dept="${esc(deptId)}" data-date="${date}" data-role="${esc(roleId)}" data-name="${esc(p.n)}" data-uid="${esc(p.u)}">
+          ${esc(p.n)}${p.busy.length ? `<small>⚠ ${tx("already")}: ${esc(p.busy.map((a) => a.where).join("; "))}</small>` : ""}${p.away ? `<small>⚠ ${esc(p.n)} ${tx("away")}</small>` : ""}</button>`).join("")}</div>
       ${cur ? `<button class="btn btn-ghost btn-full" data-action="rs-set" data-dept="${esc(deptId)}" data-date="${date}" data-role="${esc(roleId)}" data-name="">${tx("clear")}</button>` : ""}`);
   }
 
