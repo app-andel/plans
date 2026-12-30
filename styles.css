@@ -2209,8 +2209,15 @@ html[data-style] .main-content a.btn.btn-ghost.an-write { display: flex; align-i
 .chat-top h2 { margin: 0; padding: 0; background: none; border: 0; box-shadow: none; font-family: inherit; font-size: 17px; font-weight: 700; color: var(--primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chat-top p { margin: 1px 0 0; font-size: 12.5px; opacity: .62; }
 /* подпись «ви та …» внутри окна повторяла шапку */
-.chat-top + .th-chat .pv-head { display: none; }
+.chat-top + #pv-root .pv-head { display: none; }
 
 /* v283 · кнопка входа через Google: синяя, значок в белом кружке */
 .btn.ac-google { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 52px; }
 .btn.ac-google img { box-sizing: content-box; width: 18px; height: 18px; padding: 6px; border-radius: 50%; background: #fff; }
+
+/* v284 · шапка чата объявления */
+.chat-top > .chat-top-link { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.chat-top-icon { flex: none; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--primary); color: #fff; }
+.chat-top-link .chat-top-text { min-width: 0; }
+.chat-top-link b { display: block; font-size: 17px; color: var(--primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-top-link small { display: block; font-size: 12.5px; color: var(--accent-deep); }

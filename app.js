@@ -1177,7 +1177,7 @@ function renderHome() {
       <h2 class="section-title">${t("announcementsFeed")}</h2>
       <div class="panel-list">
         ${feedSorted.length ? feedSorted.slice(0, 6).map((a, i, arr) => `
-          <article class="panel-item announcement-card${canOrderAnn ? " ann-admin" : ""}${canOrderAnn && annExpired(a) ? " ann-past" : ""}">
+          <article data-ann-id="${escapeHtml(a.id || "")}" class="panel-item announcement-card${canOrderAnn ? " ann-admin" : ""}${canOrderAnn && annExpired(a) ? " ann-past" : ""}">
             ${typeof AnnChat !== "undefined" ? AnnChat.banner(a) : ""}
             <div class="ann-head">
               ${annDateTile(annUntilOf(a))}

@@ -203,7 +203,7 @@ const AnnChat = (function () {
       .onSnapshot((s) => { msgs = s.docs.map((d) => Object.assign({ id: d.id }, d.data())); paint(); }, (e) => { msgId = ""; console.warn("annchat:", e); });
   }
   function body() {
-    const head = `<h2 class="section-title">📣 ${esc(title(cur.ann))}</h2>`;
+    const head = "";
     if (!cur.user) {
       const s = seen(), list = Object.values(theirs).filter((c) => c.ann === cur.ann).sort((a, b) => b.ts - a.ts);
       return head + (list.length ? `<div class="card cl-list">${list.map((c) => `
@@ -232,7 +232,28 @@ const AnnChat = (function () {
   }
   function view() {
     setTimeout(() => { ensure(); paint(); }, 0);
-    return `<div class="th-chat" id="an-root">${body()}</div>`;
+    const ua = lang() === "ua";
+    // шапка: «назад» и название объявления; нажатие на название открывает само объявление
+    return `<div class="chat-top">
+        <button type="button" class="chat-top-back" data-cl="list" aria-label="${ua ? "Чати" : "Чаты"}">‹</button>
+        <button type="button" class="chat-top-link" data-an="goto" data-id="${esc(cur.ann)}">
+          <span class="chat-top-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4h4l9 5V5l-9 5zM19 9a4 4 0 0 1 0 6"/></svg></span>
+          <span class="chat-top-text"><b>${esc(title(cur.ann))}</b><small>${ua ? "Відкрити оголошення" : "Открыть объявление"} ›</small></span>
+        </button>
+      </div>
+      <div class="th-chat" id="an-root">${body()}</div>`;
+  }
+
+  // переход из чата к объявлению на главной
+  function gotoAnn(id) {
+    const home = document.querySelector('.nav-btn[data-tab="home"]');
+    if (!home) return;
+    home.click();
+    setTimeout(() => {
+      const card = [...document.querySelectorAll("[data-ann-id]")].find((x) => x.dataset.annId === id);
+      if (!card) { toast(lang() === "ua" ? "Цього оголошення вже немає на головній" : "Этого объявления уже нет на главной"); return; }
+      card.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 80);
   }
 
   async function send() {
@@ -264,6 +285,8 @@ const AnnChat = (function () {
     e.preventDefault(); send();
   });
   document.addEventListener("click", (e) => {
+    const go = e.target.closest && e.target.closest('[data-an="goto"]');
+    if (go) { gotoAnn(go.dataset.id); return; }
     const b = e.target.closest && e.target.closest("[data-an]");
     if (!b) return;
     const a = b.dataset.an;

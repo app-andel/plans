@@ -237,7 +237,7 @@ const Chats = (function () {
   function page() {
     back = false;
     subscribe();
-    if (annId) return `<button type="button" class="btn btn-ghost btn-sm cl-back" data-cl="list">‹ ${tx("chats")}</button>${AnnChat.view()}`;
+    if (annId) return AnnChat.view();
     if (evId) return chatTop((EventChat.chats().find((c) => c.id === evId) || {}).name || "", lang() === "ua" ? "Чат заходу" : "Чат мероприятия", "") + EventChat.view(evId);
     if (dm) {
       const name = PrivateChat.person(dm).name;
