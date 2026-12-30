@@ -226,15 +226,23 @@ const Chats = (function () {
       + (homes ? `<h3 class="section-subtitle">${TeamHub.homeName()}</h3>${Team.groupsView()}` : "");
   }
 
+  // шапка открытого чата: «назад», фото, имя и подпись одной плашкой
+  const chatTop = (name, sub, face) => `<div class="chat-top">
+      <button type="button" class="chat-top-back" data-cl="list" aria-label="${tx("chats")}">‹</button>
+      ${face || ""}
+      <div class="chat-top-text"><h2>${esc(name)}</h2><p>${sub}</p></div>
+    </div>`;
+
   // содержимое вкладки: «Участники | Чаты» — у всех участников общины
   function page() {
     back = false;
     subscribe();
     if (annId) return `<button type="button" class="btn btn-ghost btn-sm cl-back" data-cl="list">‹ ${tx("chats")}</button>${AnnChat.view()}`;
-    if (evId) return `<button type="button" class="btn btn-ghost btn-sm cl-back" data-cl="list">‹ ${tx("chats")}</button>
-      <h2 class="section-title">${esc((EventChat.chats().find((c) => c.id === evId) || {}).name || "")}</h2>${EventChat.view(evId)}`;
-    if (dm) return `<button type="button" class="btn btn-ghost btn-sm cl-back" data-cl="list">‹ ${tx("chats")}</button>
-      <h2 class="section-title">${esc(PrivateChat.person(dm).name)}</h2>${PrivateChat.direct(dm)}`;
+    if (evId) return chatTop((EventChat.chats().find((c) => c.id === evId) || {}).name || "", lang() === "ua" ? "Чат заходу" : "Чат мероприятия", "") + EventChat.view(evId);
+    if (dm) {
+      const name = PrivateChat.person(dm).name;
+      return chatTop(name, lang() === "ua" ? "Особисте листування" : "Личная переписка", Avatar.face(dm, name)) + PrivateChat.direct(dm);
+    }
     const seg = `<div class="th-seg">${["people", "chats"].map((v) => `<button class="${view === v ? "active" : ""}" data-cl="view" data-view="${v}">${tx(v)}</button>`).join("")}</div>`;
     if (view === "people") return seg + peopleHtml();
     return `${seg}<div id="cl-root">${listHtml()}</div>`;
