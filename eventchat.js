@@ -77,7 +77,7 @@ const EventChat = (function () {
     return `${owns(c) || isAdminUser() && c.by === uid() ? `<button type="button" class="btn btn-ghost btn-sm" data-ec="people" data-id="${esc(id)}">${tx("people")}: ${c.members.length}</button>` : ""}
       <div class="th-msgs" id="ec-msgs">${m.length ? m.map((x) => MsgUI.bubble(x, { mine: x.uid === uid(), name: x.uid !== uid() })).join("") : `<p class="empty-note">${tx("empty")}</p>`}</div>
       ${MsgUI.replyBar("event")}
-      <div class="th-compose"><textarea id="ec-input" class="input" rows="1" maxlength="1000" placeholder="${tx("write")}"></textarea><button class="th-send" data-ec="send" data-id="${esc(id)}" aria-label="send">➤</button></div>`;
+      <div class="th-compose">${ChatAttach.button(`data-ec="attach" data-id="${esc(id)}"`)}<textarea id="ec-input" class="input" rows="1" maxlength="1000" placeholder="${tx("write")}"></textarea><button class="th-send" data-ec="send" data-id="${esc(id)}" aria-label="send">➤</button></div>`;
   }
   let shown = "";
   function view(id) {
@@ -135,6 +135,21 @@ const EventChat = (function () {
     } catch (e) { console.warn(e); draft = text; paint(); MsgUI.setReply("event", reply); toast(L[lang()].gone); }
   }
 
+  function attach(id) {
+    const c = find(id);
+    if (!c) return;
+    const target = {
+      kind: "event", chat: id,
+      title: c.title || tx("event"), uids: c.members,
+      post: async (text, img) => {
+        const ref = col().doc(id).collection("messages").doc();
+        await ref.set(Object.assign({ uid: uid(), name: String(Cloud.S.member.name || "—").slice(0, 80), ts: Date.now(), text }, img ? { img } : {}));
+        Push.chat("event", id, ref.id);
+      },
+    };
+    ChatAttach.open(target);
+  }
+
   document.addEventListener("input", (e) => { if (e.target.id === "ec-input") draft = e.target.value; });
   document.addEventListener("change", (e) => {
     const ids = e.target.dataset && e.target.dataset.ecDep;
@@ -157,6 +172,7 @@ const EventChat = (function () {
     else if (a === "people") picker(targets[id] || { eventId: id, title: find(id).title, date: find(id).date, dept: "" });
     else if (a === "save") save(id);
     else if (a === "send") send(id);
+    else if (a === "attach") attach(id);
     else if (a === "delete" && confirm(tx("delAsk"))) { try { await col().doc(id).delete(); closeModal(); render(); } catch (err) { console.warn(err); } }
   }, true);
 

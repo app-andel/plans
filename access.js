@@ -36,9 +36,9 @@ const Access = (function () {
       setPwTitle: "Придумайте пароль", setPwHint: "Он нужен, чтобы входить по email. Минимум 6 символов.", pw1: "Новый пароль", pw2: "Повторите пароль",
       pwShort: "Пароль — минимум 6 символов", pwDiff: "Пароли не совпадают", pwSaved: "Пароль сохранён", pwNextApp: "Здесь, в браузере, вы уже вошли. Если приложение установлено на главный экран, откройте его и войдите там с email и этим паролем.", pwRecent: "Для смены пароля выйдите и воспользуйтесь «Забыли пароль?».", save: "Сохранить",
       secTitle: "Безопасность", pwSet: "Пароль задан", pwNotSet: "Пароль не задан", pwChange: "Сменить пароль", pwCreate: "Задать пароль",
-      bioTitle: "Отпечаток / Face ID", bioShort: "Запрашивать при открытии приложения на этом телефоне.", pwOnly: "Пароль — ваш единственный способ входа, выключить его нельзя.", pwOffSure: "Выключить вход по паролю? Останется вход через Google.", bioHint: "Приложение будет запрашивать отпечаток или Face ID при открытии на этом устройстве. Пароль остаётся запасным способом входа.",
+      bioTitle: "Отпечаток / Face ID", bioShort: "Запрашивать при открытии приложения на этом телефоне.", pwOnly: "Пароль — ваш единственный способ входа, выключить его нельзя.", pwOffSure: "Выключить вход по паролю? Останется вход через Google.", bioHint: "Приложение будет запрашивать отпечаток или Face ID при открытии на этом устройстве.",
       bioOn: "Включено на этом устройстве", bioEnable: "Включить", bioDisable: "Выключить", bioEnabled: "Вход по отпечатку / Face ID включён", bioDisabled: "Выключено", bioFail: "Не удалось включить. Проверьте, что на телефоне настроен отпечаток или Face ID.",
-      locked: "Приложение заблокировано", unlock: "Разблокировать", logout: "Выйти", unlockFail: "Не удалось подтвердить. Попробуйте ещё раз или выйдите и войдите с паролем.",
+      locked: "Приложение заблокировано", unlock: "Разблокировать", logout: "Выйти", unlockFail: "Не удалось подтвердить. Попробуйте ещё раз или выйдите и войдите заново.",
     },
     ua: {
       loginHint: "Вже реєструвалися за email?", loginTitle: "Вхід", otherWay: "Інший спосіб входу", howLogin: "Як вам зручніше входити? Застосунок запамʼятає цей спосіб на цьому телефоні.", byEmail: "За email і паролем", byGoogle: "Через Google", email: "Email", password: "Пароль", login: "Увійти", forgot: "Забули пароль?",
@@ -65,9 +65,9 @@ const Access = (function () {
       setPwTitle: "Придумайте пароль", setPwHint: "Він потрібен, щоб входити за email. Мінімум 6 символів.", pw1: "Новий пароль", pw2: "Повторіть пароль",
       pwShort: "Пароль — мінімум 6 символів", pwDiff: "Паролі не збігаються", pwSaved: "Пароль збережено", pwNextApp: "Тут, у браузері, ви вже увійшли. Якщо застосунок встановлено на головний екран, відкрийте його й увійдіть там з email і цим паролем.", pwRecent: "Щоб змінити пароль, вийдіть і скористайтеся «Забули пароль?».", save: "Зберегти",
       secTitle: "Безпека", pwSet: "Пароль задано", pwNotSet: "Пароль не задано", pwChange: "Змінити пароль", pwCreate: "Задати пароль",
-      bioTitle: "Відбиток / Face ID", bioShort: "Запитувати під час відкриття застосунку на цьому телефоні.", pwOnly: "Пароль — ваш єдиний спосіб входу, вимкнути його не можна.", pwOffSure: "Вимкнути вхід за паролем? Залишиться вхід через Google.", bioHint: "Застосунок запитуватиме відбиток або Face ID під час відкриття на цьому пристрої. Пароль залишається запасним способом входу.",
+      bioTitle: "Відбиток / Face ID", bioShort: "Запитувати під час відкриття застосунку на цьому телефоні.", pwOnly: "Пароль — ваш єдиний спосіб входу, вимкнути його не можна.", pwOffSure: "Вимкнути вхід за паролем? Залишиться вхід через Google.", bioHint: "Застосунок запитуватиме відбиток або Face ID під час відкриття на цьому пристрої.",
       bioOn: "Увімкнено на цьому пристрої", bioEnable: "Увімкнути", bioDisable: "Вимкнути", bioEnabled: "Вхід за відбитком / Face ID увімкнено", bioDisabled: "Вимкнено", bioFail: "Не вдалося увімкнути. Перевірте, що на телефоні налаштовано відбиток або Face ID.",
-      locked: "Застосунок заблоковано", unlock: "Розблокувати", logout: "Вийти", unlockFail: "Не вдалося підтвердити. Спробуйте ще раз або вийдіть і увійдіть із паролем.",
+      locked: "Застосунок заблоковано", unlock: "Розблокувати", logout: "Вийти", unlockFail: "Не вдалося підтвердити. Спробуйте ще раз або вийдіть і увійдіть знову.",
     },
   };
   const tx = (k) => L[lang()][k];
@@ -92,6 +92,7 @@ const Access = (function () {
   const otherWayBtn = (from) => `<button class="btn btn-ghost btn-sm" data-action="ac-other-way" data-from="${from}">${tx("otherWay")}</button>`;
 
   function openLogin() {
+    if (EmailCode.on()) { EmailCode.open(); return; }
     const m = method();
     const google = `<button class="btn btn-primary btn-full ac-google" data-action="ac-google"><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" width="20" height="20" onerror="this.remove()"><span>${tx("googleBtn")}</span></button>`;
     const byPassword = `
@@ -161,6 +162,7 @@ const Access = (function () {
   /* ---------------- Заявка на вступление ---------------- */
   // Новый человек сначала выбирает способ входа, потом подаёт заявку
   function openRequest() {
+    if (!Cloud.S.user && EmailCode.on()) { EmailCode.open(invited); return; }
     if (Cloud.S.user || method() === "password") { openRequestForm(); return; }
     openModal(`
       <h2 class="modal-title">${tx("requestTitle")}</h2>
@@ -219,6 +221,7 @@ const Access = (function () {
   function openInvite() {
     if ((!invited && !pendingCode()) || inviteShown) return;
     inviteShown = true;
+    if (EmailCode.on()) { EmailCode.open(invited); return; }
     openModal(`
       <h2 class="modal-title">${tx("inviteTitle")}</h2>
       ${invited ? `<p class="hint-text">${tx("inviteHint")} <b>${esc(invited)}</b></p>` : ""}
@@ -257,6 +260,7 @@ const Access = (function () {
 
   // «Войти через Google» у нового человека = сразу заявка, без лишних экранов
   let wantJoin = false;
+  const wantsJoin = () => { wantJoin = true; };
   const takeJoin = () => { const w = wantJoin; wantJoin = false; return w; };
   const splitName = (v) => {
     const [first = "", ...rest] = String(v || "").replace(/[<>"]/g, "").trim().split(/\s+/);
@@ -461,7 +465,7 @@ const Access = (function () {
   // открывает меню «Поделиться» телефона; если его нет, копирует текст
   async function shareInvite(email) {
     const url = inviteLink(email);
-    const text = `${tx("shareText")} ${email}`;
+    const text = `${EmailCode.on() ? (lang() === "ua" ? "Запрошення в застосунок громади. Увійдіть за кодом із листа. Ваша адреса:" : "Приглашение в приложение общины. Войдите по коду из письма. Ваш адрес:") : tx("shareText")} ${email}`;
     if (navigator.share) {
       try { await navigator.share({ text, url }); return; }
       catch (e) { if (e.name === "AbortError") return; console.warn(e); }
@@ -670,10 +674,10 @@ const Access = (function () {
     const toggle = (icon, label, on, action) => Profile.row(icon, label,
       `<span class="pf-switch ${on ? "is-on" : ""}"></span>`, `data-action="${action}" role="switch" aria-checked="${on}"`);
     const pw = hasPassword();
-    return `<div class="pf-item">
+    return `${EmailCode.on() ? "" : `<div class="pf-item">
         ${toggle("lock", tx("password"), pw, "ac-pw-toggle")}
         ${pw ? Profile.row("key", tx("pwChange"), Profile.chevron, 'data-action="ac-open-pw"') : ""}
-      </div>
+      </div>`}
       ${bioAvail && window.isSecureContext ? `<div class="pf-item">
         ${toggle("finger", tx("bioTitle"), bioOn(), bioOn() ? "ac-bio-off" : "ac-bio-on")}
         <p class="pf-note pf-indent">${tx("bioShort")}</p>
@@ -707,7 +711,7 @@ const Access = (function () {
     if (window.Badge) Badge.update();
     if (Cloud.S.user && Cloud.S.member && bioOn() && !unlocked) showLock();
     setTimeout(() => {
-      if (Cloud.S.user && Cloud.S.member && Cloud.S.profile && !Cloud.S.profile.pwSet && !asked && !(bioOn() && !unlocked)
+      if (!EmailCode.on() && Cloud.S.user && Cloud.S.member && Cloud.S.profile && !Cloud.S.profile.pwSet && !asked && !(bioOn() && !unlocked)
           && !document.getElementById("modal-root").innerHTML) {
         asked = true;
         openSetPassword();
@@ -752,5 +756,5 @@ const Access = (function () {
     }
   });
 
-  return { count: () => reqs.length, takeJoin, autoRequest, openLogin, openInvite, pendingCode, clearCode, typedName, watch, clear, requests, allowedEmails: allowedEmailsSection, security, refresh, t: tx };
+  return { count: () => reqs.length, wantsJoin, takeJoin, autoRequest, openLogin, openInvite, pendingCode, clearCode, typedName, watch, clear, requests, allowedEmails: allowedEmailsSection, security, refresh, t: tx };
 })();

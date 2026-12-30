@@ -38,7 +38,7 @@ const MsgUI = (function () {
     return `<div class="th-msg ${o.mine ? "mine" : ""}" data-id="${esc(m.id)}" data-ts="${Number(m.ts) || 0}" tabindex="0">
       ${o.name ? `<div class="th-msg-name">${esc(m.name)}</div>` : ""}
       ${q ? `<div class="th-quote" data-quote="${esc(q.id)}"><b>${esc(q.name)}</b><span>${esc(q.text)}</span></div>` : ""}
-      <div class="th-msg-text">${o.html || esc(m.text)}</div>
+      <div class="th-msg-text">${o.html || ChatPhoto.html(m, Meet.linkify(esc(m.text)))}</div>
       <div class="th-msg-meta">${TeamHub.when(m.ts)}${o.mine ? ` <span class="msg-ticks" title="${t("sent")}"><span class="one">${ICON.one}</span><span class="two">${ICON.two}</span><span class="n"></span></span>` : ""}</div>
     </div>`;
   }

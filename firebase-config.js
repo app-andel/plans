@@ -13,6 +13,10 @@ window.FIREBASE_CONFIG = {
   // Нужен для таблицы с email и автоперевода. Пусто — таблица не подключена, остальное работает.
   // Адрес скрипта загрузки на Диск церкви (drive-script.gs), см. SETUP.md. Пусто — кнопка скрыта.
   driveScriptUrl: "https://script.google.com/macros/s/AKfycbwMPytVVP9--4vC4iYiqEEqybnMAOHJ1ZR8zUZ9SWnHj0Q8YRmdTA9v8D6TmXdm8llo-g/exec",
+  // Адрес скрипта встреч Google Meet (google-sync/Meet.gs), см. SETUP.md. Пусто — ссылку вставляют вручную.
+  meetScriptUrl: "",
+  // Адрес скрипта входа по коду (google-sync/LoginCode.gs), см. SETUP.md. Пусто — прежний вход.
+  loginScriptUrl: "",
   // служения из графиков в Google Календарь (см. google-sync/RosterSync.gs)
   rosterCalendar: true,
   sheetUrl: "https://script.google.com/macros/s/AKfycbwziSPBnVOVjolSiGII_eCjbz5492XMNPD0N4r-LssdYdyqNlIHjFX2wd1g54GELQI0/exec"

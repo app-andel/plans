@@ -170,6 +170,7 @@ const TeamHub = (function () {
         <div class="th-msgs" id="th-msgs">${msgsHtml()}</div>
         ${MsgUI.replyBar("dept")}
         <div class="th-compose">
+          ${ChatAttach.button('data-th="attach"')}
           <textarea id="th-input" class="input" rows="1" maxlength="1000" placeholder="${t("write")}"></textarea>
           <button class="th-send" data-th="send" aria-label="send">➤</button>
         </div>
@@ -192,6 +193,25 @@ const TeamHub = (function () {
     const dept = st.dept;
     try { Push.chat("dept", dept, (await chatRef(dept).collection("messages").add(msg)).id); }
     catch (e) { console.warn(e); inp.value = text; MsgUI.setReply("dept", reply); toast(t("err")); }
+  }
+
+  // Google Meet и фото: чат и ветка запоминаются в момент нажатия
+  function attach() {
+    const dept = st.dept, thread = st.thread;
+    if (!dept || !canTeam(dept)) return;
+    const d = (Data.get().departments || []).find((x) => x.id === dept);
+    const uids = (Cloud.S.members || []).filter((m) => (m.teams || []).includes(dept) || (m.departments || []).includes(dept)).map((m) => m.id);
+    const target = {
+      kind: "dept", chat: dept,
+      title: d ? loc(d, "name") || d.name : "", uids,
+      post: async (text, img) => {
+        const msg = { uid: myUid(), name: String(me().name || Cloud.S.user.email || "—").slice(0, 120), text, ts: Date.now() };
+        if (thread) msg.thread = thread;
+        if (img) msg.img = img;
+        Push.chat("dept", dept, (await chatRef(dept).collection("messages").add(msg)).id);
+      },
+    };
+    ChatAttach.open(target);
   }
 
   async function addThread() {
@@ -278,6 +298,7 @@ const TeamHub = (function () {
         break;
       case "sub": st.sub = b.dataset.sub; render(); break;
       case "send": send(); break;
+      case "attach": attach(); break;
       case "add-open": openAdd(); break;
       case "add-pick": await setTeam(b.dataset.uid, true); closeModal(); break;
       case "close": closeModal(); break;
