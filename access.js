@@ -93,7 +93,7 @@ const Access = (function () {
 
   function openLogin() {
     const m = method();
-    const google = `<button class="btn btn-primary btn-full" data-action="ac-google">${tx("googleBtn")}</button>`;
+    const google = `<button class="btn btn-primary btn-full ac-google" data-action="ac-google"><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" width="20" height="20" onerror="this.remove()"><span>${tx("googleBtn")}</span></button>`;
     const byPassword = `
         <input class="input" id="ac-email" type="email" autocomplete="username" placeholder="${tx("email")}">
         <input class="input" id="ac-pass" type="password" autocomplete="current-password" placeholder="${tx("password")}">
