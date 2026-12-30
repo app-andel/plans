@@ -189,7 +189,7 @@ const Cal = (function () {
       <div class="sch-card ${open ? "open" : ""} ${canMenu(e) ? "has-menu" : ""}" style="--cc:${colorOf(e)}">
         ${menuButton(e)}
         ${AnnChat.eventBanner(e.id)}
-        <button class="sch-head" data-action="cal-card" data-id="${escapeHtml(id)}">
+        <button class="sch-head" data-action="cal-card" data-id="${escapeHtml(id)}" data-ev-id="${escapeHtml(id)}">
           <span class="sch-time">${escapeHtml(e.time || "")}</span>
           <span class="sch-title">${escapeHtml(loc(e, "title"))}</span>
           <span class="sch-meta">${place ? "📍 " + escapeHtml(place) : ""}${dep ? (place ? " · " : "") + dep.icon + " " + escapeHtml(deptName(e)) : ""}${Repeat.isRepeating(e) ? " · 🔁" : ""}</span>
@@ -232,7 +232,7 @@ const Cal = (function () {
     const dep = shown(deptById(e.department));
     const badge = e.visibility === "team" || e.groupMeet ? " · 🔒 " + (lang() === "ua" ? "Тільки свої" : "Только свои") : e.visibility === "members" ? " · 👥 " + t("calendarMembers") : e.visibility === "leaders" ? " · 🔑 " + t("calendarLeaders") : "";
     return `
-      <div class="card cal-row ${canMenu(e) ? "has-menu" : ""}" data-ep-wrap style="--cc:${colorOf(e)}">
+      <div class="card cal-row ${canMenu(e) ? "has-menu" : ""}" data-ev-id="${escapeHtml(e.id + "|" + date)}" data-ep-wrap style="--cc:${colorOf(e)}">
         ${menuButton(e)}
         ${AnnChat.eventBanner(e.id)}
         <span class="event-time">${escapeHtml(e.time || "")}${badge}</span>
@@ -336,5 +336,19 @@ const Cal = (function () {
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { shift(dx < 0 ? 1 : -1); render_(); }
   }, { passive: true });
 
-  return { render };
+  // показать событие: ближайшая дата в списке, а прошедшее — в месяце. Возвращает метку карточки или ""
+  function focus(eventId, date) {
+    const e = visible().concat(Dept.events(), cloudOn() ? Groups.events() : [])
+      .find((x) => x.id === eventId && canSeeVisibility(x.visibility));
+    if (!e) return "";
+    S.dept = "";
+    const next = upcoming().filter(([, list]) => list.some((x) => x.id === eventId)).map(([d]) => d);
+    const day = next.find((d) => d >= date) || next[0];
+    if (day) { S.view = "list"; S.open = eventId + "|" + day; return S.open; }
+    const d = new Date((date || e.date) + "T00:00:00");
+    S.view = "month"; S.year = d.getFullYear(); S.month = d.getMonth(); S.day = key(S.year, S.month, d.getDate());
+    return eventId + "|" + S.day;
+  }
+
+  return { render, focus };
 })();

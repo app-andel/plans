@@ -79,6 +79,35 @@ const EventChat = (function () {
       ${MsgUI.replyBar("event")}
       <div class="th-compose">${ChatAttach.button(`data-ec="attach" data-id="${esc(id)}"`)}<textarea id="ec-input" class="input" rows="1" maxlength="1000" placeholder="${tx("write")}"></textarea><button class="th-send" data-ec="send" data-id="${esc(id)}" aria-label="send">➤</button></div>`;
   }
+  // шапка: «назад» и название события; нажатие на название открывает само событие
+  function header(id, back) {
+    const ua = lang() === "ua", c = find(id) || {};
+    return `<div class="chat-top">
+        <button type="button" class="chat-top-back" data-cl="list" aria-label="${esc(back)}">‹</button>
+        <button type="button" class="chat-top-link" data-ec="event" data-id="${esc(id)}">
+          <span class="chat-top-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="15" rx="2.2"/><path d="M4 10h16M8 3.5v3.5M16 3.5v3.5"/></svg></span>
+          <span class="chat-top-text"><b>${esc(c.title || tx("event"))}</b><small>${ua ? "Відкрити захід" : "Открыть мероприятие"} ›</small></span>
+        </button>
+      </div>`;
+  }
+
+  // переход из чата к событию: карточка на главной или событие в календаре
+  function gotoEvent(id) {
+    const c = find(id) || {}, card = String(id).startsWith("card_");
+    const gone = () => toast(lang() === "ua" ? "Цього заходу вже немає" : "Этого мероприятия уже нет");
+    const found = card ? null : Cal.focus(id, c.date || "");
+    if (!card && !found) return gone();
+    const nav = document.querySelector(`.nav-btn[data-tab="${card ? "home" : "calendar"}"]`);
+    if (!nav) return gone();
+    nav.click();
+    setTimeout(() => {
+      const el = [...document.querySelectorAll(card ? "[data-card-id]" : "[data-ev-id]")]
+        .find((x) => (card ? "card_" + x.dataset.cardId : x.dataset.evId) === (card ? id : found));
+      if (!el) return gone();
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 80);
+  }
+
   let shown = "";
   function view(id) {
     if (shown !== id) draft = "";
@@ -168,6 +197,7 @@ const EventChat = (function () {
     e.preventDefault(); e.stopPropagation();
     const id = b.dataset.id, a = b.dataset.ec;
     if (a === "go") Chats.openEvent(id);
+    else if (a === "event") gotoEvent(id);
     else if (a === "new") picker(targets[id]);
     else if (a === "people") picker(targets[id] || { eventId: id, title: find(id).title, date: find(id).date, dept: "" });
     else if (a === "save") save(id);
@@ -188,5 +218,5 @@ const EventChat = (function () {
     },
   });
 
-  return { button, checkbox, picker, chats, view };
+  return { header, button, checkbox, picker, chats, view };
 })();

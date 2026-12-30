@@ -238,7 +238,7 @@ const Chats = (function () {
     back = false;
     subscribe();
     if (annId) return AnnChat.view();
-    if (evId) return chatTop((EventChat.chats().find((c) => c.id === evId) || {}).name || "", lang() === "ua" ? "Чат заходу" : "Чат мероприятия", "") + EventChat.view(evId);
+    if (evId) return EventChat.header(evId, tx("chats")) + EventChat.view(evId);
     if (dm) {
       const name = PrivateChat.person(dm).name;
       return chatTop(name, lang() === "ua" ? "Особисте листування" : "Личная переписка", Avatar.face(dm, name)) + PrivateChat.direct(dm);
