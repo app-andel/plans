@@ -212,19 +212,20 @@ const Plan = (function () {
   function resolve(date, it) {
     const ov = itemOf(date, it.id), people = [];
     // ov.r — имена вписаны вручную вместо имени из графика
-    if (it.link && !ov.r) { const p = linkedPerson(it.link, date); people.push({ n: p ? p.n : "?", linked: true }); }
+    if (it.link && !ov.r) { const p = linkedPerson(it.link, date); people.push({ n: p ? p.n : "?", u: p && p.u, linked: true }); }
     (Array.isArray(ov.p) ? ov.p : []).forEach((n) => people.push({ n, linked: false }));
     const text = ov.x || (it.tf === "topic" && typeof Duty !== "undefined" ? Duty.topicOf(date) : "");
     return { people, text, songs: songsFor(date, it) };
   }
 
   /* ---------------- отрисовка плана ---------------- */
+  const isAway = (p, date) => p.n !== "?" && typeof Duty !== "undefined" && Duty.awayOn(p, date);
   function itemRow(date, it, n, edit) {
     const v = resolve(date, it);
     const inner = `<span class="pl-title">${n}. ${esc(it.title)}</span>
       ${v.text ? `<span class="pl-text">${it.tl ? `<b class="pl-tl">${esc(it.tl)}:</b> ` : ""}${esc(v.text).replace(/\n/g, "<br>")}</span>` : ""}
       ${v.songs.map((x) => songHtml(date, x, edit)).join("")}
-      ${v.people.map((p) => `<span class="pl-person${p.n === "?" ? " pl-q" : ""}">${esc(p.n)}</span>`).join("")}`;
+      ${v.people.map((p) => `<span class="pl-person${p.n === "?" ? " pl-q" : ""}">${esc(p.n)}</span>${isAway(p, date) ? `<small class="rs-warn">⚠ ${lang() === "ua" ? "не буде в цей день — потрібна заміна" : "не будет в этот день — нужна замена"}</small>` : ""}`).join("")}`;
     return edit ? `<div class="pl-item pl-drag" role="button" data-drag="${esc(it.id)}" data-action="pl-item" data-date="${date}" data-id="${esc(it.id)}">${inner}</div>` : `<div class="pl-item">${inner}</div>`;
   }
 
