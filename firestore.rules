@@ -420,8 +420,8 @@ service cloud.firestore {
         }
         match /messages/{msg} {
           allow read: if party();
-          allow create: if party() && request.resource.data.keys().hasOnly(['uid', 'ts', 'text', 'reply'])
-            && replyOk(request.resource.data)
+          allow create: if party() && request.resource.data.keys().hasOnly(['uid', 'ts', 'text', 'reply', 'img'])
+            && replyOk(request.resource.data) && imgOk(request.resource.data)
             && request.resource.data.uid == request.auth.uid && request.resource.data.ts is number
             && request.resource.data.text is string
             && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000;
@@ -457,8 +457,8 @@ service cloud.firestore {
         match /messages/{id} {
           allow read: if inPair(pair);
           allow create: if inPair(pair) && allowedPair(pair)
-            && request.resource.data.keys().hasOnly(['uid', 'ts', 'text', 'reply'])
-            && replyOk(request.resource.data)
+            && request.resource.data.keys().hasOnly(['uid', 'ts', 'text', 'reply', 'img'])
+            && replyOk(request.resource.data) && imgOk(request.resource.data)
             && request.resource.data.uid == request.auth.uid
             && request.resource.data.ts is number
             && request.resource.data.text is string
@@ -576,8 +576,8 @@ service cloud.firestore {
           // новичок видит только то, что написано после вступления
           allow read: if leadsGroup() || (inGroup() && resource.data.ts >= get(person()).data.joinedAt);
           allow create: if inGroup()
-            && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'ts', 'reply'])
-            && replyOk(request.resource.data)
+            && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'ts', 'reply', 'img'])
+            && replyOk(request.resource.data) && imgOk(request.resource.data)
             && request.resource.data.uid == request.auth.uid
             && str(request.resource.data.name, 120) && str(request.resource.data.text, 1000)
             && request.resource.data.text.size() > 0 && now(request.resource.data.ts);

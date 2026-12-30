@@ -219,7 +219,7 @@ const AnnChat = (function () {
       <div class="pv-head">${esc(other)}</div>
       <div class="th-msgs" id="an-msgs">${msgs.length ? msgs.map((m) => MsgUI.bubble(m, { mine: m.uid === uid() })).join("") : `<p class="empty-note">${tx("noMsg")}</p>`}</div>
       ${MsgUI.replyBar("annchat")}
-      <div class="th-compose"><textarea id="an-input" class="input" rows="1" maxlength="1000" placeholder="${tx("input")}"></textarea><button class="th-send" data-an="send" aria-label="send">➤</button></div>`;
+      <div class="th-compose">${ChatAttach.button(`data-an="attach"`)}<textarea id="an-input" class="input" rows="1" maxlength="1000" placeholder="${tx("input")}"></textarea><button class="th-send" data-an="send" aria-label="send">➤</button></div>`;
   }
   function paint() {
     const el = document.getElementById("an-root");
@@ -273,6 +273,26 @@ const AnnChat = (function () {
     } catch (e) { console.warn(e); draft = text; paint(); MsgUI.setReply("annchat", reply); toast(tx("err")); }
   }
 
+  function attach() {
+    const id = curId(), at = Object.assign({}, cur), me = uid();
+    if (!id) return;
+    const name = String(title(at.ann)).slice(0, 200);
+    ChatAttach.open({
+      kind: "annchat", chat: id, uids: [at.contact, at.user], title: name,
+      fresh: !find(id), // пока переписки нет в базе, скрипт файлов не может проверить доступ
+      post: async (text, img) => {
+        const ts = Date.now(), chat = base().collection("annChats").doc(id), mref = chat.collection("messages").doc();
+        const head = { ts, from: me, last: text.slice(0, 120) };
+        const batch = firebase.firestore().batch();
+        if (find(id)) batch.update(chat, head);
+        else batch.set(chat, Object.assign({ ann: at.ann, title: name, contact: at.contact, user: at.user, userName: String(Cloud.S.member.name || "—").slice(0, 80) }, head));
+        batch.set(mref, Object.assign({ uid: me, ts, text }, img ? { img } : {}));
+        await batch.commit();
+        ensure();
+      },
+    });
+  }
+
   document.addEventListener("change", (e) => {
     if (e.target.id !== "an-photo" || !e.target.files || !e.target.files[0]) return;
     const before = draftPhoto;
@@ -294,6 +314,7 @@ const AnnChat = (function () {
     else if (a === "person") { stopMsgs(); draft = ""; cur.user = b.dataset.user; ensure(); paint(); }
     else if (a === "people") { stopMsgs(); cur.user = ""; paint(); }
     else if (a === "send") send();
+    else if (a === "attach") attach();
     else if (a === "nophoto") { draftPhoto = ""; document.getElementById("an-photo").value = ""; preview(""); }
   });
 

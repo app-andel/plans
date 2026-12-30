@@ -82,6 +82,7 @@ const ChatAttach = (function () {
     if (!b || !target) return;
     const what = b.dataset.ca;
     close();
+    if (what !== "photo" && target.fresh) { toast(lang() === "ua" ? "Спочатку напишіть перше повідомлення" : "Сначала напишите первое сообщение"); return; }
     if (what === "photo") ChatPhoto.pick(target.post);
     else if (what === "file") pickFile(target);
     else Meet.open(target);

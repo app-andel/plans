@@ -521,7 +521,7 @@ const Groups = (function () {
     return room.msgs.map((x) => MsgUI.bubble(x, { mine: x.uid === uid(), name: x.uid !== uid() })).join("");
   }
   const chatHtml = () => `<div class="th-chat"><div class="th-msgs" id="gr-msgs">${msgsHtml()}</div>
-    ${MsgUI.replyBar("group")}<div class="th-compose"><textarea class="input" rows="1" maxlength="1000" data-draft="msg" placeholder="${t("write")}"></textarea><button class="th-send" data-gr="send" aria-label="send">➤</button></div></div>${lock("🔒", t("lockChat"))}`;
+    ${MsgUI.replyBar("group")}<div class="th-compose">${ChatAttach.button(`data-gr="attach"`)}<textarea class="input" rows="1" maxlength="1000" data-draft="msg" placeholder="${t("write")}"></textarea><button class="th-send" data-gr="send" aria-label="send">➤</button></div></div>${lock("🔒", t("lockChat"))}`;
 
   /* ---- люди (руководитель группы, руководитель домашних церквей, пастор) ---- */
   // руководитель добавляет человека сам, без заявки (как в команде отдела)
@@ -708,6 +708,20 @@ const Groups = (function () {
       case "plan-del": menu = ""; refresh(); if (confirm(t("sure"))) await ref.collection("plans").doc(id).delete(); return;
       case "plan-status": await ref.collection("plans").doc(id).update({ status: b.dataset.v }); return toast(t("saved"));
       case "plan-remind": return toast(`${t("remind")}: ${room.plans.filter((x) => x.status === "pending").length}`);
+      case "attach": {
+        const chat = ref, title = (group(room.g) || {}).name || "";
+        ChatAttach.open({
+          kind: "group", chat: chat.id, uids: room.people.map((p) => p.id), title,
+          post: async (text, img) => {
+            const batch = db().batch(), mref = chat.collection("messages").doc();
+            batch.set(mref, Object.assign({ uid: uid(), name: myName(), text, ts: Date.now() }, img ? { img } : {}));
+            batch.set(chat.collection("private").doc("last"), { from: uid(), ts: Date.now() });
+            await batch.commit();
+            Push.chat("group", chat.id, mref.id);
+          },
+        });
+        return;
+      }
       case "send": {
         const text = take("msg").slice(0, 1000);
         if (!text) return;

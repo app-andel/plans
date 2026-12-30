@@ -90,7 +90,7 @@ const PrivateChat = (function () {
     const head = `${picker}<div class="pv-head">${t("only")} ${esc(name)}</div>`;
     if (!conv.loaded) return `${head}<p class="empty-note">${t("wait")}</p>`;
     const msgs = conv.msgs.length ? conv.msgs.map((m) => MsgUI.bubble(m, { mine: m.uid === myUid(), html: m.text === null ? `<i>${t("bad")}</i>` : "" })).join("") : `<p class="empty-note">${t("empty")}</p>`;
-    const compose = `<div class="th-compose"><textarea id="pv-input" class="input" rows="1" maxlength="1000" placeholder="${t("write")}"></textarea><button class="th-send" data-pv="send" aria-label="send">➤</button></div>`;
+    const compose = `<div class="th-compose">${ChatAttach.button(`data-pv="attach"`)}<textarea id="pv-input" class="input" rows="1" maxlength="1000" placeholder="${t("write")}"></textarea><button class="th-send" data-pv="send" aria-label="send">➤</button></div>`;
     return `${head}<div class="th-msgs" id="pv-msgs">${msgs}</div>${MsgUI.replyBar("private")}${compose}`;
   }
 
@@ -141,6 +141,23 @@ const PrivateChat = (function () {
     } catch (e) { console.warn(e); draft = text; paint(); MsgUI.setReply("private", reply); toast(t("err")); }
   }
 
+  // собеседник и чат запоминаются в момент нажатия
+  function attach() {
+    const id = conv.id, me = myUid(), from = dept;
+    if (!id) return;
+    ChatAttach.open({
+      kind: "private", chat: id, uids: id.split("_"), title: nameOf(person(peer)),
+      post: async (text, img) => {
+        const ts = Date.now(), chat = base().collection("privateChats").doc(id), mref = chat.collection("messages").doc();
+        const batch = db().batch();
+        batch.set(mref, Object.assign({ uid: me, ts, text }, img ? { img } : {}));
+        batch.set(chat, { p: id.split("_"), from: me, ts, dept: from });
+        await batch.commit();
+        Push.chat("private", id, mref.id);
+      },
+    });
+  }
+
   document.addEventListener("input", (e) => { if (e.target.id === "pv-input") draft = e.target.value; });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" || e.shiftKey) return;
@@ -152,6 +169,7 @@ const PrivateChat = (function () {
     switch (b.dataset.pv) {
       case "peer": peer = b.dataset.uid; draft = ""; paint(); break;
       case "send": send(); break;
+      case "attach": attach(); break;
     }
   });
 
