@@ -750,7 +750,8 @@ service cloud.firestore {
 
         // Сам о себе — только имя и недоступные даты, роль менять нельзя
         allow update: if signedIn() && uid == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'unavailable', 'calendarSync'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'unavailable', 'calendarSync', 'dutyName'])
+          && request.resource.data.get('dutyName', '') is string && request.resource.data.get('dutyName', '').size() <= 130
           && request.resource.data.name is string && request.resource.data.name.size() <= 130
           && request.resource.data.get('unavailable', []) is list && request.resource.data.get('unavailable', []).size() <= 1000;
 

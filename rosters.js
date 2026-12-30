@@ -216,8 +216,10 @@ const Roster = (function () {
         if ((u.unavailable || []).length) x.away = u.unavailable;
       }
     });
+    const aliases = allUsers().filter((u) => u.dutyName && (u.unavailable || []).length);
     Object.values(allDays()).forEach((d) => Object.entries(d.slots || {}).forEach(([rid, p]) => p && put(p.n, p.u, d.dept === deptId ? (rid === roleId ? 50 : 5) : 0)));
     if (typeof Duty !== "undefined" && Duty.people) Duty.people("").forEach((p) => put(p.n, p.u, 0));
+    aliases.forEach((u) => { const x = map.get(norm(u.dutyName)); if (x) x.away = u.unavailable; });
     return [...map.values()];
   }
   function isMe(p) {
@@ -230,6 +232,7 @@ const Roster = (function () {
   /* ---------------- отрисовка ---------------- */
   // отмечен ли человек недоступным на эту дату (в своём профиле)
   function awayOn(p, date) {
+    if (typeof Duty !== "undefined") return Duty.awayOn(p, date);
     if (!p || !p.n) return false;
     const u = allUsers().find((x) => (p.u && x.id === p.u) || (!p.u && norm(tr(x.name)) === norm(p.n)));
     return !!(u && (u.unavailable || []).includes(date));
@@ -400,6 +403,7 @@ const Roster = (function () {
         <div class="rs-duty-info">
           <p class="rs-duty-when">${esc(fmt(k, { weekday: "long" }))} · ${when(k)}</p>
           ${mine.map((a) => `<p class="rs-duty-role">${esc(a.where)}</p>`).join("")}
+          ${(currentUser().unavailable || []).includes(k) ? `<small class="rs-warn">⚠ ${ua ? "Вас не буде в цей день — потрібна заміна" : "Вас не будет в этот день — нужна замена"}</small>` : ""}
         </div></div>`).join("")}
       ${note}
     </section>`;

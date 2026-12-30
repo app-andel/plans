@@ -19,7 +19,7 @@ const Duty = (function () {
       time: "Начало собрания", rows: "Названия строк", newRow: "Новая строка (например, детский класс)", save: "Сохранить",
       pasteHint: "Выделите строки в Google Таблице, скопируйте и вставьте сюда. Порядок столбцов: дата, ведущий 1, представление, № урока, классы, ведущий 2, проповедующий. Год берётся из открытого квартала. Можно вставить и список: сначала дата, дальше строки «Роль: Имя».",
       load: "Загрузить", loaded: "Загружено суббот: {n}", noRows: "Не нашёл дату. Добавьте её первой строкой, например 2.01.2027", fail: "Не сохранилось. Проверьте права и интернет.",
-      yours: "Ваше служение", tableHint: "Листайте вбок. Нажмите на дату, чтобы открыть субботу.", tapName: "Нажмите на имя, чтобы подсветить все его даты." },
+      yours: "Ваше служение", meAway: "Вы отметили, что вас не будет — нужна замена", tableHint: "Листайте вбок. Нажмите на дату, чтобы открыть субботу.", tapName: "Нажмите на имя, чтобы подсветить все его даты." },
     ua: { nav: "Графік", title: "Суботня школа та проповідь", week: "Суботи", table: "Таблиця", mine: "Моє", q: "квартал",
       plan: "План", lesson: "Урок", topic: "Назва уроку", part1: "Перша частина", part2: "Друга частина", school: "Суботня школа", sermon: "Проповідь", leader: "Ведучий", also: "Також", note: "Примітка", empty: "На цей квартал графіка ще немає.", create: "Створити всі суботи кварталу", paste: "Вставити з таблиці",
       past: "Минулі", share: "Поділитися картинкою", send: "Надіслати в чат", keep: "Зберегти картинку", nobody: "У цій суботі поки нікого немає", noShot: "Не вдалося зробити картинку", edit: "Натисніть на імʼя або риску, щоб змінити",
@@ -32,7 +32,7 @@ const Duty = (function () {
       time: "Початок зібрання", rows: "Назви рядків", newRow: "Новий рядок (наприклад, дитячий клас)", save: "Зберегти",
       pasteHint: "Виділіть рядки в Google Таблиці, скопіюйте і вставте сюди. Порядок стовпців: дата, ведучий 1, представлення, № уроку, класи, ведучий 2, проповідуючий. Рік береться з відкритого кварталу. Можна вставити й список: спочатку дата, далі рядки «Роль: Ім'я».",
       load: "Завантажити", loaded: "Завантажено субот: {n}", noRows: "Не знайшов дату. Додайте її першим рядком, наприклад 2.01.2027", fail: "Не збереглося. Перевірте права та інтернет.",
-      yours: "Ваше служіння", tableHint: "Гортайте вбік. Натисніть на дату, щоб відкрити суботу.", tapName: "Натисніть на імʼя, щоб підсвітити всі його дати." },
+      yours: "Ваше служіння", meAway: "Ви відмітили, що вас не буде — потрібна заміна", tableHint: "Гортайте вбік. Натисніть на дату, щоб відкрити суботу.", tapName: "Натисніть на імʼя, щоб підсвітити всі його дати." },
   };
   const tx = (k) => L[lang()][k];
   const locale = () => (lang() === "ua" ? "uk-UA" : "ru-RU");
@@ -170,6 +170,7 @@ const Duty = (function () {
     try { localStorage.setItem(myKey(), name); } catch (e) { /* не запомнится на устройстве */ }
     if (!cloudOn()) return;
     if (Cloud.S.profile) Cloud.S.profile.dutyName = name;
+    Cloud.saveDutyName(name).catch((e) => console.warn(e));
     firebase.firestore().doc("users/" + currentUser().id).set({ dutyName: name }, { merge: true })
       .catch((e) => { console.warn(e); toast(tx("fail")); });
   }
@@ -198,14 +199,29 @@ const Duty = (function () {
     allUsers().filter((u) => u.role !== "guest").forEach((u) => {
       const x = put(tr(u.name), u.id, 0);
       if (x && (u.unavailable || []).length) x.away = u.unavailable;
+      const y = u.dutyName && map.get(norm(u.dutyName));
+      if (y && (u.unavailable || []).length) y.away = u.unavailable;
     });
     return [...map.values()].sort((a, b) => b.w - a.w || a.n.localeCompare(b.n, "uk"));
   }
-  // отмечен ли человек недоступным на эту дату (в своём профиле)
+  // отмечен ли человек недоступным на эту дату (в своём профиле).
+  // Имя в графике («Сергій Орел») может не совпадать с именем аккаунта («Serhii Orel»),
+  // поэтому для себя смотрим выбранное «это я», для остальных — ещё и u.dutyName.
   function awayOn(p, date) {
     if (!p || !p.n) return false;
-    const u = allUsers().find((x) => (p.u && x.id === p.u) || (!p.u && norm(tr(x.name)) === norm(p.n)));
-    return !!(u && (u.unavailable || []).includes(date));
+    if (iAmAway(date) && isMe(p)) return true;
+    return allUsers().some((u) => (u.unavailable || []).includes(date) &&
+      (p.u ? u.id === p.u : [tr(u.name), u.dutyName].filter(Boolean).map(norm).includes(norm(p.n))));
+  }
+  const iAmAway = (date) => (currentUser().unavailable || []).includes(date);
+
+  // выбранное имя кладём и в карточку участника, чтобы предупреждение видели другие
+  let nameSynced = "";
+  function syncName() {
+    const m = cloudOn() && Cloud.S.member, name = chosen();
+    if (!m || !name || m.dutyName === name || nameSynced === name) return;
+    nameSynced = name;
+    Cloud.saveDutyName(name).catch((e) => console.warn(e));
   }
 
   /* ---------------- отрисовка ---------------- */
@@ -260,7 +276,7 @@ const Duty = (function () {
           ${rs.map((r) => {
             const p = slot(k, r.id), hl = p && S.hl && norm(p.n) === S.hl;
             const act = canEdit() ? `data-action="du-pick" data-date="${k}" data-role="${esc(r.id)}"` : p ? `data-action="du-hl" data-name="${esc(p.n)}"` : "";
-            return `<td class="${isMe(p) ? "du-me" : ""}${hl ? " du-hl" : ""}"><button ${act}>${p ? two(p.n) : "<b class='du-none'>—</b>"}</button></td>`;
+            return `<td class="${isMe(p) ? "du-me" : ""}${hl ? " du-hl" : ""}"><button ${act}>${p ? two(p.n) : "<b class='du-none'>—</b>"}${p && awayOn(p, k) ? `<small class="rs-warn" title="${esc(tx("away"))}">⚠</small>` : ""}</button></td>`;
           }).join("")}</tr>`;
       }).join("")}</tbody></table></div>
       <p class="hint-text tip">${tx("tableHint")}${canEdit() ? "" : " " + tx("tapName")}</p>`;
@@ -298,6 +314,7 @@ const Duty = (function () {
           <p class="du-mine-date">${esc(fmt(k))}${(days()[k] || {}).lesson ? ` <small>${tx("lesson")} ${esc((days()[k] || {}).lesson)}</small>` : ""}</p>
           ${(days()[k] || {}).topic ? `<p class="du-topic">«${esc((days()[k] || {}).topic)}»</p>` : ""}
           ${myRoles(k).map((r) => `<p class="du-tag du-${r.g}">${esc(rName(r))}</p>`).join("")}
+          ${iAmAway(k) ? `<small class="rs-warn">⚠ ${esc(tx("meAway"))}</small>` : ""}
           ${auto2 && Cloud.S.member.calendarSync ? "" : `<a class="map-link" href="${esc(googleUrl(k))}" target="_blank" rel="noopener">${tx("google")}</a>`}
         </div>`).join("")}</div>
         ${auto2 ? "" : `<button class="btn btn-primary btn-full du-remind" data-action="du-ics">⏰ ${tx(st ? "update" : "remind")}</button>
@@ -308,6 +325,7 @@ const Duty = (function () {
   }
 
   function page() {
+    syncName();
     const { y, n } = quarter();
     const list = inQuarter();
     const tab = (v) => `<button class="switch-btn ${S.view === v ? "active" : ""}" data-action="du-view" data-view="${v}">${tx(v)}</button>`;
@@ -762,7 +780,7 @@ const Duty = (function () {
     save(date, { slots: { [role]: value } });
     return true;
   }
-  return { setSlot, linkOf, classSlot, classDates, isSchool: (id) => id === schoolDept(), render: page, after, staleNote, watch, clear, visible, label: () => tx("nav"), assignmentsOn, people, norm, canEdit, canEditPlan, slotOf: slot, mineOn: (date) => (visible() ? myRoles(date).map((r) => ({ dept: "_duty", where: tx("school") + " · " + rName(r) })) : []), roleList: () => roles().map((r) => ({ id: r.id, name: rName(r) })), topicOf: (date) => (days()[date] || {}).topic || "" };
+  return { setSlot, linkOf, classSlot, classDates, isSchool: (id) => id === schoolDept(), render: page, after, staleNote, watch, clear, visible, label: () => tx("nav"), assignmentsOn, people, norm, awayOn, canEdit, canEditPlan, slotOf: slot, mineOn: (date) => (visible() ? myRoles(date).map((r) => ({ dept: "_duty", where: tx("school") + " · " + rName(r) })) : []), roleList: () => roles().map((r) => ({ id: r.id, name: rName(r) })), topicOf: (date) => (days()[date] || {}).topic || "" };
 })();
 
 /* «＋ имя из графика»: выбранное имя добавляется новой строкой в поле */

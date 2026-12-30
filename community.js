@@ -327,7 +327,7 @@ const Cloud = (function () {
   function usersList() {
     return S.members.map((m) => ({
       id: m.id, name: m.name, phone: m.email, role: m.role,
-      departments: m.departments || [], unavailable: m.unavailable || [],
+      departments: m.departments || [], unavailable: m.unavailable || [], dutyName: m.dutyName || "",
     }));
   }
 
@@ -430,6 +430,10 @@ const Cloud = (function () {
       }
     },
     rejectLeader(id) { return db.doc(`communities/${S.community.id}/leaderRequests/${id}`).delete(); },
+    saveDutyName(name) {
+      if (!S.member) return Promise.resolve();
+      return db.doc(`communities/${S.community.id}/members/${auth.currentUser.uid}`).update({ dutyName: name });
+    },
     saveUnavailable(list) {
       if (!S.member) return Promise.resolve();
       return db.doc(`communities/${S.community.id}/members/${auth.currentUser.uid}`).update({ unavailable: list });
@@ -730,7 +734,7 @@ const Cloud = (function () {
   document.addEventListener("DOMContentLoaded", init);
 
   return Object.assign({ enabled, S, uiLabel, social, dept, withLabels, currentUser, usersList, renderSection, openLogin, CID }, {
-    saveUnavailable: api.saveUnavailable, logout: api.logout,
+    saveUnavailable: api.saveUnavailable, saveDutyName: api.saveDutyName, logout: api.logout,
     labelEditor: renderLabelEditor, openCommunitySettings,
     saveName: api.saveName, savePersonal: api.savePersonal, logoutText: () => c("logout"),
   });
