@@ -92,48 +92,19 @@ const Admin = (function () {
   }
 
   /* ---- интерфейс ---- */
-  function button() {
-    return isOwner() ? Profile.row("sliders", tx("panel"), Profile.chevron, 'data-action="adm-open"') : "";
-  }
-
-  // отдельный пункт для администратора/пастора/пресвитера, у которых нет доступа
-  // к отделам/событиям (это только основатель), но есть право менять названия и фон
+  // отделы, события, объявления и группы меняются прямо на своих страницах,
+  // поэтому в профиле остался только «Дизайн» (оформление, шапка, названия, фон)
   function designButton() {
-    return (canDesign() && !isOwner()) ? Profile.row("palette", tx("design"), Profile.chevron, 'data-action="adm-open-design"') : "";
+    return canDesign() ? Profile.row("palette", tx("design"), Profile.chevron, 'data-action="adm-open-design"') : "";
   }
 
-  function tabsRow(active) {
-    return `<div class="chips-row">
-      ${isOwner() ? Object.keys(TYPES).map((k) => `<button class="btn btn-sm ${k === active ? "btn-primary" : "btn-ghost"}" data-action="adm-tab" data-type="${k}">${tx(k)}</button>`).join("") : ""}
-      ${canDesign() ? `<button class="btn btn-sm ${active === "design" ? "btn-primary" : "btn-ghost"}" data-action="adm-tab" data-type="design">🎨 ${tx("design")}</button>` : ""}
-    </div>`;
-  }
-
-  function show(type) {
-    if (type === "design") {
-      openModal(`
-        <h2 class="modal-title">${tx("panel")}</h2>
-        ${tabsRow("design")}
-        ${Style.block()}
-        ${Photos.headerBlock()}
-        ${Cloud.labelEditor()}
-        ${Photos.backgroundBlock()}
-      `);
-      return;
-    }
-    const main = TYPES[type].main;
+  function showDesign() {
     openModal(`
-      <h2 class="modal-title">${tx("panel")}</h2>
-      ${tabsRow(type)}
-      <button class="btn btn-primary btn-full" data-action="adm-edit" data-type="${type}" data-id="">${tx("add")}</button>
-      ${list(type).map((x) => `
-        <div class="card">
-          <p class="task-title">${esc(type === "departments" ? Cloud.dept(x).name : loc(x, main))}</p>
-          <div class="row-buttons">
-            <button class="btn btn-ghost btn-sm" data-action="adm-edit" data-type="${type}" data-id="${esc(x.id)}">✏️ ${tx("edit")}</button>
-            <button class="btn btn-ghost btn-sm" data-action="adm-del" data-type="${type}" data-id="${esc(x.id)}">🗑 ${tx("del")}</button>
-          </div>
-        </div>`).join("")}
+      <h2 class="modal-title">${tx("design")}</h2>
+      ${Style.block()}
+      ${Photos.headerBlock()}
+      ${Cloud.labelEditor()}
+      ${Photos.backgroundBlock()}
     `);
   }
 
@@ -190,9 +161,7 @@ const Admin = (function () {
         ${type === "events" ? AnnChat.field(id || "", true) + Repeat.fields(item) + joinFields(item) : ""}
         <button class="btn btn-primary btn-full" data-action="adm-save" data-type="${type}" data-id="${esc(id)}"${inline ? ' data-inline="1"' : ""}>${tx("save")}</button>
         ${inline && id ? `<button class="btn btn-ghost btn-full" data-action="adm-del" data-type="${type}" data-id="${esc(id)}" data-inline="1">${tx("del")}</button>` : ""}
-        ${inline
-          ? `<button class="btn btn-ghost btn-full" data-action="adm-cancel">${tx("cancel")}</button>`
-          : `<button class="btn btn-ghost btn-full" data-action="adm-tab" data-type="${type}">${tx("back")}</button>`}
+        <button class="btn btn-ghost btn-full" data-action="adm-cancel">${tx("cancel")}</button>
       </div>
     `);
   }
@@ -202,7 +171,7 @@ const Admin = (function () {
       await job();
       toast(tx("saved"));
       render();
-      if (inline) closeModal(); else show(type);
+      closeModal();
     } catch (e) {
       console.warn(e);
       toast(tx("fail") + (e && e.code ? " (" + e.code + ")" : ""));
@@ -220,12 +189,10 @@ const Admin = (function () {
     const inline = el.dataset.inline === "1";
     // Отделы/события/объявления/дом.церкви меняет только основатель (так и в правилах Firestore);
     // вкладку «Дизайн» могут открыть ещё администратор, пастор и пресвитер
-    const allowed = isOwner() || (canDesign() && (action === "adm-open-design" || (action === "adm-tab" && type === "design")));
+    const allowed = isOwner() || (canDesign() && action === "adm-open-design");
     if (!allowed) return;
     if (action === "adm-cancel") closeModal();
-    else if (action === "adm-open") show("departments");
-    else if (action === "adm-open-design") show("design");
-    else if (action === "adm-tab") show(type);
+    else if (action === "adm-open-design") showDesign();
     else if (action === "adm-edit") form(type, id, inline);
     else if (action === "adm-del") {
       if (confirm(tx("sure"))) run(type, () => write(type, (items) => items.filter((x) => x.id !== id)), inline);
@@ -296,7 +263,7 @@ const Admin = (function () {
   }
   const hgDelete = (id) => { if (isOwner() && confirm(tx("sure"))) run("homeGroups", () => write("homeGroups", (items) => items.filter((x) => x.id !== id)), true); };
   return {
-    apply, button, designButton, patchEvent, failText: () => tx("fail"), canEdit: isOwner,
+    apply, designButton, patchEvent, failText: () => tx("fail"), canEdit: isOwner,
     annForm: (id) => { if (isOwner()) form("announcements", id || "", true); }, annDelete,
     deptForm: (id) => { if (isOwner()) form("departments", id || "", true); }, deptDelete,
     hgForm: (id) => { if (isOwner()) form("homeGroups", id || "", true); }, hgDelete,
