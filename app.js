@@ -1126,8 +1126,9 @@ function renderHome() {
         const editAttrs = next.deptEvent
           ? (typeof Dept !== "undefined" && Dept.eventButtons(next) ? `data-action="dp-event" data-id="${escapeHtml(next.id)}"` : "")
           : (canEditEvents() ? `data-action="open-edit-event" data-event="${escapeHtml(next.id)}"` : "");
+        const tap = !planned && typeof HomeCards !== "undefined" && HomeCards.eventTappable(next.id);
         return `
-    <section class="card hero-card hc-tap" data-ep-wrap ${planned ? EventPlan.tapAttrs(x) : `data-hc="openev" data-event="${escapeHtml(next.id)}"`}>
+    <section class="card hero-card${planned || tap ? " hc-tap" : ""}" data-ep-wrap ${planned ? EventPlan.tapAttrs(x) : tap ? `data-hc="openev" data-event="${escapeHtml(next.id)}"` : ""}>
         ${typeof AnnChat !== "undefined" ? AnnChat.eventBanner(next.id) : ""}
         <div class="hero-next">
           <div class="hero-ticket-date">

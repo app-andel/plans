@@ -304,6 +304,12 @@ const HomeCards = (function () {
     `);
   }
 
+  // картка найближчої події: чи є що відкривати по нажаттю
+  const eventTappable = (id) => {
+    const e = events().find((x) => x.id === id);
+    return !!e && !!(cardLink({ eventId: id }) || hasExtra({ eventId: id, desc: loc(e, "description") }));
+  };
+
   function openEventInfo(eventId) {
     const e = events().find((x) => x.id === eventId);
     if (!e) return;
@@ -517,7 +523,10 @@ const HomeCards = (function () {
         const link = el.classList.contains("hc-card") ? cardLink(c) : ""; // «Докладніше» під планом відкриває вікно
         if (link) window.open(link, "_blank", "noopener"); else openDetails(c);
         break; }
-      case "openev": openEventInfo(el.dataset.event); break;
+      case "openev": {
+        const link = cardLink({ eventId: el.dataset.event });
+        if (link) window.open(link, "_blank", "noopener"); else openEventInfo(el.dataset.event);
+        break; }
       case "rmimg": draft.image = ""; syncPreview(); break;
       case "savepin": savePin(); break;
       case "save": save(); break;
@@ -533,5 +542,5 @@ const HomeCards = (function () {
     }
   });
 
-  return { render: renderBlock, pastList, pastHtml, isPinned, pinButton, annKey, annKeys, setAnnKeys, annUntilMap, setAnnUntil };
+  return { eventTappable, render: renderBlock, pastList, pastHtml, isPinned, pinButton, annKey, annKeys, setAnnKeys, annUntilMap, setAnnUntil };
 })();
