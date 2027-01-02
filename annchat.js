@@ -122,6 +122,9 @@ const AnnChat = (function () {
     const photo = safeImg((evExtras[eventId] || {}).photo);
     return photo ? `<img class="an-banner ev-banner" src="${photo}" alt="">` : "";
   }
+  function eventUrl(eventId) {
+    return active() && eventId ? safeLink((evExtras[eventId] || {}).link) || "" : "";
+  }
   function eventLink(eventId) {
     if (!active() || !eventId) return "";
     const href = safeLink((evExtras[eventId] || {}).link);
@@ -331,5 +334,5 @@ const AnnChat = (function () {
     },
   });
 
-  return { field, picked, save, saveEvent, eventBanner, eventLink, banner, button, rows, open, view };
+  return { field, picked, save, saveEvent, eventBanner, eventUrl, eventLink, banner, button, rows, open, view };
 })();

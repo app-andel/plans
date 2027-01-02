@@ -276,6 +276,15 @@ const HomeCards = (function () {
 
   const hasMore = (c) => !!(c.eventId || c.details || safeUrl(c.link) || okImage(c.image));
 
+  // посилання картки (власне або з події) — нажаття на картку відкриває його одразу
+  const cardLink = (c) => safeUrl(c.link) || (typeof AnnChat !== "undefined" ? AnnChat.eventUrl(c.eventId) : "");
+  // вікно з подробицями потрібне, лише коли там є щось, чого не видно на картці
+  function hasExtra(c) {
+    if (c.details || c.desc) return true;
+    const ev = c.eventId ? events().find((x) => x.id === c.eventId) : null;
+    return !!(ev && ev.join !== "no" && typeof canJoin === "function" && canJoin(ev));
+  }
+
   function openDetails(c) {
     const ev = c.eventId ? events().find((x) => x.id === c.eventId) : null;
     const when = [c._date ? formatDateHuman(c._date) : "", c.time].filter(Boolean).join(" · ");
@@ -315,6 +324,7 @@ const HomeCards = (function () {
     const x = planTarget(c), planned = !!x && EventPlan.has(x);
     const color = COLORS.includes(c.color) ? c.color : "violet";
     const head = [c.label ? escapeHtml(c.label) : "", c.time ? escapeHtml(c.time) : ""].filter(Boolean).join(" · ");
+    const tap = !!cardLink(c) || hasExtra(c);
     let left;
     if (c._date) {
       const p = formatDateParts(c._date);
@@ -323,7 +333,7 @@ const HomeCards = (function () {
       left = `<span class="hero-ticket-day hc-pin">📌</span>`;
     }
     return `
-      <section class="card hero-card hc-card hc-${color}${c._past || c._later ? " hc-past" : ""}${canManage() ? " hc-admin" : ""}${hasMore(c) || planned ? " hc-tap" : ""}" data-card-id="${escapeHtml(c.id)}" data-ep-wrap ${planned ? EventPlan.tapAttrs(x) : hasMore(c) ? `data-hc="open" data-id="${escapeHtml(c.id)}"` : ""}>
+      <section class="card hero-card hc-card hc-${color}${c._past || c._later ? " hc-past" : ""}${canManage() ? " hc-admin" : ""}${tap || planned ? " hc-tap" : ""}" data-card-id="${escapeHtml(c.id)}" data-ep-wrap ${planned ? EventPlan.tapAttrs(x) : tap ? `data-hc="open" data-id="${escapeHtml(c.id)}"` : ""}>
         ${okImage(c.image) ? `<img class="an-banner ev-banner" src="${okImage(c.image)}" alt="">` : typeof AnnChat !== "undefined" ? AnnChat.eventBanner(c.eventId) : ""}
         <div class="hero-next">
           <div class="hero-ticket-date">${left}</div>
@@ -332,7 +342,7 @@ const HomeCards = (function () {
             <p class="hero-next-value">${escapeHtml(c.title)}</p>
             ${c.place ? `<p class="hero-next-meta">📍 <a class="map-link" href="${mapUrl(c.place)}" target="_blank" rel="noopener">${escapeHtml(c.place)}</a></p>` : ""}
             ${c._past ? `<p class="hero-next-meta">${tx("past")}</p>` : ""}
-            ${hasMore(c) ? `<p class="hc-more"${planned ? ` data-hc="open" data-id="${escapeHtml(c.id)}"` : ""}>${tx("more")}</p>` : ""}
+            ${(planned ? hasMore(c) : tap) ? `<p class="hc-more"${planned ? ` data-hc="open" data-id="${escapeHtml(c.id)}"` : ""}>${tx("more")}</p>` : ""}
             ${c._later ? `<p class="hero-next-meta">⏳ ${tx("appears")} ${formatDateParts(c._later).day} ${formatDateParts(c._later).month}</p>` : ""}
           </div>
           ${canManage() ? `<div class="hc-ctrl">
@@ -503,7 +513,10 @@ const HomeCards = (function () {
         break;
       }
       case "pin": openPin(el.dataset.event); break;
-      case "open": { const c = visibleCards().find((x) => x.id === el.dataset.id); if (c) openDetails(c); break; }
+      case "open": { const c = visibleCards().find((x) => x.id === el.dataset.id); if (!c) break;
+        const link = el.classList.contains("hc-card") ? cardLink(c) : ""; // «Докладніше» під планом відкриває вікно
+        if (link) window.open(link, "_blank", "noopener"); else openDetails(c);
+        break; }
       case "openev": openEventInfo(el.dataset.event); break;
       case "rmimg": draft.image = ""; syncPreview(); break;
       case "savepin": savePin(); break;
