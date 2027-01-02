@@ -2244,3 +2244,9 @@ html[data-style] .main-content a.btn.btn-ghost.an-write { display: flex; align-i
 .ca-meet { background: #5fa889; }
 @keyframes ca-in { from { opacity: 0; transform: translateY(8px); } }
 .code-input { text-align: center; font-size: 22px; letter-spacing: 4px; }
+
+/* долгое удержание не выделяет текст; в полях ввода выделение работает */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, [contenteditable]:not([contenteditable="false"]), [contenteditable]:not([contenteditable="false"]) * {
+  -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
+}
